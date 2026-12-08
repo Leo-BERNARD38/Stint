@@ -72,8 +72,6 @@ export class SettingsView {
       store.updateSettings((s) => { s.jira.hoursPerDay = Math.max(0.5, parseFloat(e.target.value) || 8); }));
     el("setDpw").addEventListener("change", (e) =>
       store.updateSettings((s) => { s.jira.daysPerWeek = Math.max(1, Math.min(7, parseInt(e.target.value) || 5)); }));
-    el("setBgDots").addEventListener("change", (e) =>
-      store.updateSettings((s) => { s.bgDots = e.target.checked; }));
 
     // --- saisie lissée : blocs par type (la cible du jour est le « 1d » Jira) ---
     const steps = el("tsSteps");
@@ -407,7 +405,6 @@ export class SettingsView {
       if (document.activeElement !== sel) sel.value = String(s.timesheetStep(sel.dataset.tsStep));
     }
 
-    el("setBgDots").checked = s.bgDots;
     this.#renderEyeBreak();
     this.#renderReminders();
     this.#renderOffReasons();

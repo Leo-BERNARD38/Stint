@@ -5,7 +5,7 @@
 
 /** ⚠ Dupliquée en dur dans le script inline anti-flash d'index.html (pas d'import possible là-bas). */
 export const STORAGE_KEY = "stint.v1";
-export const SCHEMA_VERSION = 18;
+export const SCHEMA_VERSION = 19;
 export const DAY_MS = 86_400_000;
 
 /**
@@ -98,7 +98,6 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // pas ici : c'est le bloc du type de chaque tâche (`timesheet.steps`), le même
   // que l'onglet Saisie — v17 retire l'ancien pas unique `rounding`.
   roundedDay: false,
-  bgDots: false,     // fond dot-matrix réactif au curseur (easter-egg, off par défaut)
   // Rappel « repos des yeux » (règle 20-20-20) : rappel toutes les `minutes`
   // **tant qu'un chrono tourne**, puis un repos de `restSeconds`. Off par défaut
   // (demande une permission). Les deux nombres portent le nom de la règle — 20

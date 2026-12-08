@@ -127,6 +127,9 @@ export class Store extends EventEmitter {
    * l'absence d'une tâche : on la rend explicite (`min: 0`, retirée) pour toute
    * tâche pointée cette semaine-là jusqu'à ce jour, et ses cases deviennent
    * choisies à la main (`set`). Ce qui a été déclaré ne bouge donc pas.
+   * v18 → v19 : `settings.bgDots` (fond réactif au curseur) est retiré — un
+   * ornement qui suivait la souris, contraire à la direction « aucun ornement ».
+   * Comme v16 et v17 : ignoré à la lecture, plus réécrit.
    */
   #migrate(raw) {
     if (!raw) return {};

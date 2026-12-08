@@ -152,7 +152,7 @@ export class EyeBreak {
 
   /**
    * Aligne l'armement sur l'état courant (réglage + chrono). Appelé à chaque
-   * rendu, comme `BgDots.setEnabled` : aucune décision d'UI n'est dupliquée ici.
+   * rendu : aucune décision d'UI n'est dupliquée ici.
    */
   sync() {
     const s = this.app.store.settings;

@@ -249,7 +249,6 @@ export class Settings {
       daysPerWeek: data.jira?.daysPerWeek ?? d.jira.daysPerWeek,
     };
     this.roundedDay = data.roundedDay ?? d.roundedDay;
-    this.bgDots = data.bgDots ?? d.bgDots;
     this.eyeBreak = {
       enabled: data.eyeBreak?.enabled ?? d.eyeBreak.enabled,
       minutes: clampEyeMinutes(data.eyeBreak?.minutes ?? d.eyeBreak.minutes),
@@ -570,7 +569,6 @@ export class Settings {
       dateHours: cloneHours(this.dateHours),
       jira: { ...this.jira },
       roundedDay: this.roundedDay,
-      bgDots: this.bgDots,
       eyeBreak: { ...this.eyeBreak },
       reminders: {
         lunch: this.reminders.lunch,

@@ -1013,6 +1013,7 @@ section("saisie lissée : blocs par type, réserve, cases fixées (v15, v18)");
        "Journée arrondie : au bloc du type, au plus proche");
     eq(r.total / 60000, 120, "le total est la somme des tâches arrondies");
     ok(!("rounding" in st.settings.toJSON()), "v16 → v17 : l'ancien pas unique n'est plus réécrit");
+    ok(!("bgDots" in new Settings({ bgDots: true }).toJSON()), "v18 → v19 : l'ancien fond réactif n'est plus réécrit");
     st.updateSettings((s) => { s.timesheet.steps.dev = 60; });
     eq(new TimeCalculator(st).totalsForDay(D(21, 12), true).byTask.get("tA") / 60000, 60,
        "changer le bloc dev dans les réglages change aussi Journée");

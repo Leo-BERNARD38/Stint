@@ -334,8 +334,8 @@ dot-matrix et scène « moment de la journée » ont été retirés à la refont
   toutes les deux.
 - **Filet de liste** (séparateurs de lignes) : `1px solid var(--hairline)` (8 % d'encre).
   Le pointillé d'avant était un ornement.
-- **Fond réactif au curseur** (`BgDots`, optionnel, coupé par défaut) : seule trame de
-  points restante, et seulement si on l'active.
+- **Plus de fond réactif au curseur** (`BgDots`, retiré en v19) : un effet qui suit la
+  souris décore, il ne mesure rien.
 
 ### Mouvement
 Chaque mouvement a une **raison** (retour, continuité, état) et dure **150 à 250 ms**.

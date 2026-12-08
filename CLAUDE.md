@@ -159,11 +159,11 @@ déjà à maintenant »).
   `body.booting`) → `await store.ready()` (IndexedDB + migration) → câblage des
   interactions → re-render. Voir §6.
 
-## 4. Modèle de données (schéma v18)
+## 4. Modèle de données (schéma v19)
 
 ```jsonc
 {
-  "version": 18,
+  "version": 19,
   "settings": {
     "appName": "Stint", "theme": "system",          // system|light|dark
     "workDays": [1,2,3,4,5],                          // 1=lun … 7=dim
@@ -181,7 +181,6 @@ déjà à maintenant »).
     // vue arrondie de la journée (v7) ; son pas est le bloc du TYPE de chaque
     // tâche (`timesheet.steps`) — v17 retire l'ancien pas unique `rounding`
     "roundedDay": false,
-    "bgDots": false,                                   // fond réactif au curseur (v5)
     // rappel 20-20-20 (v8) ; `restSeconds` = durée du repos (v9) ;
     // `sound`/`volume` = le bip de synthèse aux deux bords du repos (v10)
     "eyeBreak": { "enabled": false, "minutes": 20, "restSeconds": 20,
@@ -298,7 +297,7 @@ Notes :
 > Direction : beau, calme, professionnel (esprit Linear / Things / Timing).
 > Retirés : police à points (Bitcount), Archivo, Plex Mono, grain de fond,
 > perforations, trames de points des pistes, scène paysage du total du jour,
-> pictos à points, grosses cartes d'action. Le chrono vit dans l'**en-tête
+> pictos à points, grosses cartes d'action, fond réactif au curseur (v19). Le chrono vit dans l'**en-tête
 > collant** (§3). Ne pas réintroduire ces ornements.
 
 - 5 feuilles : `fonts.css` (@font-face), `variables.css` (jetons + thèmes),
@@ -645,7 +644,7 @@ carte de tâche active), `SettingsView` le **règle**. Rien n'est persisté : to
 déduit des segments et de l'horloge murale.
 
 - **Armé** = réglage actif **et** un chrono qui tourne. `App.render()` appelle
-  `sync()` avant les vues, comme `BgDots.setEnabled`.
+  `sync()` avant les vues.
 - **L'écran continu se déduit des segments** (`#runStartMs`) : on remonte la
   chaîne des segments qui se **touchent** (à 2 s près). Changer de tâche ne coupe
   pas la course, une pause si. Ne jamais repartir de l'instant du chargement :

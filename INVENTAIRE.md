@@ -4,7 +4,7 @@
 > `node checks/inventaire.mjs --check` échoue s'il est périmé (§9 de CLAUDE.md).
 > Le rôle d'un fichier est la première phrase de la doc de son premier export.
 
-64 modules JS.
+63 modules JS.
 
 ## Composants partagés — à réutiliser avant d'en écrire un
 
@@ -87,7 +87,6 @@ Héritent de `Modal` (ouverture, `[data-close]`, clic hors carte).
 | Fichier | Rôle | Exporte |
 |---|---|---|
 | `ui/App.js` | Contrôleur racine : assemble modèle (Store), services (calc, formatter), vues et modales | `App` |
-| `ui/BgDots.js` | Fond dot-matrix « spotlight » (easter-egg, désactivé par défaut) | `BgDots` |
 | `ui/Chime.js` | Le bip du repos des yeux : deux notes de synthèse, montantes à l'appel, descendantes à la fin (§13) | `Chime` |
 | `ui/EyeBreak.js` | Rappel « repos des yeux » (règle 20-20-20) | `EyeBreak` |
 | `ui/Reminders.js` | Rappels de la journée : pause déjeuner, fin de journée, et les pauses qu'on pose soi-même (« 10:00 pause café », « 14:00 réunion » le 8 septembre) | `Reminders` |
@@ -161,37 +160,36 @@ Sections de chaque feuille (titres `/* ---------- … ---------- */`). Chercher 
   - l. 189 — Repos des yeux (20-20-20)
   - l. 286 — Navigation jour / semaine / période
   - l. 306 — Timeline (carte arrondie, grille de points, blocs en pilule)
-  - l. 307 — Fond dot-matrix « spotlight » (easter-egg, piloté par BgDots.js)
-  - l. 480 — Popover de remplissage d'un trou (flottant)
-  - l. 512 — Sélecteur de tâche des popovers (TaskPicker)
-  - l. 540 — Champ « Tâche » d'un formulaire (TaskField)
-  - l. 575 — Temps non tracé (aside Journée)
-  - l. 600 — Couverture du jour (rail Totaux)
-  - l. 625 — État vide de la journée
-  - l. 644 — Totaux (aside Journée)
-  - l. 679 — Panneau : la carte de contenu
-  - l. 699 — Liste des tâches (espace + survol, aucune ligne)
-  - l. 790 — Onglet « Tâches » : liste groupée (jour / semaine / mois)
-  - l. 833 — Segments (table flat : ni bordures ni zébrage — des colonnes)
-  - l. 990 — Pile de précédence des horaires
-  - l. 1053 — Champs de formulaire (réglages, modales, outils)
-  - l. 1100 — Jauge de stockage
-  - l. 1109 — Exceptions d'horaires (jour de semaine / date)
-  - l. 1164 — Modales (surfaces flottantes : ombre autorisée)
-  - l. 1213 — Icônes
-  - l. 1255 — Toast
-  - l. 1271 — Page Guide
-  - l. 1364 — Convertisseur
-  - l. 1397 — Calcul brut / net
-  - l. 1507 — Navigation : la pilule ‹ période ›, puis le grain à droite
-  - l. 1590 — Évolution · Volume : 12 périodes de contexte
-  - l. 1639 — Évolution · Continuité : une ligne par jour
-  - l. 1658 — Détail : répartitions, hors tâche, découpage
-  - l. 1696 — Détail · Par tâche
-  - l. 1738 — Détail · Découpage (jours, semaines ou mois de la période)
-  - l. 1813 — Détail · Arrondi (l'écart que fait l'arrondi de Journée)
-  - l. 1960 — La feuille : tâches × jours
-  - l. 2090 — Popover d'une case / d'un manque
+  - l. 456 — Popover de remplissage d'un trou (flottant)
+  - l. 488 — Sélecteur de tâche des popovers (TaskPicker)
+  - l. 516 — Champ « Tâche » d'un formulaire (TaskField)
+  - l. 551 — Temps non tracé (aside Journée)
+  - l. 576 — Couverture du jour (rail Totaux)
+  - l. 601 — État vide de la journée
+  - l. 620 — Totaux (aside Journée)
+  - l. 655 — Panneau : la carte de contenu
+  - l. 675 — Liste des tâches (espace + survol, aucune ligne)
+  - l. 766 — Onglet « Tâches » : liste groupée (jour / semaine / mois)
+  - l. 809 — Segments (table flat : ni bordures ni zébrage — des colonnes)
+  - l. 966 — Pile de précédence des horaires
+  - l. 1029 — Champs de formulaire (réglages, modales, outils)
+  - l. 1076 — Jauge de stockage
+  - l. 1085 — Exceptions d'horaires (jour de semaine / date)
+  - l. 1140 — Modales (surfaces flottantes : ombre autorisée)
+  - l. 1189 — Icônes
+  - l. 1231 — Toast
+  - l. 1247 — Page Guide
+  - l. 1340 — Convertisseur
+  - l. 1373 — Calcul brut / net
+  - l. 1483 — Navigation : la pilule ‹ période ›, puis le grain à droite
+  - l. 1566 — Évolution · Volume : 12 périodes de contexte
+  - l. 1615 — Évolution · Continuité : une ligne par jour
+  - l. 1634 — Détail : répartitions, hors tâche, découpage
+  - l. 1672 — Détail · Par tâche
+  - l. 1714 — Détail · Découpage (jours, semaines ou mois de la période)
+  - l. 1789 — Détail · Arrondi (l'écart que fait l'arrondi de Journée)
+  - l. 1936 — La feuille : tâches × jours
+  - l. 2066 — Popover d'une case / d'un manque
 - `assets/styles/fonts.css` — sans sections
 - `assets/styles/layout.css`
   - l. 5 — En-tête collant : marque · instrument · total · outils

@@ -33,7 +33,6 @@ import { ResumeModal } from "./modals/ResumeModal.js";
 import { EditTaskModal } from "./modals/EditTaskModal.js";
 import { SegmentModal } from "./modals/SegmentModal.js";
 import { Toast } from "./components/Toast.js";
-import { BgDots } from "./BgDots.js";
 import { EyeBreak } from "./EyeBreak.js";
 import { Chime } from "./Chime.js";
 import { Reminders } from "./Reminders.js";
@@ -60,7 +59,6 @@ export class App {
     this.stats = new StatsAggregator(this.store, this.calc);
     this.timesheet = new Timesheet(this.store, this.calc); // onglet Saisie (§17)
     this.timer = new Timer();
-    this.bgDots = new BgDots(el("bgDots")); // fond réactif au curseur (easter-egg)
     this.eyeBreak = new EyeBreak(this);     // rappel « repos des yeux » pendant le chrono
     this.viewDay = startOfDay(new Date());
     this.screen = "app"; // app | settings | guide | tools
@@ -142,7 +140,6 @@ export class App {
     this.timer.on("tick", () => this.#onTick());
     this.render();        // re-rendu avec l'historique complet
     this.timer.start();
-    this.bgDots.start();           // câble le suivi du curseur (inactif tant que coupé)
     this.eyeBreak.start();         // surveille le chrono (inactif tant que le rappel est coupé)
     this.reminders.start();        // boucle propre : les rappels du jour tombent chrono à l'arrêt
   }
@@ -155,7 +152,6 @@ export class App {
    * hero) sont toujours rendues.
    */
   render() {
-    this.bgDots?.setEnabled(this.store.settings.bgDots); // suit le réglage (off par défaut)
     this.eyeBreak?.sync();                               // arme/désarme le rappel « repos des yeux »
     this.views.forEach((v) => {
       if (v.anchor?.closest("[hidden]")) return;

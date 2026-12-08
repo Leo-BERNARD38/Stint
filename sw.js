@@ -23,7 +23,7 @@
  *     page se recharge une fois sur "controllerchange" (voir main.js).
  * Bumper CACHE à chaque release ; ajouter à CORE tout nouveau fichier servi.
  */
-const CACHE = "stint-v129";
+const CACHE = "stint-v130";
 const NAV_TIMEOUT_MS = 2500;
 /* Racine de l'application (sw.js est à côté d'index.html) : « /Stint/ » sur
    GitHub Pages, « / » ailleurs. Sert à ne réclamer QUE les navigations de
@@ -64,7 +64,6 @@ const CORE = [
   "./src/services/TimeCalculator.js",
   "./src/services/Timesheet.js",
   "./src/ui/App.js",
-  "./src/ui/BgDots.js",
   "./src/ui/Chime.js",
   "./src/ui/EyeBreak.js",
   "./src/ui/Reminders.js",

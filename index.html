@@ -53,9 +53,6 @@
 </head>
 <!-- `booting` = squelette de chargement (CSS) ; retiré par App.start() au premier rendu. -->
 <body class="booting">
-  <!-- Fond dot-matrix réactif au curseur (easter-egg, off par défaut ; voir BgDots.js).
-       Couche fixe en z-index:-1, derrière tout le contenu opaque → jamais sur du texte. -->
-  <div id="bgDots" class="bg-dots" aria-hidden="true"></div>
   <!-- ============================ EN-TÊTE ============================
        Une seule bande, collée en haut : la marque, l'INSTRUMENT (tâche en cours,
        chrono, quatre actions) et les outils. Le chrono reste donc sous les yeux
@@ -390,14 +387,6 @@
                 </span>
               </span>
             </div>
-            <label class="set-row">
-              <span class="set-lab">
-                <b>Fond réactif au curseur</b>
-                <span>Une grille de points s'éclaire sous le pointeur. Désactivé sur écran
-                  tactile et si les animations sont réduites.</span>
-              </span>
-              <span class="set-ctl"><input type="checkbox" id="setBgDots" class="sw"></span>
-            </label>
           </section>
 
           <!-- ---------------------------- 02 · Horaires ---------------------------- -->
