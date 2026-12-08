@@ -4,61 +4,109 @@
    sont réservées aux éléments flottants (modale, toast).
    ============================================================================ */
 
-/* ---------- Header / logo / wordmark ---------- */
+/* ---------- En-tête : marque · instrument · outils ----------
+   Une seule bande collante. La marque et les outils s'effacent (pas de fond,
+   encre douce) ; l'instrument au milieu est la seule carte de l'en-tête. */
+.brand { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 /* La marque est peinte avec les jetons (fill="var(--…)" dans le SVG inline) :
    elle bascule avec le thème sans qu'aucune valeur soit recopiée ici. */
-.logo { width: 28px; height: 28px; display: block; flex-shrink: 0; }
+.logo { width: 24px; height: 24px; display: block; flex-shrink: 0; }
 .wordmark {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 22px;
-  letter-spacing: 0;
-  cursor: text;
-  border: none;
-  background: transparent;
-  color: var(--text);
-  padding: 2px 4px;
-  border-radius: var(--radius-xs);
-  max-width: 240px;
-  min-width: 0; /* autorise le rétrécissement en flex (évite le débordement du header) */
+  font-family: var(--font-head); font-weight: 600; font-size: 16px; letter-spacing: -.01em;
+  cursor: text; border: none; background: transparent; color: var(--text);
+  padding: 3px 5px; border-radius: var(--radius-xs);
+  field-sizing: content; width: 7ch; min-width: 3ch; max-width: 160px;
 }
+.wordmark:hover { background: var(--ctl); }
 .wordmark:focus { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 
-.backup-pill {
-  font-size: 12.5px; color: var(--text-soft); background: var(--surface);
-  border: none; border-radius: 999px; padding: 6px 13px;
-  display: inline-flex; align-items: center; gap: 7px; cursor: pointer; white-space: nowrap;
+/* L'instrument : une pilule — pastille, tâche, chrono, actions. */
+.control {
+  flex: 1; min-width: 0; max-width: 700px; margin-inline: auto;
+  display: flex; align-items: center; gap: var(--sp-3);
+  height: 46px; padding: 0 5px 0 16px;
+  background: var(--surface); border-radius: var(--radius-pill); box-shadow: var(--shadow-card);
 }
-.backup-pill:hover { background: var(--surface-hover); }
-.backup-pill.warn { color: var(--text); }
-.backup-pill.crit { background: color-mix(in srgb, var(--stop) 16%, transparent); color: var(--stop-ink); }
-.backup-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-faint); }
-.backup-pill.warn .dot { background: var(--stop); }
-.backup-pill.crit .dot { background: var(--stop); }
+.active-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; border: none; padding: 0;
+  transition: box-shadow .2s var(--ease); }
+.active-dot.editable { cursor: pointer; } /* clic sur la couleur = éditer la tâche */
+.active-dot:not(.editable) { cursor: default; }
+/* Battement : le seul mouvement permanent de l'interface. */
+@keyframes livePulse {
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--stop) 55%, transparent); }
+  70%  { box-shadow: 0 0 0 8px color-mix(in srgb, var(--stop) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--stop) 0%, transparent); }
+}
+.control.is-running .active-dot { animation: livePulse 1.9s var(--ease) infinite; }
+.active-meta { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--sp-2); }
+/* « Tâche active » va de soi ; seul « En pause » mérite d'être dit. */
+.active-label { display: none; }
+.control.paused .active-label { display: inline; flex-shrink: 0; font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .06em; color: var(--text-faint); }
+.active-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.active-name.idle { color: var(--text-faint); font-weight: 500; }
+.active-extra { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.active-extra:empty { display: none; }
+.active-started { font-size: 12px; color: var(--text-faint); white-space: nowrap; }
+/* Le chrono reste en ENCRE même quand ça tourne : « ça tourne » se lit à la
+   pastille qui bat ; le minium garde ses emplois là où il désigne UN élément
+   parmi d'autres (la ligne en cours, le repère « maintenant »). */
+.active-timer { font-family: var(--font-display); font-weight: 600; font-size: 19px; letter-spacing: -.01em;
+  line-height: 1; flex-shrink: 0; min-width: 5.4ch; text-align: right; }
+.active-timer.idle { color: var(--text-faint); }
+.control.paused .active-name, .control.paused .active-timer { color: var(--text-soft); }
+.control-buttons { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+/* Démarrer/Pause : la seule action nommée. Accent au repos (« lancer »),
+   encre en marche (« arrêter » n'est pas irréversible : pas de minium). */
+.ctl-main { height: 36px; padding: 0 14px 0 12px; border: none; border-radius: var(--radius-pill);
+  display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 13px;
+  background: var(--accent); color: var(--accent-text); }
+.ctl-main.is-running { background: var(--inverse-bg); color: var(--inverse-fg); }
+.ctl-main:hover { filter: brightness(1.08); }
+.ctl-main .glyph { display: grid; place-items: center; line-height: 0; }
+.ctl-btn { width: 36px; height: 36px; border: none; border-radius: 50%; display: grid; place-items: center;
+  background: var(--ctl); color: var(--text-soft); }
+.ctl-btn:hover { background: var(--ctl-hover); color: var(--text); }
+.ctl-btn:disabled { opacity: .4; cursor: not-allowed; }
+.ctl-main:focus-visible, .ctl-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 
-/* ---------- Boutons icône (thème, etc.) ---------- */
+/* Total du jour réel : un libellé, un nombre. */
+/* Un filet le sépare de l'instrument : sans lui, « 2:45:00 » (la tâche, tous
+   jours confondus) et « 2:10 » (la journée) se lisaient comme une seule mesure. */
+.day-total { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; flex-shrink: 0; cursor: default;
+  padding-left: var(--sp-4); box-shadow: inset 1px 0 0 color-mix(in srgb, var(--text) 10%, transparent); }
+.day-total .k { font-size: 11px; font-weight: 500; color: var(--text-faint); }
+.day-total .v { font-family: var(--font-display); font-weight: 600; font-size: 17px; }
+
+.header-tools { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Boutons icône (en-tête, etc.) : sans fond, l'encre suffit ---------- */
 .icon-btn {
-  width: 36px; height: 36px; border: none; border-radius: 50%;
-  background: var(--surface); color: var(--text-soft);
+  width: 34px; height: 34px; border: none; border-radius: 50%;
+  background: transparent; color: var(--text-soft);
   display: grid; place-items: center; font-size: 15px; line-height: 1;
 }
-.icon-btn:hover { background: var(--surface-hover); color: var(--text); }
+.icon-btn:hover { background: var(--ctl); color: var(--text); }
 .icon-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
-.icon-btn.active { background: var(--accent-wash); color: var(--accent);
-  box-shadow: inset 0 0 0 1.5px var(--accent); }
-/* Compteur de mémos ouverts sur le bouton d'en-tête : un chiffre en lavis
-   d'accent (N3, « ça se clique »), jamais en minium — un mémo n'exige rien
-   maintenant. Posé en coin, il ne déplace rien. */
+.icon-btn.active { background: var(--accent-wash); color: var(--accent); }
+/* Sauvegarde : une icône, et une pastille minium seulement quand il est temps. */
+.backup-pill { position: relative; }
+.backup-pill .dot { display: none; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px;
+  border-radius: 50%; background: var(--stop); box-shadow: 0 0 0 2px var(--bg); }
+.backup-pill.warn .dot, .backup-pill.crit .dot { display: block; }
+.backup-pill.crit { color: var(--stop-ink); }
+/* Compteur de mémos ouverts : un chiffre en accent, posé en coin. */
 .memo-btn { position: relative; }
-.memo-count { position: absolute; top: -3px; right: -4px; min-width: 17px; height: 17px; padding: 0 5px;
+.memo-count { position: absolute; top: -2px; right: -3px; min-width: 16px; height: 16px; padding: 0 4px;
   border-radius: var(--radius-pill); background: var(--accent); color: var(--accent-text);
-  font-family: var(--font-data); font-size: 10px; font-weight: 600; line-height: 17px; text-align: center; }
+  font-size: 10.5px; font-weight: 600; line-height: 16px; text-align: center; }
 
 /* ---------- Panneau des mémos ----------
    Un panneau (--surface, deuxième niveau) fixé à droite sous l'en-tête, entre
    l'en-tête (20) et les modales (100). Ses champs en --ctl, sa liste dans la
    grammaire `.ov-item`. Pleine largeur sur mobile. */
-.memo-panel { position: fixed; top: 64px; right: 0; bottom: 0; width: 340px; max-width: 100vw; z-index: 30;
+.memo-panel { position: fixed; top: 66px; right: 0; bottom: 0; width: 340px; max-width: 100vw; z-index: 30;
   background: var(--surface); box-shadow: var(--shadow-pop); padding: var(--sp-4) var(--sp-4) var(--sp-5);
   display: flex; flex-direction: column; gap: var(--sp-3); overflow: hidden;
   border-top-left-radius: var(--radius-lg); }
@@ -79,7 +127,7 @@
 .memo-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .memo-text { font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; }
 .memo-task { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; border: none; background: transparent; padding: 0;
-  font-family: var(--font-data); font-size: 10.5px; color: var(--text-soft); cursor: pointer; max-width: 100%; }
+  font-family: var(--font-data); font-size: 11px; color: var(--text-soft); cursor: pointer; max-width: 100%; }
 .memo-task .swatch { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
 .memo-task:hover { color: var(--text); }
 .memo-item .ov-rm { margin-left: 0; margin-top: -2px; }
@@ -87,78 +135,34 @@
 /* Indicateur sur une ligne de tâche : dans la colonne élastique (rien ne
    bouge), en lavis comme le compteur — c'est un lien vers le panneau. */
 .memo-badge { display: inline-flex; align-items: center; gap: 3px; border: none; background: var(--accent-wash); color: var(--accent);
-  border-radius: var(--radius-pill); padding: 2px 7px 2px 5px; font-family: var(--font-data); font-size: 10px; font-weight: 600; cursor: pointer; }
+  border-radius: var(--radius-pill); padding: 2px 7px 2px 5px; font-family: var(--font-data); font-size: 11px; font-weight: 600; cursor: pointer; }
 .memo-badge:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); }
 @media (max-width: 760px) {
   .memo-panel { width: 100vw; top: 56px; border-top-left-radius: 0; }
 }
 
-/* ---------- Titres de bloc ---------- */
+/* ---------- Titres de bloc : une phrase, pas des capitales espacées ---------- */
 .block-title {
-  font-family: var(--font-head); font-weight: 700; font-size: 11.5px;
-  text-transform: uppercase; letter-spacing: .13em; font-variation-settings: "wdth" 108;
-  margin: 0 0 var(--sp-5); display: flex; align-items: baseline; gap: var(--sp-3); flex-wrap: wrap;
+  font-family: var(--font-head); font-weight: 600; font-size: 15px; letter-spacing: -.005em;
+  margin: 0 0 var(--sp-4); display: flex; align-items: baseline; gap: var(--sp-3); flex-wrap: wrap;
 }
-.block-title .hint { font-family: var(--font-data); font-weight: 400; font-size: 11px; color: var(--text-faint); letter-spacing: 0; text-transform: none; }
+.block-title .hint { font-weight: 400; font-size: 12.5px; color: var(--text-faint); letter-spacing: 0; text-transform: none; }
 .block-title .grow { flex: 1; }
 /* Deux groupes de chips côte à côte dans un titre (Stats › Évolution) : sans
    respiration ils se lisent comme un seul contrôle segmenté. */
 .block-title .chip-group + .chip-group { margin-left: var(--sp-3); }
 .muted { font-size: 13.5px; color: var(--text-soft); margin: 0 0 var(--sp-4); line-height: 1.6; }
 
-/* ---------- Onglets (texte au-dessus du curseur glissant) ---------- */
+/* ---------- Onglets : du texte, un trait d'accent sous l'actif ---------- */
 .tab {
-  position: relative; z-index: 1; border: none; background: transparent;
-  padding: 9px 8px; font-weight: 600; font-size: 14.5px; color: var(--text-soft);
-  border-radius: var(--radius-pill); text-align: center;
-  transition: color .22s var(--ease) .08s; /* léger délai : le texte s'allume quand le curseur arrive */
+  position: relative; border: none; background: transparent;
+  padding: 12px 2px; font-weight: 500; font-size: 14px; color: var(--text-soft);
 }
-.tab:hover { color: var(--text); transition-delay: 0s; }
-.tab.active { color: var(--accent-text); }
-
-/* ---------- Carte tâche active ----------
-   C'est l'instrument. « Ça tourne » se lit à DEUX choses, jamais à un filet
-   collé sur un bord : la pastille qui bat, et le nombre en minium. Un liseré
-   latéral est un ornement de bord — il ne dit rien que le contenu ne dise, et
-   il casse la silhouette de la carte. */
-.active-card {
-  position: relative; overflow: hidden;
-  background: var(--surface); border-radius: var(--radius-lg);
-  padding: var(--sp-5); display: flex; flex-direction: column; justify-content: center;
-  gap: var(--sp-4); min-height: 128px;
-  min-width: 0; /* autorise le rétrécissement dans la grille héros (pas de débordement) */
-}
-/* La rangée d'instrument : pastille · tâche · chrono. Le bandeau du repos des
-   yeux s'empile DESSOUS quand il existe, et la carte reste centrée quand il
-   n'existe pas — c'est le cas par défaut, le rappel étant coupé d'origine. */
-.active-main { display: flex; align-items: center; gap: var(--sp-4); min-width: 0; }
-.active-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; transition: box-shadow .2s var(--ease); }
-/* Battement : le seul mouvement permanent de l'interface. */
-@keyframes livePulse {
-  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--stop) 55%, transparent); }
-  70%  { box-shadow: 0 0 0 13px color-mix(in srgb, var(--stop) 0%, transparent); }
-  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--stop) 0%, transparent); }
-}
-.active-card.is-running .active-dot { animation: livePulse 1.9s var(--ease) infinite; }
-.active-meta { flex: 1; min-width: 0; }
-.active-label { font-family: var(--font-data); font-size: 9.5px; text-transform: uppercase; letter-spacing: .17em; color: var(--text-faint); }
-.active-name { font-size: 21px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-.active-name.idle { color: var(--text-faint); font-weight: 500; }
-.active-extra { display: flex; align-items: center; gap: 7px; margin-top: 8px; flex-wrap: wrap; }
-.active-extra:empty { display: none; }
-.active-started { font-family: var(--font-data); font-size: 11px; color: var(--text-faint); }
-.active-timer { font-family: var(--font-display); font-weight: 400; font-size: clamp(38px, 4.6vw, 54px); line-height: 1; letter-spacing: .02em; text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
-/* Le chrono reste en ENCRE, même quand ça tourne. Il a été en minium, et c'était
-   une faute d'échelle : un nombre de 54 px repeint en rouge à chaque seconde ne
-   hiérarchise plus rien, il crie. « Ça tourne » se lit déjà à la pastille qui bat
-   juste à côté — et le minium garde ses emplois là où il désigne vraiment UN
-   élément parmi d'autres (la ligne en cours dans une liste, le repère
-   « maintenant » sur la piste). */
-.active-timer.idle { color: var(--text-faint); }
-/* En pause : la tâche reste affichée mais atténuée (vs en cours, pleine opacité). */
-.active-card.paused .active-name, .active-card.paused .active-extra,
-.active-card.paused .active-timer, .active-card.paused .active-dot { opacity: .55; }
-.active-dot.editable { cursor: pointer; } /* clic sur la couleur = éditer la tâche */
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--text); font-weight: 600; }
+.tab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+  border-radius: 2px; background: var(--accent); }
+.tab:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); border-radius: var(--radius-xs); }
 
 /* ---------- Repos des yeux (20-20-20) ----------
    Un bandeau, pas une carte : il vit DANS la carte de l'instrument, dont il
@@ -178,11 +182,9 @@
 .eye-strip {
   display: flex; align-items: center; gap: 9px;
   width: 100%; padding: 6px 11px; border: none; text-align: left;
-  /* Hauteur FIGÉE : le décompte des vingt secondes est plus gros que le temps
-     restant, et une bande qui grandit à l'instant du repos ferait sauter toute
-     la carte — la règle vaut ici comme ailleurs, ce qui est à l'écran ne bouge
-     pas sous les yeux. */
-  min-height: 38px;
+  /* Hauteur FIGÉE : une bande qui grandit à l'instant du repos ferait sauter
+     toute la page — ce qui est à l'écran ne bouge pas sous les yeux. */
+  height: 32px; max-width: 700px; margin-inline: auto;
   position: relative; overflow: hidden;   /* le balayage est clippé par le rayon */
   background: var(--surface-2); border-radius: var(--radius-sm);
   color: var(--text-soft);
@@ -214,8 +216,8 @@
 .eye-strip.idle .eye-count { color: var(--text-faint); }
 .eye-ic { display: flex; color: var(--text-faint); flex-shrink: 0; }
 .eye-lab {
-  font-family: var(--font-data); font-size: 9.5px; text-transform: uppercase;
-  letter-spacing: .17em; color: var(--text-faint); white-space: nowrap;
+  font-family: var(--font-data); font-size: 11px; text-transform: uppercase;
+  letter-spacing: .06em; color: var(--text-faint); white-space: nowrap;
 }
 .eye-since {
   font-family: var(--font-data); font-size: 11px; color: var(--text-soft);
@@ -255,63 +257,28 @@
   text-transform: none; letter-spacing: .01em;
 }
 .eye-strip.resting .eye-count {
-  font-family: var(--font-display); font-size: 24px; font-weight: 400;
-  color: var(--stop-ink); letter-spacing: .02em; min-width: 46px;
+  font-family: var(--font-display); font-size: 17px; font-weight: 600;
+  color: var(--stop-ink); letter-spacing: -.01em; min-width: 46px;
 }
 
-/* ---------- Gros boutons (flat : glyphe à gauche, libellé empilé) ----------
-   Quatre actions, quatre vraies cibles : 74 px de haut, du souffle autour du
-   glyphe. Le libellé et son raccourci sont EMPILÉS contre le glyphe : étirés
-   d'un bord à l'autre, ils faisaient lire une ligne de tableau, pas un bouton.
-
-   La couleur, ici, ne décore pas. Trois glyphes bleus sur quatre boutons tous
-   également cliquables ne distinguaient rien : l'accent y était du tuning.
-   Il ne reste donc qu'UN glyphe coloré — celui de Play, l'action par défaut —
-   et la couleur du bouton principal DIT ce qu'il va faire : accent au repos
-   (« lancer »), minium en marche (« arrêter »). Les trois autres sont des
-   cartes d'encre. */
-.big-btn {
-  position: relative; overflow: hidden;
-  border: none; background: var(--surface); border-radius: var(--radius);
-  min-height: 74px; padding: 0 18px; display: flex; flex-direction: row; align-items: center; gap: 15px;
-  text-align: left; color: var(--text); /* transition définie dans la section motion (plus bas) */
-}
-.big-btn:hover { background: var(--surface-hover); }
-.big-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
-.big-btn .glyph { display: grid; place-items: center; line-height: 0; color: var(--text); flex-shrink: 0; }
-.big-btn .t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.big-btn .label { font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
-.big-btn .kbd { font-family: var(--font-data); font-size: 10px; letter-spacing: .09em; text-transform: uppercase; color: var(--text-faint); }
-
-/* Les quatre boutons sont quatre cartes identiques. Un seul glyphe porte de la
-   couleur — celui de Play : dans une rangée où tout se clique, la couleur ne
-   peut plus dire « cliquable », elle dit « celui-là ». Et elle dit ce qu'il va
-   faire : accent au repos (lancer), minium en marche (arrêter). Le fond, lui,
-   ne bouge pas : un aplat ou un lavis de 340 px faisait de la mise en pause
-   l'élément le plus fort de la page, plus fort que le chrono qu'elle arrête. */
-#btnPlay.is-stopped .glyph { color: var(--accent); }
-#btnPlay.is-running .glyph { color: var(--stop); }
-.big-btn:disabled { opacity: .45; cursor: not-allowed; pointer-events: none; }
-
-/* ---------- Navigation jour (pilule inversée, même largeur que les onglets) ----------
-   Contraste inversé (N2) : le sélecteur de jour désigne le registre qu'on lit,
-   pas une action. L'accent (N3) reste réservé à ce qui se clique pour agir. */
+/* ---------- Navigation jour / semaine / période ----------
+   Une pilule de papier : ‹ date ›. Ce qu'on lit, pas une action — pas d'aplat. */
 .daynav {
   display: inline-flex; align-items: center; gap: 2px; flex: none;
-  background: var(--inverse-bg); color: var(--inverse-fg); border-radius: var(--radius-pill); padding: 4px;
+  background: var(--surface); box-shadow: var(--shadow-card); border-radius: var(--radius-pill); padding: 3px;
 }
 .daynav button {
   border: none; background: transparent; border-radius: 50%;
-  width: 30px; height: 30px; padding: 0; color: var(--inverse-fg); flex-shrink: 0;
+  width: 30px; height: 30px; padding: 0; color: var(--text-soft); flex-shrink: 0;
+  display: grid; place-items: center;
 }
-.daynav button:hover { background: color-mix(in srgb, var(--inverse-fg) 18%, transparent); }
-.daynav .date { min-width: 0; font-family: var(--font-data); font-weight: 500; font-size: 13px; text-align: center; font-variant-numeric: tabular-nums; background: transparent; color: var(--inverse-fg); padding: 0 var(--sp-3); }
-/* Sur aujourd'hui : le bouton n'a plus rien à proposer. Il le dit en reculant,
-   pas en s'allumant — s'allumer aurait signalé une action à faire. */
-#dayToday.is-today { color: var(--text-soft); background: transparent; }
+.daynav button:hover { background: var(--ctl); color: var(--text); }
+.daynav button:disabled { opacity: .35; cursor: default; background: transparent; }
+.daynav .date { min-width: 0; font-weight: 600; font-size: 14px; text-align: center; background: transparent; color: var(--text); padding: 0 var(--sp-2); white-space: nowrap; }
+/* Sur aujourd'hui : le bouton n'a plus rien à proposer. Il le dit en reculant. */
+#dayToday.is-today { color: var(--text-faint); background: transparent; }
 #dayToday.is-today:hover { background: var(--ctl); }
-/* Bouton « Aujourd'hui » : pilule pour s'accorder à la nav jour. */
-.btn-ghost { border: none; background: var(--ctl); border-radius: 999px; padding: 9px 16px; color: var(--text-soft); font-weight: 600; font-size: 13.5px; }
+.btn-ghost { border: none; background: var(--ctl); border-radius: 999px; padding: 7px 14px; color: var(--text-soft); font-weight: 600; font-size: 13px; }
 .btn-ghost:hover { background: var(--ctl-hover); color: var(--text); }
 
 /* ---------- Timeline (carte arrondie, grille de points, blocs en pilule) ---------- */
@@ -359,10 +326,8 @@
 .tl-tip .nm .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .tl-tip .mt { opacity: .72; font-variant-numeric: tabular-nums; margin-top: 2px; }
 .timeline {
-  position: relative; height: 74px; background: var(--surface-2);
+  position: relative; height: 64px; background: var(--surface-2);
   border-radius: var(--radius); overflow: hidden;
-  background-image: radial-gradient(circle, var(--dot-grid) 1.1px, transparent 1.3px);
-  background-size: 11px 11px; background-position: center;
 }
 /* Graduation horaire : des filets fins toutes les heures, marqués toutes les
    deux heures. Rendus DERRIÈRE les segments (z-index 1) : ils donnent l'échelle
@@ -373,10 +338,10 @@
 /* Bande déjeuner : superposition sombre au-dessus des segments (DS §7.1). */
 .tl-lunch { position: absolute; top: 0; bottom: 0; z-index: 5; background: var(--lunch-overlay); pointer-events: none; }
 .tl-lunch b { position: absolute; left: 50%; top: 7px; transform: translateX(-50%);
-  font-family: var(--font-data); font-size: 9px; font-weight: 500; letter-spacing: .12em;
+  font-size: 11.5px; font-weight: 500;
   /* Le voile du déjeuner assombrit la piste : l'encre faible y repassait sous
      le seuil. Sur une surface voilée, on monte d'un cran. */
-  text-transform: uppercase; color: var(--text-soft); white-space: nowrap; }
+  text-transform: lowercase; color: var(--text-soft); white-space: nowrap; }
 /* Un segment porte son nom et sa durée dès qu'il est assez large : sans cela il
    faut survoler chaque bloc pour savoir ce qu'on a fait de sa journée. */
 /* Plancher de largeur : de quoi ne pas disparaître, pas plus. Un segment ne doit
@@ -402,7 +367,7 @@
 .tl-seg.on-light { color: var(--on-color-light); }
 .tl-seg b { font-family: var(--font-body); font-size: 11.5px; font-weight: 600; letter-spacing: -.01em;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
-.tl-seg i { font-family: var(--font-data); font-size: 10px; font-style: normal; opacity: .95;
+.tl-seg i { font-family: var(--font-data); font-size: 11px; font-style: normal; opacity: .95;
   font-variant-numeric: tabular-nums; pointer-events: none; }
 .tl-seg:hover, .tl-seg.hl { filter: brightness(1.08); }
 /* `.hl` = survol croisé depuis la ligne du tableau (même rendu que le survol direct). */
@@ -414,6 +379,12 @@
 .tl-grip.left { left: 0; } .tl-grip.right { right: 0; }
 .tl-grip span { width: 3px; height: 44%; border-radius: 2px; background: var(--grip); transition: height .2s var(--ease-out), background-color .2s var(--ease-out); }
 .tl-seg:hover .tl-grip span { height: 56%; background: var(--grip-strong); }
+/* À la souris, les poignées n'apparaissent qu'au survol du segment : au repos,
+   dix segments portaient vingt traits sombres, et la piste se lisait comme une
+   rangée de crochets. Au doigt (pas de survol), elles restent visibles. */
+@media (hover: hover) {
+  .tl-grip span { background: transparent; }
+}
 /* Zones de trou : un TROU se dessine, il ne se peint pas. Hachures à 45°,
    la même trame que la carte « temps non tracé » et que le hors-horaires du
    calcul brut/net — une seule idée graphique pour une seule idée. */
@@ -422,13 +393,13 @@
   box-shadow: inset 0 0 0 1px var(--gap-ring); display: grid; place-items: center; cursor: pointer; z-index: 2;
   transition: box-shadow .22s var(--ease-out); }
 .tl-gap:hover { box-shadow: inset 0 0 0 1.5px var(--gap-ring-hover); }
-.tl-gap-lab { font-family: var(--font-data); font-size: 10.5px; color: var(--text-soft); white-space: nowrap; }
+.tl-gap-lab { font-family: var(--font-data); font-size: 11px; color: var(--text-soft); white-space: nowrap; }
 /* Vide justifié (hors tâche) : la géométrie du trou (inset), sans hachures et
    sans couleur de tâche. Le libellé en surtitre Plex Mono, comme le mot
    « pause » de la bande déjeuner : c'est un état de la journée, pas une tâche. */
 .timeline .tl-seg.off { top: 7px; bottom: 7px; border-radius: var(--radius-xs); }
 .tl-seg.off { background: var(--off-fill); color: var(--text-soft); box-shadow: inset 0 0 0 1px var(--gap-ring); }
-.tl-seg.off b { font-family: var(--font-data); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--text-soft); }
+.tl-seg.off b { font-family: var(--font-data); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-soft); }
 .tl-seg.off i { color: var(--text-soft); opacity: 1; }
 .timeline .tl-seg.off:hover, .timeline .tl-seg.off.hl { box-shadow: inset 0 0 0 1.5px var(--gap-ring-hover); filter: none; }
 /* Sur un fond clair la poignée, calibrée pour une couleur de tâche, criait :
@@ -455,13 +426,13 @@
    survolable, il volerait au segment qu'il traverse une bande cliquable, et un
    pixel n'est de toute façon pas une cible. */
 .tl-mark b { position: absolute; bottom: 3px; left: 3px; pointer-events: auto; cursor: default;
-  font-family: var(--font-data); font-size: 9px; font-weight: 500; padding: 1px 6px;
+  font-family: var(--font-data); font-size: 11px; font-weight: 500; padding: 1px 6px;
   border-radius: var(--radius-pill); background: var(--surface); color: var(--text-soft);
   white-space: nowrap; max-width: 128px; overflow: hidden; text-overflow: ellipsis; }
 .tl-mark.at-end b { left: auto; right: 3px; }
 .tl-now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--stop); pointer-events: none; z-index: 6; }
 .tl-now b { position: absolute; top: 2px; left: 50%; transform: translateX(-50%);
-  font-family: var(--font-data); font-size: 9px; font-weight: 500; padding: 1px 6px;
+  font-family: var(--font-data); font-size: 11px; font-weight: 500; padding: 1px 6px;
   border-radius: var(--radius-pill); background: var(--stop); color: var(--on-signal); white-space: nowrap; }
 .tl-now.at-start b { left: 0; transform: none; }
 .tl-now.at-end b { left: auto; right: 0; transform: none; }
@@ -472,7 +443,7 @@
   padding: 4px 11px; font-family: var(--font-data); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap;
   box-shadow: var(--shadow-pop); transform: translate(-50%, calc(-100% - 8px)); transition: opacity .12s var(--ease); }
 .tl-drag-tip.show { opacity: 1; }
-.tl-axis { position: relative; height: 19px; margin-top: var(--sp-2); font-family: var(--font-data); font-size: 10px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.tl-axis { position: relative; height: 19px; margin-top: var(--sp-2); font-family: var(--font-data); font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .tl-tick { position: absolute; top: 4px; white-space: nowrap; }
 /* Règle graduée sous la piste : un trait par heure, plus haut toutes les deux.
    C'est l'échelle de l'instrument — elle reste lisible même quand les blocs
@@ -493,7 +464,7 @@
 .fill-pop.show { opacity: 1; visibility: visible; }
 .fill-head { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
 .fill-head .fill-dot { width: 7px; height: 7px; border-radius: 2px; background: var(--text-faint); flex-shrink: 0; }
-.fill-kicker { font-family: var(--font-data); font-size: 10px; text-transform: uppercase; letter-spacing: .14em; color: var(--text-faint); }
+.fill-kicker { font-family: var(--font-data); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-faint); }
 .fill-x { margin-left: auto; width: 26px; height: 26px; border: none; border-radius: 9px; background: transparent; color: var(--text-faint); display: grid; place-items: center; cursor: pointer; }
 .fill-x:hover { background: var(--surface-2); color: var(--text); }
 .fill-range { font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; margin-bottom: 15px; }
@@ -525,7 +496,7 @@
 .tp-list { display: flex; flex-direction: column; gap: 5px; max-height: 240px; overflow-y: auto; overflow-x: hidden;
   padding: 3px; margin: -3px; overscroll-behavior: contain; }
 .tp-group { display: flex; flex-direction: column; gap: 5px; }
-.tp-lab { font-family: var(--font-data); font-size: 10px; text-transform: uppercase; letter-spacing: .14em;
+.tp-lab { font-family: var(--font-data); font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
   color: var(--text-faint); padding: 4px 2px 1px; }
 .tp-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; border: none;
   background: var(--ctl); color: var(--text); border-radius: 11px; padding: 9px 12px; text-align: left; width: 100%;
@@ -584,16 +555,17 @@
    « il manque quelque chose » sans ajouter une teinte à l'écran, et le chiffre
    se voit depuis l'autre bout de la pièce — sinon on ne comble jamais rien. */
 .untracked { margin-top: var(--sp-4); background-color: var(--surface-2);
-  background-image: var(--hatch-img); border-radius: var(--radius); padding: var(--sp-4); }
+  border-radius: var(--radius); padding: var(--sp-4); }
 .untracked-head { display: flex; align-items: baseline; gap: var(--sp-2); margin-bottom: var(--sp-3); }
-.untracked-head .k { font-family: var(--font-data); font-size: 9.5px; text-transform: uppercase; letter-spacing: .15em; color: var(--text-soft); }
-.untracked-total { margin-left: auto; font-family: var(--font-display); font-weight: 400; font-size: 23px;
+.untracked-head .k { font-size: 13px; font-weight: 600; color: var(--text); }
+.untracked-total { margin-left: auto; font-family: var(--font-display); font-weight: 600; font-size: 23px;
   font-variant-numeric: tabular-nums; line-height: 1; }
 .untracked-total.has { color: var(--text); }
 .untracked-total.clear { color: var(--text-faint); }
 .untracked-list { display: flex; flex-direction: column; gap: 9px; }
 .untracked-row { display: flex; align-items: center; gap: 9px; font-family: var(--font-data); font-size: 11.5px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
-.untracked-row .ut-dot { width: 7px; height: 7px; border-radius: 2px; background: var(--text-faint); flex-shrink: 0; }
+.untracked-row .ut-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0;
+  background-color: var(--surface); background-image: var(--hatch-img); box-shadow: inset 0 0 0 1px var(--gap-ring); }
 .untracked-row .ut-range { white-space: nowrap; }
 .untracked-row .ut-dur { font-weight: 700; color: var(--text); }
 .untracked-row .ut-fill { margin-left: auto; flex-shrink: 0; font-family: var(--font-body); font-weight: 600;
@@ -603,13 +575,12 @@
 /* Journée complète : la carte n'a plus rien à réclamer. Elle perd sa trame —
    c'est l'ABSENCE de hachures qui dit « rien ne manque ». Pas besoin de vert
    pour féliciter : le registre est plein, ça se voit. */
-.untracked:has(.untracked-zero) { background-image: none; }
 /* Hors tâche du jour : la carte « non tracé » SANS sa trame — le vide est
    expliqué, ce n'est plus un manque. Une ligne par motif, encre sur creux. */
 .offblock { margin-top: var(--sp-3); background-color: var(--surface-2); border-radius: var(--radius); padding: var(--sp-4); }
 .untracked-row .ut-dot.off { background: transparent; box-shadow: inset 0 0 0 1px var(--gap-ring-hover); }
 .off-row .off-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-body); font-size: 13px; color: var(--text); }
-.off-share { margin-top: var(--sp-3); font-family: var(--font-data); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-faint); }
+.off-share { margin-top: var(--sp-3); font-size: 12px; color: var(--text-faint); }
 
 /* ---------- Couverture du jour (rail Totaux) ----------
    L'autre face du « temps non tracé » : la part de la journée PLANIFIÉE qui est
@@ -620,10 +591,9 @@
 .coverage { margin-top: var(--sp-3); display: flex; flex-direction: column; gap: 7px; padding: 0 var(--sp-1); }
 .cov-top { display: flex; align-items: baseline; gap: var(--sp-2); flex-wrap: wrap; }
 /* Bitcount ne descend jamais sous 16 px : la matrice se refermerait. */
-.cov-pct { font-family: var(--font-display); font-weight: 400; font-size: 21px; line-height: 1;
+.cov-pct { font-family: var(--font-display); font-weight: 600; font-size: 21px; line-height: 1;
   font-variant-numeric: tabular-nums; color: var(--accent); }
-.cov-k { font-family: var(--font-data); font-size: 9.5px; letter-spacing: .13em;
-  text-transform: uppercase; color: var(--text-faint); }
+.cov-k { font-size: 12.5px; color: var(--text-soft); }
 .cov-track { height: 6px; border-radius: var(--radius-pill); overflow: hidden; display: flex;
   background: color-mix(in srgb, var(--text) 8%, transparent); }
 .cov-track i { display: block; height: 100%; border-radius: var(--radius-pill);
@@ -632,30 +602,10 @@
    vient la couverture, pas seulement combien. */
 .cov-track i.off { background: var(--text-soft); margin-left: 2px; }
 .cov-lab { display: flex; justify-content: space-between; gap: var(--sp-3);
-  font-family: var(--font-data); font-size: 10px; color: var(--text-faint);
+  font-family: var(--font-data); font-size: 11px; color: var(--text-faint);
   font-variant-numeric: tabular-nums; }
 /* Journée bouclée : la barre est pleine. C'est tout ce qu'il y a à dire, et
    une barre pleine se voit — inutile de la repeindre. */
-
-/* ---------- Carte « Total du jour » (héros, toujours visible) ---------- */
-.total-card {
-  position: relative; overflow: hidden;
-  background: var(--inverse-bg); color: var(--inverse-fg);
-  border-radius: var(--radius-lg); padding: var(--sp-4) var(--sp-5);
-  min-height: 128px; min-width: 0; display: flex; flex-direction: column; justify-content: center;
-}
-/* Scène « moment de la journée » : fond de carte pleine largeur (derrière le
-   texte ; moitié gauche / haut gauche laissés vides par le dessin). Animée image
-   par image en JS (DayGlyphAnimator) ; ici on ne gère que le placement. */
-.total-card .day-glyph { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; color: var(--inverse-fg); pointer-events: none; }
-.total-card-text { position: relative; z-index: 1; } /* texte au-dessus de la scène */
-.total-card .k { font-family: var(--font-data); font-size: 9.5px; text-transform: uppercase; letter-spacing: .17em; opacity: .72; }
-.total-card .v { font-family: var(--font-display); font-weight: 400; font-size: clamp(40px, 4.6vw, 56px); line-height: 1.02; margin-top: 2px; letter-spacing: .02em; }
-/* Le total du jour dans les deux autres unités de report. La carte n'avait que
-   son chiffre : les deux tiers du bas restaient vides, et l'information qu'on
-   vient chercher (ce qu'on va coller dans Jira) manquait. */
-.total-card .sub { margin-top: 7px; font-family: var(--font-data); font-size: 11px;
-  font-variant-numeric: tabular-nums; opacity: .74; letter-spacing: .03em; }
 
 /* ---------- Totaux (aside Journée) ----------
    Une barre empilée en tête du rail : la composition de la journée se lit d'un
@@ -675,11 +625,11 @@
 .total-line .tdot.support { background: var(--dot-support); }
 .total-line .tdot.autre { background: var(--dot-autre); }
 .total-line .tname { flex: 1; color: var(--text-soft); text-transform: capitalize; }
-.total-line .tamt { font-family: var(--font-display); font-weight: 400; font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.total-line .tamt { font-family: var(--font-display); font-weight: 600; font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.15; }
 /* Ligne « Total » du jour (gras). */
 .total-sum { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-1) var(--sp-2); }
 .total-sum .tname { flex: 1; font-weight: 700; }
-.total-sum .tamt { font-family: var(--font-display); font-weight: 400; font-size: 26px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.total-sum .tamt { font-family: var(--font-display); font-weight: 600; font-size: 26px; font-variant-numeric: tabular-nums; line-height: 1.1; }
 
 /* ---------- Panneau : la carte de contenu ----------
    Le filet pointillé sur fond de page ne portait rien : il dessinait un cadre
@@ -739,9 +689,9 @@
 button.swatch, .swatch[title], .seg-swatch[data-edit-task] { cursor: pointer; }
 .task-main { flex: 1; min-width: 0; }
 .task-name { font-weight: 600; display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; overflow-wrap: anywhere; }
-.type-badge { font-family: var(--font-data); font-size: 9px; font-weight: 500; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: .1em; }
+.type-badge { font-family: var(--font-data); font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: .06em; }
 .type-dev, .type-support, .type-autre { background: var(--type-badge-bg); color: var(--type-badge-text); }
-.task-dur { font-family: var(--font-display); font-weight: 400; font-size: 21px; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.15; text-align: right; }
+.task-dur { font-family: var(--font-display); font-weight: 600; font-size: 21px; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.15; text-align: right; }
 /* Vue arrondie : soulignement pointillé pour rappeler que la durée n'est plus exacte. */
 .task-list.is-rounded .task-dur,
 .totals.is-rounded .tamt { text-decoration: underline dotted var(--dot); text-underline-offset: 4px; }
@@ -804,7 +754,7 @@ button.swatch, .swatch[title], .seg-swatch[data-edit-task] { cursor: pointer; }
 .at-main { flex: 1; min-width: 0; }
 .at-name { font-weight: 600; display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .at-sub { font-size: 12px; color: var(--text-faint); margin-top: 2px; }
-.at-total { font-family: var(--font-display); font-weight: 400; font-size: 19px; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.15; text-align: right; justify-self: end; grid-area: 1 / 5; }
+.at-total { font-family: var(--font-display); font-weight: 600; font-size: 19px; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.15; text-align: right; justify-self: end; grid-area: 1 / 5; }
 /* Copie et édition : révélées au survol/focus, comme dans les Tâches du jour.
    Seul le contrôle de cycle de vie reste. */
 .at-actions { display: flex; gap: var(--sp-2); flex-shrink: 0; justify-self: end; grid-area: 1 / 4; }
@@ -826,7 +776,7 @@ button.swatch, .swatch[title], .seg-swatch[data-edit-task] { cursor: pointer; }
 .at-seg-date { color: var(--text-soft); min-width: 60px; }
 .at-seg-range { flex: 1; font-family: var(--font-data); font-size: 12px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
 .at-seg-dur { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.raw-tag { font-family: var(--font-data); font-size: 9px; text-transform: uppercase; letter-spacing: .1em; color: var(--text-faint); background: var(--surface-2); border-radius: 4px; padding: 2px 6px; }
+.raw-tag { font-family: var(--font-data); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-faint); background: var(--surface-2); border-radius: 4px; padding: 2px 6px; }
 
 /* ---------- Segments (table flat : ni bordures ni zébrage — des colonnes) ----------
    Les colonnes de chiffres sont alignées à DROITE, en-têtes comprises : une
@@ -836,7 +786,7 @@ button.swatch, .swatch[title], .seg-swatch[data-edit-task] { cursor: pointer; }
    nulle part. */
 .table-scroll { overflow-x: auto; }
 .seg-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.seg-table th { text-align: right; font-family: var(--font-data); font-size: 10px; text-transform: uppercase; letter-spacing: .13em; color: var(--text-faint); padding: 6px 12px 10px; border-bottom: 1px dotted var(--dot); white-space: nowrap; }
+.seg-table th { text-align: right; font-family: var(--font-data); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-faint); padding: 6px 12px 10px; border-bottom: 1px dotted var(--dot); white-space: nowrap; }
 .seg-table th:first-child { text-align: left; width: 100%; }
 .seg-table th:last-child { width: 1px; }
 .seg-table td { padding: 9px 12px; vertical-align: middle; text-align: right; white-space: nowrap; }
@@ -867,7 +817,7 @@ button.swatch, .swatch[title], .seg-swatch[data-edit-task] { cursor: pointer; }
   /* La colonne garde sa largeur : sans réserve, la table sursauterait au survol. */
   .seg-table tbody td:last-child { min-width: 138px; }
 }
-.seg-dur { font-family: var(--font-display); font-weight: 400; font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.seg-dur { font-family: var(--font-display); font-weight: 600; font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ============================================================================
    Réglages — refonte
@@ -879,53 +829,72 @@ button.swatch, .swatch[title], .seg-swatch[data-edit-task] { cursor: pointer; }
 .set { display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
 @media (max-width: 860px) { .set { grid-template-columns: 1fr; gap: var(--sp-4); } }
 
+/* Sommaire : une simple liste de liens, sans numéros ni anneau. La section en
+   cours se dit par l'encre et un fond teinté, comme une barre latérale de
+   réglages système — le sommaire accompagne la page, il ne lui dispute rien. */
 .set-nav { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 84px; align-self: start; }
 @media (max-width: 860px) { .set-nav { position: static; flex-direction: row; flex-wrap: wrap; } }
 .set-nav a {
-  display: flex; align-items: baseline; gap: 10px; padding: 9px 13px; border-radius: var(--radius-sm);
+  display: flex; align-items: center; padding: 6px 12px; border-radius: var(--radius-xs);
   font-size: 13.5px; font-weight: 500; color: var(--text-soft); text-decoration: none;
   transition: background-color .16s var(--ease), color .16s var(--ease);
 }
-.set-nav a:hover { background: var(--surface); color: var(--text); }
+.set-nav a:hover { background: var(--ctl); color: var(--text); }
 /* Section en cours de lecture (posée par SettingsView via IntersectionObserver). */
-.set-nav a.on { background: var(--accent-wash); color: var(--accent); font-weight: 600;
-  box-shadow: inset 0 0 0 1.5px var(--accent); }
-.set-nav a.on .n { color: inherit; opacity: 1; font-weight: 500; }
-.set-nav a .n { font-family: var(--font-data); font-size: 10px; color: var(--text-faint); }
-.set-nav a:hover .n { color: inherit; }
+.set-nav a.on { background: var(--ctl); color: var(--text); font-weight: 600; }
 
 .set-body { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
-/* Un groupe = une carte. Posés à nu sur le fond de page, les cinq groupes se
-   suivaient sans frontière : seuls les titres minuscules disaient qu'on avait
-   changé de sujet. La carte fait ce travail, et raccorde la page au reste. */
+/* Un groupe = une carte. Le bas est plus court que le haut : la dernière ligne
+   porte déjà son propre padding (16 + 8 = 24, comme le haut). */
 .set-group { display: flex; flex-direction: column; scroll-margin-top: 84px;
-  background: var(--surface); border-radius: var(--radius); padding: var(--sp-5);
+  background: var(--surface); border-radius: var(--radius);
+  padding: var(--sp-5) var(--sp-5) var(--sp-2);
   box-shadow: var(--shadow-card); }
 /* Le contrôle segmenté ne doit pas s'étirer sur toute la colonne : c'est un
    sélecteur, pas une barre d'outils. */
 .set-group > .seg-control { align-self: flex-start; }
+/* Titre de section : une phrase, comme `.block-title` partout ailleurs. */
 .set-group > h3 {
-  font-family: var(--font-head); font-size: 11.5px; font-weight: 700; text-transform: uppercase;
-  letter-spacing: .13em; font-variation-settings: "wdth" 108; color: var(--text);
-  margin: 0 0 var(--sp-3);
+  font-family: var(--font-head); font-size: 15px; font-weight: 600; letter-spacing: -.005em;
+  color: var(--text); margin: 0 0 var(--sp-2);
 }
-.set-group > .muted { margin-bottom: var(--sp-3); }
+.set-group > .muted { font-size: 13px; margin-bottom: var(--sp-2); max-width: 68ch; }
+/* Un groupe qui finit sur un formulaire en creux : il rend le bas de la carte. */
+.set-group > .ov-editor:last-child, .hours-panel > .ov-editor:last-child { margin-bottom: var(--sp-4); }
 
+/* Une ligne = un réglage. Le filet est porté par le HAUT de la ligne, et
+   seulement entre deux lignes : un réglage masqué (son, unités manuelles) ou
+   un élément invisible en fin de groupe ne laisse plus de filet orphelin sous
+   la dernière ligne visible. */
 .set-row {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-5);
-  align-items: center; padding: 15px 0; border-bottom: 1px dotted var(--dot); margin: 0;
+  align-items: center; padding: var(--sp-4) 0; border-top: 1px solid var(--ctl); margin: 0;
 }
-.set-group > .set-row:last-child, .set-row:last-child { border-bottom: none; }
+.set-row:is(h3 + *, .muted + *) { border-top: none; padding-top: var(--sp-2); }
 label.set-row { cursor: pointer; }
-.set-lab { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.set-lab b { font-size: 14.5px; font-weight: 600; }
-.set-lab > span, .set-note { font-size: 12.5px; color: var(--text-soft); line-height: 1.55; max-width: 62ch; }
+.set-lab { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.set-lab b { font-size: 14px; font-weight: 500; }
+.set-lab > span, .set-note { font-size: 12.5px; color: var(--text-soft); line-height: 1.5; max-width: 66ch; }
 .set-lab strong { color: var(--text); font-weight: 600; }
 .set-ctl { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; justify-content: flex-end; }
+/* Champs numériques d'un réglage : une largeur commune et l'unité dans une
+   colonne fixe, pour que les champs s'alignent d'une ligne à l'autre. */
+.set-ctl input[type="number"].tinput { width: 72px; min-width: 0; text-align: right; }
+.set-ctl .prec-sep { min-width: 2.5em; }
+/* Zone sans retour : un encadré au liseré de minium, détaché du reste. */
+.set-row.is-danger {
+  margin: var(--sp-3) 0 var(--sp-4); padding: var(--sp-4); border-top: none;
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--stop) 32%, transparent);
+}
 .set-row.is-danger .set-lab b { color: var(--stop-ink); }
 /* Une ligne qui ne porte pas de contrôle mais titre le bloc qui la suit (la
-   liste des rappels) : elle prend toute la largeur et rend le filet au bloc. */
-.set-row.stack { grid-template-columns: 1fr; border-bottom: none; padding-bottom: 8px; }
+   liste des rappels) : elle prend toute la largeur. */
+.set-row.stack { grid-template-columns: 1fr; padding-bottom: var(--sp-3); }
+/* Un contrôle trop large pour la colonne de droite (les trois blocs
+   d'arrondi) passe sous son libellé au lieu de l'écraser en colonne étroite. */
+.set-row.below { grid-template-columns: 1fr; gap: var(--sp-3); }
+.set-row.below .set-ctl { justify-content: flex-start; }
 /* Curseur de volume : la même encre que les autres contrôles, aucune teinte
    de plus (« un accent, un tampon »). */
 .range { width: 148px; max-width: 100%; accent-color: var(--accent); cursor: pointer; }
@@ -974,8 +943,7 @@ input.sw:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
    piste `--surface` inversait la profondeur — le creux paraissait en relief. */
 .prec-wrap { display: flex; flex-direction: column; gap: var(--sp-3); margin-bottom: var(--sp-5); }
 .prec-head { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
-.prec-title { font-family: var(--font-data); font-size: 10px; text-transform: uppercase;
-  letter-spacing: .15em; color: var(--text-faint); }
+.prec-title { font-size: 13px; color: var(--text-soft); }
 .prec { display: flex; flex-direction: column; gap: 5px; }
 .prec-row {
   display: grid; grid-template-columns: 18px 116px minmax(0, 1fr) auto; gap: var(--sp-3);
@@ -989,54 +957,63 @@ input.sw:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 .prec-row:not(.wins) { background: transparent; }
 .prec-row:not(.wins) .prec-k, .prec-row:not(.wins) .prec-v { color: var(--text-faint); }
 .prec-row.wins { box-shadow: inset 0 0 0 1.5px var(--accent); }
-.prec-step { font-family: var(--font-data); font-size: 10px; color: var(--text-faint); text-align: center; }
+.prec-step { font-family: var(--font-data); font-size: 11px; color: var(--text-faint); text-align: center; }
 .prec-k { font-size: 13px; font-weight: 600; }
 .prec-v { font-family: var(--font-data); font-size: 11.5px; color: var(--text-soft);
   font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .prec-v.off { font-style: italic; color: var(--text-faint); }
-.prec-tag { font-family: var(--font-data); font-size: 9px; letter-spacing: .11em; text-transform: uppercase;
-  padding: 3px 9px; border-radius: var(--radius-pill); background: var(--accent); color: var(--accent-text); }
+/* « retenu » / « ignoré » arrivent en minuscules du JS : la capitale initiale
+   se pose ici, sans capitales espacées. */
+.prec-tag { display: inline-block; font-size: 12px; font-weight: 500;
+  padding: 2px 9px; border-radius: var(--radius-pill); background: var(--accent); color: var(--accent-text); }
+.prec-tag::first-letter { text-transform: uppercase; }
 .prec-row:not(.wins) .prec-tag { background: transparent; color: var(--text-faint); }
 @media (max-width: 560px) {
-  .prec-row { grid-template-columns: 18px minmax(0, 1fr) auto; }
+  .prec-row { grid-template-columns: 18px minmax(0, 1fr) auto; row-gap: 2px; }
   .prec-row .prec-v { grid-column: 2 / -1; }
+  /* L'étiquette reste sur la ligne du nom : placée d'office, elle tombait dans
+     la colonne de 18 px du numéro, sur une troisième ligne. */
+  .prec-row .prec-tag { grid-column: 3; grid-row: 1; justify-self: end; }
 }
 
 /* Ruban du jour : les créneaux effectivement retenus, dessinés à l'échelle. */
 .strip-wrap { display: flex; flex-direction: column; gap: 5px; }
 .strip { position: relative; height: 38px; border-radius: var(--radius-sm); overflow: hidden;
   background-color: var(--surface-2);
-  background-image: radial-gradient(circle at center, var(--dot-grid) 1px, transparent 1.3px);
-  background-size: 11px 11px; background-position: center; }
+ }
 .strip i { position: absolute; top: 6px; bottom: 6px; border-radius: var(--radius-xs); background: var(--accent); }
 .strip .strip-off { position: absolute; inset: 0; display: grid; place-items: center;
-  font-family: var(--font-data); font-size: 10.5px; letter-spacing: .12em;
-  text-transform: uppercase; color: var(--text-faint); }
-.strip-ax { position: relative; height: 13px; font-family: var(--font-data); font-size: 9.5px;
+  font-size: 12.5px; color: var(--text-faint); }
+.strip-ax { position: relative; height: 13px; font-family: var(--font-data); font-size: 11px;
   color: var(--text-faint); }
 .strip-ax span { position: absolute; transform: translateX(-50%); font-variant-numeric: tabular-nums; }
 .strip-ax span:first-child { transform: none; }
 .strip-ax span:last-child { transform: translateX(-100%); }
 
 /* Jauge de stockage : posée dans la colonne de droite, elle a besoin d'une largeur. */
-.set-ctl .storage { display: flex; flex-direction: column; gap: 7px; width: 260px; max-width: 100%; margin: 0; }
+.set-ctl .storage { display: flex; flex-direction: column; gap: var(--sp-2); width: 260px; max-width: 100%; margin: 0; }
 .set-ctl .storage-head, .set-ctl .storage-track { display: flex; }
-.set-ctl .storage-head { font-family: var(--font-data); font-size: 10.5px; }
+.set-ctl .storage-head { justify-content: flex-end; font-size: 12.5px; margin: 0; }
 .set-ctl .storage-track { display: block; }
+.set-ctl .prec-sep { font-size: 12.5px; }
 
-/* ---------- Réglages : champs & blocs ---------- */
+/* ---------- Champs de formulaire (réglages, modales, outils) ----------
+   Le libellé est une phrase courte au-dessus du champ, pas un surtitre en
+   capitales : c'est le champ qui porte le regard. */
 .field { display: flex; flex-direction: column; gap: 6px; }
-.field label { font-family: var(--font-data); font-size: 10px; text-transform: uppercase; letter-spacing: .13em; color: var(--text-faint); }
+.field label { font-size: 13px; font-weight: 500; color: var(--text-soft); }
 .field-optional { font-weight: 400; color: var(--text-faint); }
-.field input, .field select { border: none; background: var(--ctl); border-radius: var(--radius-sm); padding: 9px 11px; color: var(--text); }
+.field input, .field select { border: none; background: var(--ctl); border-radius: var(--radius-sm); padding: 9px 12px; color: var(--text); font-size: 14px; min-height: 38px; }
 .field input:focus, .field select:focus { outline: none; box-shadow: 0 0 0 2px var(--ring); }
-.weekdays { display: flex; gap: 6px; flex-wrap: wrap; }
-.weekdays button { border: none; background: var(--ctl); border-radius: var(--radius-pill); padding: 7px 13px; color: var(--text-soft); font-size: 13px; font-weight: 500; }
+/* Jours travaillés : sept touches de même largeur, comme un clavier de
+   semaine, plutôt que sept pilules de largeurs inégales. */
+.weekdays { display: flex; gap: var(--sp-1); flex-wrap: wrap; }
+.weekdays button { border: none; background: var(--ctl); border-radius: var(--radius-xs); width: 44px; height: 32px; padding: 0; color: var(--text-soft); font-size: 13px; font-weight: 500; }
 .weekdays button:hover { color: var(--text); }
 /* Sélection MULTIPLE : le lavis suffit, sans anneau. Cinq pilules cerclées
    côte à côte faisaient un feston ; l'anneau est réservé au choix unique, où il
    désigne « celui-là et pas les autres ». */
-.weekdays button.on { background: var(--accent-wash); color: var(--accent); font-weight: 700; }
+.weekdays button.on { background: var(--accent-wash); color: var(--accent); font-weight: 600; }
 
 /* Contrôle segmenté (thème, type d'horaire) : piste pilule + curseur glissant. */
 .seg-control { --seg-i: 0; position: relative; display: inline-grid; grid-template-columns: repeat(3, 1fr);
@@ -1057,11 +1034,14 @@ input.sw:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 @media (max-width: 480px) { .seg-control { min-width: 0; width: 100%; } }
 
 .io-buttons { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
-.btn { border: none; background: var(--ctl); color: var(--text); border-radius: var(--radius-pill); padding: 10px 17px; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 7px; }
+.btn { border: none; background: var(--ctl); color: var(--text); border-radius: var(--radius-pill); padding: 0 16px; min-height: 36px; font-weight: 600; font-size: 13.5px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
 .btn:hover { background: var(--ctl-hover); }
 .btn.primary { background: var(--accent); color: var(--accent-text); }
 .btn.primary:hover { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); }
-.btn.danger { color: var(--stop-ink); background: transparent; }
+/* Action destructrice : un bouton fantôme cerclé de minium — il se repère
+   sans crier, et ne se confond pas avec un lien. */
+.btn.danger { color: var(--stop-ink); background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--stop) 32%, transparent); }
 .btn.danger:hover { background: var(--stop-wash); }
 
 /* ---------- Jauge de stockage ---------- */
@@ -1074,11 +1054,11 @@ input.sw:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 .storage-bar.crit { background: var(--stop); }
 
 /* ---------- Exceptions d'horaires (jour de semaine / date) ---------- */
-.ov-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--sp-4); }
-.ov-item { display: flex; align-items: center; gap: var(--sp-3); padding: 10px 13px; background: var(--surface-2); border-radius: var(--radius-sm); cursor: pointer; }
+.ov-list { display: flex; flex-direction: column; gap: var(--sp-1); margin-bottom: var(--sp-4); }
+.ov-item { display: flex; align-items: center; gap: var(--sp-3); min-height: 40px; padding: 6px 8px 6px 12px; background: var(--surface-2); border-radius: var(--radius-sm); cursor: pointer; font-size: 14px; }
 .ov-item:hover { background: var(--surface-hover); }
-.ov-name { font-weight: 600; text-transform: capitalize; min-width: 96px; }
-.ov-sum { font-family: var(--font-data); font-size: 12px; color: var(--text-soft); font-variant-numeric: tabular-nums; flex: 1; }
+.ov-name { font-weight: 500; text-transform: capitalize; min-width: 96px; }
+.ov-sum { font-family: var(--font-data); font-size: 12.5px; color: var(--text-soft); font-variant-numeric: tabular-nums; flex: 1; }
 .ov-sum.off { color: var(--text-faint); font-style: italic; }
 /* Un rappel porte un intitulé SAISI : on n'y touche pas. La capitale initiale
    de `.ov-name` vaut pour un jour de semaine (« lundi » → « Lundi »), pas pour
@@ -1095,10 +1075,18 @@ input.sw:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 .ov-item.editing { box-shadow: inset 0 0 0 1.5px var(--accent); background: var(--accent-wash); }
 .ov-rm { margin-left: auto; border: none; background: transparent; color: var(--text-faint); width: 26px; height: 26px; border-radius: 6px; cursor: pointer; flex-shrink: 0; display: grid; place-items: center; padding: 0; }
 .ov-rm:hover { background: var(--surface-2); color: var(--stop-ink); }
-.ov-empty { color: var(--text-faint); font-size: 13.5px; padding: 2px; margin-bottom: var(--sp-3); }
+.ov-empty { color: var(--text-faint); font-size: 13px; padding: 0; margin-bottom: var(--sp-3); }
+.ov-list > .ov-empty { margin-bottom: 0; }
 .ov-editor { background: var(--surface-2); border-radius: var(--radius-sm); padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-3); }
 .ov-actions { display: flex; gap: var(--sp-2); justify-content: flex-end; flex-wrap: wrap; }
-.ov-editor .field select, .ov-editor .field input { background: var(--bg); }
+/* Dans le creux du formulaire, un champ remonte d'un cran (`--surface`) et
+   porte un liseré : sur `--bg`, il se confondait avec le creux qui le porte. */
+.ov-editor .field select, .ov-editor .field input, .ov-editor .sched input[type="time"] {
+  background: var(--surface); box-shadow: inset 0 0 0 1px var(--ctl); }
+.ov-editor .field select:focus, .ov-editor .field input:focus, .ov-editor .sched input[type="time"]:focus {
+  box-shadow: 0 0 0 2px var(--ring); }
+/* Une ligne qui suit un formulaire : l'air suffit, pas de filet collé au creux. */
+.ov-editor + .set-row { border-top: none; margin-top: var(--sp-2); }
 /* Les deux bornes d'une période, côte à côte comme les champs d'un rappel. */
 .date-range { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-3); }
 @media (max-width: 620px) { .date-range { grid-template-columns: minmax(0, 1fr); } }
@@ -1111,7 +1099,7 @@ input.sw:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 /* La largeur fixe était taillée pour la seule étiquette « Après-midi » en tête
    de ligne. La ligne porte maintenant DEUX étiquettes intercalées : une largeur
    imposée y creuserait un trou au milieu. */
-.se-lab { font-family: var(--font-data); font-size: 10px; text-transform: uppercase; letter-spacing: .13em; color: var(--text-faint); min-width: 58px; }
+.se-lab { font-size: 13px; font-weight: 500; color: var(--text-soft); min-width: 58px; }
 .se-lab2 { min-width: 0; margin-left: 4px; }
 .se-dash { color: var(--text-faint); }
 /* Un planning importé à trois créneaux : on le signale, on ne le peint pas en
@@ -1123,20 +1111,28 @@ input.sw:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 /* ---------- Modales (surfaces flottantes : ombre autorisée) ---------- */
 .modal-backdrop { position: fixed; inset: 0; background: color-mix(in srgb, var(--scrim) 42%, transparent); z-index: 100; display: none; align-items: center; justify-content: center; padding: var(--sp-5); backdrop-filter: blur(2px); }
 .modal-backdrop.open { display: flex; }
-.modal { position: relative; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-pop); width: 100%; max-width: 460px; padding: var(--sp-5); max-height: 86vh; overflow: auto; }
-.modal h3 { font-family: var(--font-head); margin: 0 0 4px; font-size: 21px; font-weight: 700; letter-spacing: -.02em; padding-right: 34px; }
-.modal-close { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border: none; border-radius: var(--radius-xs); background: transparent; color: var(--text-faint); display: grid; place-items: center; cursor: pointer; transition: background-color .15s var(--ease), color .15s var(--ease); }
+.modal { position: relative; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-pop); width: 100%; max-width: 480px; padding: var(--sp-5); max-height: 86vh; overflow: auto; }
+.modal h3 { font-family: var(--font-head); margin: 0; font-size: 18px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; padding-right: 40px; }
+/* Centrée sur la ligne du titre (24 + 23/2 ≈ 36 = 20 + 32/2). */
+.modal-close { position: absolute; top: 20px; right: 20px; width: 32px; height: 32px; border: none; border-radius: var(--radius-xs); background: transparent; color: var(--text-faint); display: grid; place-items: center; cursor: pointer; transition: background-color .15s var(--ease), color .15s var(--ease); }
 .modal-close:hover { background: var(--surface-2); color: var(--text); }
 .modal-close:active { transform: scale(.92); }
 .modal-close:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
-.modal .modal-sub { color: var(--text-faint); font-size: 13.5px; margin-bottom: var(--sp-4); }
-.modal-actions { display: flex; gap: var(--sp-2); justify-content: flex-end; margin-top: var(--sp-5); }
+.modal .modal-sub { color: var(--text-soft); font-size: 13px; line-height: 1.5; margin: 4px 0 0; }
+/* Rythme unique : 16 px entre deux champs, quel que soit le champ (les marges
+   en ligne qu'ils portaient variaient de 12 à 14 px). Un champ masqué
+   (`hidden`) ne laisse donc aucun trou. */
+.modal > :is(.field, .field-grid, .switch-row, .resume-list) { margin-top: var(--sp-4); }
+.modal > .switch-row { display: flex; width: fit-content; }
+.modal-actions { display: flex; align-items: center; gap: var(--sp-2); justify-content: flex-end; margin-top: var(--sp-5); }
+/* Groupe d'actions poussé à droite, quand une action destructrice tient la gauche. */
+.modal-actions-end { display: flex; gap: var(--sp-2); margin-left: auto; }
 /* Outils de la modale Segment (couper / fusionner) : un creux sous les champs,
-   une ligne par outil ; le libellé en surtitre Plex Mono, comme les champs. */
-.sm-tools { margin-top: var(--sp-4); padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); display: flex; flex-direction: column; gap: 8px; }
-.sm-tool { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.sm-tool-lab { font-family: var(--font-data); font-size: 10px; text-transform: uppercase; letter-spacing: .13em; color: var(--text-faint); min-width: 92px; }
-.sm-tool .tinput { width: 96px; }
+   une ligne par outil, libellés en colonne pour aligner les contrôles. */
+.sm-tools { margin-top: var(--sp-4); padding: var(--sp-3); border-radius: var(--radius-sm); background: var(--surface-2); display: flex; flex-direction: column; gap: var(--sp-2); }
+.sm-tool { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.sm-tool-lab { font-size: 13px; font-weight: 500; color: var(--text-soft); min-width: 112px; }
+.sm-tool .tinput { width: 124px; }
 /* Désactivé : en encre pâle sur fond vide, jamais en opacité (2,3:1 mesuré).
    Le title dit pourquoi. */
 .sm-tool .mini-btn[disabled] { color: var(--text-faint); background: transparent; box-shadow: inset 0 0 0 1px var(--gap-ring); cursor: not-allowed; }
@@ -1152,7 +1148,9 @@ input.sw:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 /* Sélecteur `.color-row .color-pick` (et non `.color-pick`) : il faut battre la
    règle générique `.field input` (radius-sm + padding) en spécificité, sinon le
    carré hérite d'un rayon et d'un padding parasites (rectangle interne). */
-.color-row .color-pick { -webkit-appearance: none; -moz-appearance: none; appearance: none; width: 32px; height: 32px; border: none; border-radius: var(--radius-xs); padding: 0; background: var(--surface-2); cursor: pointer; box-shadow: 0 0 0 1px var(--ring); flex-shrink: 0; overflow: hidden; }
+.color-row .color-pick { -webkit-appearance: none; -moz-appearance: none; appearance: none; width: 32px; height: 32px; border: none; border-radius: var(--radius-xs); padding: 0; background: var(--surface-2); cursor: pointer; box-shadow: inset 0 0 0 1px var(--gap-ring); flex-shrink: 0; overflow: hidden; }
+/* L'anneau de minium ne sert qu'au focus (§7) : au repos, un liseré d'encre. */
+.color-row .color-pick:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ring); }
 .color-pick::-webkit-color-swatch-wrapper { padding: 0; }
 .color-pick::-webkit-color-swatch { border: none; background: transparent; }
 .color-pick::-moz-color-swatch { border: none; background: transparent; }
@@ -1161,14 +1159,16 @@ input.sw:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 
 /* ---------- Icônes ---------- */
 .icon { display: block; flex-shrink: 0; }
-.mini-btn .icon, .btn .icon, .big-btn .icon, .icon-btn .icon, .daynav .icon, .total-card .icon { pointer-events: none; }
+.mini-btn .icon, .btn .icon, .ctl-btn .icon, .ctl-main .icon, .icon-btn .icon, .daynav .icon { pointer-events: none; }
 .mini-btn.icon-only { padding: 6px; }
 .daynav button { display: inline-grid; place-items: center; line-height: 0; }
 
 /* Titre de page (Réglages) + bouton retour */
-.page-title { font-family: var(--font-head); font-size: clamp(28px, 4vw, 38px); font-weight: 700; margin: 0;
-  letter-spacing: -.02em; font-variation-settings: "wdth" 112; }
-.btn-back { width: 38px; height: 38px; border: none; border-radius: 50%; background: var(--surface); color: var(--text-soft); display: grid; place-items: center; flex-shrink: 0; }
+/* Titre de page (Réglages, Guide, Outils) : posé, pas une affiche — 28 px
+   suffisent à dire où l'on est. */
+.page-title { font-family: var(--font-head); font-size: 28px; font-weight: 600; line-height: 1.2; margin: 0;
+  letter-spacing: -.015em; }
+.btn-back { width: 36px; height: 36px; border: none; border-radius: 50%; background: var(--surface); box-shadow: var(--shadow-card); color: var(--text-soft); display: grid; place-items: center; flex-shrink: 0; }
 .btn-back:hover { background: var(--surface-hover); color: var(--text); }
 .btn-back:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 
@@ -1181,8 +1181,7 @@ input.sw:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 /* Variante compacte, en pilule, posée à droite d'un titre de bloc (ex. « Arrondi »).
    Actif = couleurs inversées, comme le sélecteur de jour. */
 .switch-mini {
-  align-self: center; font-family: var(--font-data); font-size: 10px; font-weight: 500;
-  letter-spacing: .12em; text-transform: uppercase; color: var(--text-soft);
+  align-self: center; font-size: 12.5px; font-weight: 500; color: var(--text-soft);
   gap: 8px; padding: 5px 12px 5px 10px; background: var(--ctl);
   border-radius: var(--radius-pill);
   transition: background .18s var(--ease), color .18s var(--ease);
@@ -1197,7 +1196,7 @@ input.sw:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 .switch-mini.off input { cursor: not-allowed; }
 
 /* État « terminé » */
-.badge-done { font-family: var(--font-data); font-size: 9px; font-weight: 500; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: .1em; background: var(--type-badge-bg); color: var(--type-badge-text); }
+.badge-done { font-family: var(--font-data); font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: .06em; background: var(--type-badge-bg); color: var(--type-badge-text); }
 /* Une tâche terminée s'efface par l'ENCRE, jamais par l'opacité (§7) : une
    ligne à .62 faisait tomber sa durée à 3:1 et ses badges sous 3:1. Seuls les
    aplats sans texte (pastille, barre de part) se fanent. */
@@ -1222,29 +1221,40 @@ input.sw:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 
 /* ---------- Page Guide ---------- */
 .guide { max-width: none; }
-.guide-intro { font-size: 16px; color: var(--text-soft); line-height: 1.65; margin: 0; max-width: 660px; }
-/* Sommaire collant (gauche) */
-.guide-toc { position: sticky; top: 84px; align-self: start; background: var(--surface); border-radius: var(--radius); padding: 22px; }
-.guide-toc-title { font-family: var(--font-data); font-size: 10px; text-transform: uppercase; letter-spacing: .15em; color: var(--text-faint); margin-bottom: 14px; }
-.guide-toc a { display: flex; gap: 12px; align-items: baseline; text-decoration: none; color: var(--text-soft); padding: 8px 0; border-bottom: 1px dotted var(--dot); transition: color .15s var(--ease); }
-.guide-toc a:last-child { border-bottom: none; }
-.guide-toc a:hover { color: var(--text); }
-.guide-toc a .num { font-family: var(--font-data); font-size: 11px; color: var(--text-faint); }
-/* Contenu (droite) */
+.guide-intro { font-size: 15px; color: var(--text-soft); line-height: 1.6; margin: 0; max-width: 64ch; }
+/* Sommaire collant (gauche) : la même liste de liens que celui des Réglages —
+   pas de carte, pas de numéros, pas de filets. */
+.guide-toc { position: sticky; top: 84px; align-self: start; display: flex; flex-direction: column; gap: 2px; }
+.guide-toc-title { font-size: 13px; font-weight: 600; color: var(--text); padding: 0 12px; margin-bottom: var(--sp-2); }
+.guide-toc a { display: flex; align-items: center; padding: 6px 12px; border-radius: var(--radius-xs);
+  font-size: 13.5px; font-weight: 500; line-height: 1.35; text-decoration: none; color: var(--text-soft);
+  transition: background-color .16s var(--ease), color .16s var(--ease); }
+.guide-toc a:hover { background: var(--ctl); color: var(--text); }
+/* Contenu (droite) : des cartes, comme les groupes de réglages. */
 .guide-content { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
-.guide-block { background: var(--surface); border-radius: var(--radius); padding: var(--sp-5); scroll-margin-top: 84px; }
-.guide-block h3 { font-family: var(--font-head); font-size: 17px; font-weight: 700; margin: 0 0 var(--sp-3); letter-spacing: -.02em; }
-.guide-block p { margin: 0 0 var(--sp-2); color: var(--text-soft); line-height: 1.65; font-size: 14.5px; }
+.guide-block { background: var(--surface); border-radius: var(--radius); padding: var(--sp-5); scroll-margin-top: 84px;
+  box-shadow: var(--shadow-card); }
+.guide-block h3 { font-family: var(--font-head); font-size: 16px; font-weight: 600; line-height: 1.35; margin: 0 0 var(--sp-3); letter-spacing: -.01em; }
+.guide-block p { margin: 0 0 var(--sp-3); color: var(--text-soft); line-height: 1.6; font-size: 14px; max-width: 72ch; }
 .guide-block p:last-child { margin-bottom: 0; }
 .guide-block b { color: var(--text); font-weight: 600; }
-.guide kbd { font-family: var(--font-data); font-size: 10px; color: var(--text-faint); background: var(--surface-2); border-radius: 5px; padding: 2px 7px; margin-left: 6px; }
+.guide kbd { font-family: var(--font-data); font-size: 11.5px; font-weight: 500; color: var(--text-soft); background: var(--surface-2);
+  border-radius: 5px; padding: 1px 6px; margin-left: 4px; box-shadow: inset 0 -1px 0 var(--dot); }
 .guide code { font-family: var(--font-data); font-size: 12.5px; background: var(--surface-2); border-radius: 5px; padding: 1px 6px; }
-.guide-actions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-4); }
+/* Listes à puces du Guide : même encre, même corps et même mesure que les
+   paragraphes, sinon elles se lisaient plus fort que le texte qui les introduit. */
+.guide-block ul:not(.guide-actions) { margin: 0 0 var(--sp-3); padding-left: 20px; max-width: 72ch;
+  display: flex; flex-direction: column; gap: var(--sp-2);
+  color: var(--text-soft); font-size: 14px; line-height: 1.6; }
+.guide-block ul:not(.guide-actions):last-child { margin-bottom: 0; }
+.guide-block li::marker { color: var(--text-faint); }
+.guide-actions { list-style: none; margin: 0 0 var(--sp-4); padding: 0; display: flex; flex-direction: column; gap: var(--sp-4); }
+.guide-actions:last-child { margin-bottom: 0; }
 .guide-actions li { display: flex; gap: var(--sp-3); align-items: flex-start; }
-.guide-actions li div { min-width: 0; }
+.guide-actions li div { min-width: 0; padding-top: 2px; }
 .guide-actions b { font-weight: 600; }
-.guide-actions p { margin: 4px 0 0; }
-.ga-icon { width: 38px; height: 38px; border-radius: var(--radius-sm); background: var(--surface-2); display: grid; place-items: center; flex-shrink: 0; color: var(--text); }
+.guide-actions p { margin: 2px 0 0; }
+.ga-icon { width: 36px; height: 36px; border-radius: var(--radius-sm); background: var(--surface-2); display: grid; place-items: center; flex-shrink: 0; color: var(--text); }
 .ga-icon.play, .ga-icon.new, .ga-icon.resume, .ga-icon.finish { color: var(--accent); }
 
 /* ============================================================================
@@ -1255,32 +1265,28 @@ input.sw:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 @keyframes popIn { from { opacity: 0; transform: scale(.55); } to { opacity: 1; transform: scale(1); } }
 @keyframes backdropIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes modalIn { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
-/* Glyphe dot-matrix : éclosion façon « points qui s'allument ». */
-@keyframes dotIn { from { opacity: 0; transform: scale(.4); } 60% { opacity: 1; transform: scale(1.12); } to { opacity: 1; transform: scale(1); } }
 
 /* Transitions douces sur tout ce qui réagit */
 .mini-btn, .btn, .icon-btn, .daynav button, .btn-ghost, .btn-back, .weekdays button,
-.tab, .backup-pill, .swatch, .total-line {
+.swatch, .total-line {
   transition: background-color .15s var(--ease), color .15s var(--ease),
               transform .12s var(--ease), box-shadow .15s var(--ease);
 }
 
 /* Feedback sobre, cohérent avec le reste : survol = changement de fond (défini
    plus haut), appui = léger enfoncement. Pas d'élévation ni de zoom du glyphe. */
-.big-btn { transition: background-color .16s var(--ease), transform .12s var(--ease); }
-.big-btn:active { transform: scale(.97); }
+.ctl-main, .ctl-btn { transition: background-color .15s var(--ease), color .15s var(--ease), transform .12s var(--ease); }
+.ctl-main:active, .ctl-btn:active { transform: scale(.94); }
 .mini-btn:active, .btn:active, .icon-btn:active, .daynav button:active, .btn-ghost:active,
 .btn-back:active, .weekdays button:active,
 .backup-pill:active { transform: scale(.92); }
-.tab:active { transform: scale(.96); }
 .task-row { transition: background-color .15s var(--ease); }
 button.swatch:hover, .swatch[title]:hover { transform: scale(1.18); }
 
 /* Petites récompenses */
 .mini-btn.copied { animation: pop .35s var(--ease-spring); }
 #themeToggle .icon { animation: popIn .28s var(--ease-spring); }
-/* Éclosion des glyphes dot-matrix des 4 gros boutons (entrée + bascule play/pause). */
-.big-btn .dot-icon { animation: dotIn .32s var(--ease-spring); }
+.ctl-main .glyph .icon { animation: popIn .22s var(--ease-spring); }
 
 /* Entrée des écrans & modales */
 #appScreen, .settings-screen, .tools-screen { animation: fade .22s var(--ease); }
@@ -1292,24 +1298,27 @@ button.swatch:hover, .swatch[title]:hover { transform: scale(1.18); }
    faisait 200 px et l'explication trois lignes. La saisie devient l'afficheur,
    les résultats des cartes copiables, et le calcul brut/net se DESSINE.
    ====================================================================== */
+/* Même cadre que les Réglages et le Guide : marge haute et largeur de lecture. */
+.tools-screen { padding-top: var(--sp-6); max-width: 1000px; margin-inline: auto; }
 .tools-grid { display: flex; flex-direction: column; gap: var(--sp-4); }
 /* Un outil = une carte, comme un groupe de réglages ou un bloc de stats. */
 .tool-block { display: flex; flex-direction: column;
   background: var(--surface); border-radius: var(--radius); padding: var(--sp-5);
   box-shadow: var(--shadow-card); }
+/* La note de bas de carte : séparée des résultats, jamais collée à eux. */
+.tool-block > .muted:last-child { margin: var(--sp-4) 0 0; font-size: 13px; max-width: 80ch; }
 
 /* ---------- Convertisseur ---------- */
 .conv { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
 .conv-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.conv-field label { font-family: var(--font-data); font-size: 10px; letter-spacing: .15em;
-  text-transform: uppercase; color: var(--text-faint); }
+.conv-field label { font-size: 13px; font-weight: 500; color: var(--text-soft); }
 .conv-field .select-wrap, .conv-field .select-wrap select { width: 100%; }
 .conv-field .tinput { width: 100%; padding: 12px 14px; font-size: 14px; }
 .tool-block .field input, .tool-block .field select { background: var(--surface-2); }
 
 /* La saisie EST l'afficheur : même police, même échelle que les résultats. */
 .conv-in {
-  font-family: var(--font-display); font-size: clamp(30px, 5vw, 46px); font-weight: 400;
+  font-family: var(--font-display); font-size: clamp(30px, 5vw, 46px); font-weight: 600;
   font-variant-numeric: tabular-nums; line-height: 1.15;
   background: var(--surface-2); border: none; border-radius: var(--radius);
   padding: 10px 18px; color: var(--text); width: 100%;
@@ -1322,17 +1331,15 @@ button.swatch:hover, .swatch[title]:hover { transform: scale(1.18); }
   gap: var(--sp-2); margin-top: var(--sp-4); }
 .conv-card { position: relative; background: var(--surface-2); border-radius: var(--radius);
   padding: 13px 15px 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.conv-card .k { font-family: var(--font-data); font-size: 10px; letter-spacing: .14em;
-  text-transform: uppercase; color: var(--text-faint); }
-.conv-card .v { font-family: var(--font-display); font-size: 31px; line-height: 1.08;
+.conv-card .k { font-size: 12.5px; font-weight: 500; color: var(--text-soft); }
+.conv-card .v { font-family: var(--font-display); font-weight: 600; font-size: 31px; line-height: 1.08;
   font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 /* Le format Jira passe devant : c'est celui qu'on vient chercher. */
 .conv-card.is-main { background: var(--accent-wash); }
 .conv-card.is-main .v { color: var(--accent); }
 .conv-card .cp { position: absolute; top: 8px; right: 8px; background: transparent; }
 .conv-card:hover .cp { background: var(--ctl-hover); }
-.conv-empty { padding: 12px 2px; color: var(--text-faint); grid-column: 1 / -1; }
-.conv-note { margin: var(--sp-3) 0 0; }
+.conv-empty { padding: 0; font-size: 13px; color: var(--text-faint); grid-column: 1 / -1; }
 
 /* ---------- Calcul brut / net ---------- */
 .bn-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -1346,16 +1353,16 @@ button.swatch:hover, .swatch[title]:hover { transform: scale(1.18); }
 .bn-strip .bn-net { position: absolute; top: 7px; bottom: 7px; border-radius: var(--radius-xs);
   background: var(--accent); }
 .bn-strip .bn-empty { position: absolute; inset: 0; display: grid; place-items: center;
-  font-family: var(--font-data); font-size: 10.5px; letter-spacing: .1em;
-  text-transform: uppercase; color: var(--text-faint); }
+  font-size: 12.5px; color: var(--text-faint); }
 .bn-out { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: var(--sp-3); margin-top: var(--sp-4); }
 .bn-card { padding: var(--sp-4) var(--sp-4) var(--sp-3); background: var(--surface-2);
   border-radius: var(--radius); }
 .bn-card.is-net { background: var(--accent-wash); }
 .bn-card.is-net .bn-val { color: var(--accent); }
-.bn-sub { margin-top: 2px; font-family: var(--font-data); font-size: 10.5px; color: var(--text-soft); }
-.bn-val { margin: var(--sp-2) 0 var(--sp-3); font-family: var(--font-display); font-size: 34px;
+.bn-title { font-size: 13px; font-weight: 600; }
+.bn-sub { margin-top: 2px; font-size: 12px; color: var(--text-soft); }
+.bn-val { margin: var(--sp-2) 0 var(--sp-3); font-family: var(--font-display); font-weight: 600; font-size: 34px;
   line-height: 1.05; font-variant-numeric: tabular-nums; }
 .bn-actions { display: flex; gap: var(--sp-2); }
 
@@ -1363,7 +1370,7 @@ button.swatch:hover, .swatch[title]:hover { transform: scale(1.18); }
 .at-controls { display: flex; flex-direction: column; gap: var(--sp-3); margin-bottom: var(--sp-4); }
 .at-controls-row { display: flex; gap: var(--sp-3); flex-wrap: wrap; align-items: center; }
 .at-groupby { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
-.at-groupby-label { font-family: var(--font-data); font-size: 10px; text-transform: uppercase; letter-spacing: .15em; color: var(--text-faint); }
+.at-groupby-label { font-family: var(--font-data); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-faint); }
 
 /* Pilules de filtre (type, regroupement) — contrôle inversé une fois actif. */
 .chip-group { display: inline-flex; gap: var(--sp-2); flex-wrap: wrap; }
@@ -1434,8 +1441,8 @@ select option { background-color: var(--surface); color: var(--text); }
 /* En-tête de groupe : étiquette + total + récap Jira du groupe. */
 .at-date { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-5) 0 var(--sp-2); }
 .at-date:first-child { margin-top: 0; }
-.at-date-label { font-family: var(--font-data); font-size: 10px; text-transform: uppercase;
-  letter-spacing: .15em; color: var(--text-faint); }
+.at-date-label { font-family: var(--font-data); font-size: 11px; text-transform: uppercase;
+  letter-spacing: .06em; color: var(--text-faint); }
 .at-date-copy { margin-left: auto; }
 
 /* ============================ Onglet Stats ============================
@@ -1444,63 +1451,60 @@ select option { background-color: var(--surface); color: var(--text); }
    chiffre y était dit jusqu'à quatre fois — la couleur ne hiérarchise plus
    rien quand tout se vaut, et la page finissait par se lire en la déroulant. */
 
-/* ---------- Navigation : le grain à gauche, la période à droite ---------- */
-.stats-nav { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap;
-  margin-bottom: var(--sp-2); }
-.daynav-mini { border: none; background: var(--ctl); color: var(--text-soft); width: 32px; height: 32px;
-  border-radius: var(--radius-sm); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-.daynav-mini:hover { background: var(--ctl-hover); color: var(--text); }
-.daynav-mini:disabled { opacity: .38; pointer-events: none; }
-
-/* Bandeau de tête : la réponse à « alors, cette période ? ». Contraste inversé,
-   chiffre géant. Avec le total du jour, c'est la SECONDE et dernière ancre
-   inversée de l'app — au-delà, l'inversion cesse de hiérarchiser quoi que ce soit. */
-.stats-lead {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-4); align-items: center;
-  background: var(--inverse-bg); color: var(--inverse-fg);
-  border-radius: var(--radius); padding: 16px 22px 17px;
+/* ---------- Navigation : la pilule ‹ période ›, puis le grain à droite ----------
+   La même rangée que Journée et Saisie (`.day-head` + `.daynav`) : une seule
+   façon de dire « où suis-je dans le temps ». Le grain prend la place du
+   contrat du jour, poussé à droite, dans une pilule de papier jumelle. */
+.stats-nav .grow { flex: 1; }
+#stNow.is-today, #stNow:disabled { color: var(--text-soft); background: transparent; }
+#stNow:disabled { cursor: default; }
+.stats-grain { display: inline-flex; align-items: center; gap: 2px; flex: none;
+  background: var(--surface); box-shadow: var(--shadow-card); border-radius: var(--radius-pill); padding: 3px; }
+.stats-grain .chip { padding: 0 12px; height: 30px; font-size: 13px; font-weight: 600;
+  background: transparent; color: var(--text-soft); }
+.stats-grain .chip:hover { background: var(--ctl); color: var(--text); }
+.stats-grain .chip.active { background: var(--accent-wash); color: var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent); }
+@media (max-width: 640px) {
+  .stats-nav .grow { display: none; }
+  .stats-grain { flex: 1 1 100%; justify-content: space-between; }
+  .stats-grain .chip { flex: 1; padding: 0 6px; }
 }
-@media (max-width: 700px) { .stats-lead { grid-template-columns: 1fr; } }
-/* Moitié droite : l'écart, puis la composition de la période. */
-.stats-lead .r { display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
-  min-width: 0; width: min(280px, 40vw); }
-@media (max-width: 700px) { .stats-lead .r { align-items: stretch; width: auto; } }
-.stats-lead .lead-split { display: flex; width: 100%; height: 8px; overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, currentColor 20%, transparent); }
-.stats-lead .lead-split i { display: block; }
-.stats-lead .lead-split i.dev { background: currentColor; }
-.stats-lead .lead-split i.support { background: color-mix(in srgb, currentColor 62%, transparent); }
-.stats-lead .lead-split i.autre { background: color-mix(in srgb, currentColor 34%, transparent); }
-.stats-lead .lead-legend { font-family: var(--font-data); font-size: 10.5px; opacity: .74;
-  font-variant-numeric: tabular-nums; text-align: right; letter-spacing: .03em;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.stats-lead .l { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-/* Le nom de la période, puis ses bornes : « S37 » ne se lit pas sans « 7 – 13
-   septembre », et « 7 – 13 septembre » ne se retient pas sans « S37 ». */
-.stats-lead .k { display: flex; align-items: baseline; gap: var(--sp-2); flex-wrap: wrap;
-  font-family: var(--font-data); font-size: 11.5px; letter-spacing: .17em;
-  text-transform: uppercase; opacity: .78; }
-.stats-lead .k em { font-style: normal; font-size: 10px; letter-spacing: .08em;
-  text-transform: none; opacity: .82; }
-.stats-lead .v { font-family: var(--font-display); font-size: clamp(44px, 8vw, 78px);
-  line-height: 1.02; font-variant-numeric: tabular-nums; }
-.stats-lead .st-delta { display: inline-flex; align-items: center; gap: 7px;
-  font-family: var(--font-data); font-size: 12px; padding: 7px 14px; border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--inverse-fg) 13%, transparent); white-space: nowrap;
-  max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 
-/* Tête de période : navigation + bandeau + couverture dans UNE carte. Posés
-   côte à côte sur le fond de page, ils se lisaient comme des blocs
-   indépendants de même poids ; réunis, la couverture devient la note de bas du
-   chiffre géant, ce qu'elle est. */
-.stats-top { background: var(--surface); border-radius: var(--radius);
-  padding: var(--sp-3); box-shadow: var(--shadow-card); margin-bottom: var(--sp-4);
-  display: flex; flex-direction: column; gap: var(--sp-3); }
+/* Tête de période : le chiffre en ENCRE sur la carte, comme la tête de la
+   Saisie. L'aplat inversé d'avant pesait plus que tout le reste de la page : un
+   bloc noir de 130 px pour un seul nombre. Le chiffre n'a besoin que de sa
+   taille ; l'écart l'accompagne en petite pastille neutre. */
+.stats-top { padding: var(--sp-4) var(--sp-5); margin-bottom: var(--sp-4);
+  display: flex; flex-direction: column; gap: var(--sp-4); }
+.stats-lead { display: flex; align-items: flex-end; justify-content: space-between;
+  gap: var(--sp-4) var(--sp-6); flex-wrap: wrap; }
+.stats-lead .l { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.stats-lead .k { font-size: 12.5px; color: var(--text-soft); }
+.stats-lead .vr { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.stats-lead .v { font-family: var(--font-display); font-weight: 600; font-size: clamp(40px, 7vw, 60px);
+  line-height: 1.02; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Neutre, ni vert ni rouge : tracer moins n'est pas une faute. */
+.stats-lead .st-delta { display: inline-flex; align-items: center; padding: 4px 10px;
+  border-radius: var(--radius-pill); background: var(--ctl); color: var(--text-soft);
+  font-size: 12px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* La composition : une grandeur par type, la pastille de sa série en légende. */
+.st-kpis { display: flex; gap: var(--sp-5); margin: 0 0 6px; }
+.st-kpis > div { display: flex; flex-direction: column; gap: 4px; }
+.st-kpis dt { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-soft); }
+.st-kpis dt i { width: 8px; height: 8px; border-radius: 2px; background: var(--dot-autre); }
+.st-kpis dt i.dev { background: var(--dot-dev); }
+.st-kpis dt i.support { background: var(--dot-support); }
+.st-kpis dd { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 20px; line-height: 1;
+  font-variant-numeric: tabular-nums; }
 /* La couverture de la PÉRIODE : même composant que celle du jour (`.coverage`),
    à une part près — le temps non tracé, qui n'existait jusqu'ici que jour par
-   jour. Le manque se DESSINE (hachures), il ne se peint pas. */
-.stats-cover { margin-top: 0; padding: 0 var(--sp-2) var(--sp-1); }
+   jour. Le manque se DESSINE (hachures), il ne se peint pas. Son pourcentage
+   est une note du chiffre de tête, pas un second chiffre fort. */
+.stats-cover { margin-top: 0; padding: 0; }
+.stats-cover .grow { flex: 1; }
+.stats-cover .cov-pct { font-size: 16px; }
+.stats-cover .cov-lab span:last-child { white-space: nowrap; }
 /* Plus haute que celle du jour : c'est LA réponse à « ai-je fait mes heures ? ».
    Et surtout, la trame de `--hatch-img` est réglée pour de grandes surfaces
    (les trous de la timeline, 18 px) : sur une piste de 6 px elle ne rendait que
@@ -1512,13 +1516,23 @@ select option { background-color: var(--surface); color: var(--text); }
   background-color: color-mix(in srgb, var(--text) 5%, transparent);
   background-image: repeating-linear-gradient(-45deg, transparent 0 4px, var(--gap-ring) 4px 8px);
   box-shadow: inset 0 0 0 1px var(--gap-ring); }
-.cov-avg { font-family: var(--font-data); font-size: 10px; color: var(--text-faint);
+.cov-avg { font-family: var(--font-data); font-size: 11px; color: var(--text-faint);
   font-variant-numeric: tabular-nums; }
 
 /* Blocs Stats : cartes pleines sur le fond de page. */
 .stat-block { margin-bottom: var(--sp-4); }
-.stat-block:first-of-type { margin-top: var(--sp-4); }
-.stat-block .block-title { margin-bottom: var(--sp-4); }
+.stat-block .block-title { margin-bottom: var(--sp-4); align-items: center; }
+/* Les vues d'un bloc (Volume / Continuité, Par tâche / Par type…) : un
+   contrôle segmenté discret dans le titre, pas une rangée de pilules — c'est
+   un commutateur de vue, il ne doit pas peser comme une action. */
+/* Jamais sur deux rangées : une pilule repliée ne se lit plus comme UN
+   commutateur. Trop étroite, elle défile. */
+.stat-block .chip-group { gap: 2px; padding: 3px; border-radius: var(--radius-pill); background: var(--ctl);
+  flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.stat-block .chip { flex: none; padding: 0 11px; height: 26px; font-size: 12.5px; background: transparent; }
+.stat-block .chip:hover { background: var(--ctl); }
+.stat-block .chip.active { background: var(--accent-wash); color: var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent); }
 
 /* ---------- Évolution · Volume : 12 périodes de contexte ----------
    Des barres, pas une courbe : douze valeurs discrètes et nommées ne forment
@@ -1527,25 +1541,34 @@ select option { background-color: var(--surface); color: var(--text); }
 .vol { display: flex; flex-direction: column; gap: 8px; padding-top: 16px; }
 .vol-plot { position: relative; height: 168px; }
 .vol-cols { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 6px; }
-.vol-col { flex: 1; height: 100%; display: flex; align-items: flex-end; cursor: pointer;
-  border-radius: var(--radius-xs); }
+.vol-col { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center;
+  cursor: pointer; border-radius: var(--radius-sm); }
 .vol-col:hover { background: var(--ctl); }
-.vol-fill { width: 100%; min-height: 2px; display: flex; flex-direction: column-reverse;
-  overflow: hidden; border-radius: var(--radius-xs);
+/* Une colonne a une largeur PLAFONNÉE : sur « Tout », deux semaines faisaient
+   deux pavés de 540 px, et une barre si large ne se lit plus comme une barre. */
+.vol-fill { width: 100%; max-width: 44px; min-height: 2px; display: flex; flex-direction: column-reverse;
+  overflow: hidden; border-radius: var(--radius-xs) var(--radius-xs) 2px 2px;
   background: var(--surface-2); transition: height .4s var(--ease-out); }
 .vol-fill i { display: block; }
 .vol-fill i.dev { background: var(--dot-dev); }
 .vol-fill i.support { background: var(--dot-support); }
 .vol-fill i.autre { background: var(--dot-autre); }
-/* La période affichée est la seule à ne pas être du contexte : un anneau, pas
-   une teinte de plus — le choix UNIQUE se marque à l'anneau (§ couleur). */
-.vol-col.is-current { background: var(--accent-wash);
-  box-shadow: inset 0 0 0 1.5px var(--accent); }
+/* La période affichée est la seule à ne pas être du contexte : un lavis sur
+   toute la hauteur, et son étiquette en gras. L'anneau d'avant cerclait une
+   colonne de 170 px — le plus gros contour de la page, pour un simple repère. */
+.vol-col.is-current { background: var(--accent-wash); }
 .vol-labs { display: flex; gap: 6px; }
-.vol-lab { flex: 1; text-align: center; font-family: var(--font-data); font-size: 10px;
+.vol-lab { flex: 1; text-align: center; font-family: var(--font-data); font-size: 11px;
   color: var(--text-faint); font-variant-numeric: tabular-nums;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vol-lab.is-current { color: var(--text); font-weight: 700; }
+/* Téléphone : douze colonnes de 20 px ne logent pas « S39 ». Une étiquette sur
+   deux, en partant de la période affichée (à droite), et elle déborde sur sa
+   voisine muette au lieu de se tronquer en « S… ». */
+@media (max-width: 640px) {
+  .vol-lab { min-width: 0; overflow: visible; text-overflow: clip; }
+  .vol-lab:nth-last-child(even) { visibility: hidden; }
+}
 /* Deux repères seulement : le plafond (l'échelle) et la moyenne (le niveau). */
 .vol-rule { position: absolute; left: 0; right: 0; height: 0;
   border-top: 1px dashed var(--gap-ring); pointer-events: none; }
@@ -1557,34 +1580,34 @@ select option { background-color: var(--surface); color: var(--text); }
 /* Le filet passe DERRIÈRE les barres (c'est une graduation), son étiquette
    devant — sinon la douzième colonne l'avale. */
 .vol-rule b { position: absolute; right: 0; top: -14px; z-index: 3; font-family: var(--font-data);
-  font-size: 9.5px; font-weight: 400; letter-spacing: .1em; text-transform: uppercase;
+  font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums;
   color: var(--text-faint); background: var(--surface); padding: 0 4px; border-radius: var(--radius-xs); }
 
 /* ---------- Évolution · Continuité : une ligne par jour ---------- */
 .flow { display: flex; flex-direction: column; gap: 3px; }
 .st-axis { position: relative; height: 14px; margin-left: 62px; }
 .st-tick { position: absolute; transform: translateX(-50%); font-family: var(--font-data);
-  font-size: 9.5px; color: var(--text-faint); }
+  font-size: 11px; color: var(--text-faint); }
 .st-row { display: flex; align-items: center; gap: var(--sp-2); }
 .st-row-label { width: 54px; flex: none; text-align: right; font-family: var(--font-data);
-  font-size: 10px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+  font-size: 11px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
 .st-row.weekend .st-row-label { color: var(--text-faint); }
 /* Le jour courant se marque à l'accent, pas au minium : le tampon ne désigne
    que « maintenant », et c'est le filet `.tl-now` qui le porte déjà. */
 .st-row.today .st-row-label { color: var(--accent); font-weight: 700; }
 .st-track { position: relative; flex: 1; height: 18px; border-radius: var(--radius-xs);
   background: var(--surface-2); overflow: hidden;
-  background-image: radial-gradient(circle, var(--dot-grid) 1px, transparent 1.2px);
-  background-size: 10px 10px; background-position: center; }
+ }
 /* Un bloc de segment ne descend pas sous 3 px : en dessous il ne se voit plus,
    et une piste vide mentirait sur une journée tracée. */
 .st-track .tl-seg { border-radius: 5px; min-width: 3px; }
 
 /* ---------- Détail : répartitions, hors tâche, découpage ---------- */
 /* La barre de récap collable, en tête du détail : le geste du lundi matin. */
-.detail-bar { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-4); }
-.detail-bar-lab { font-family: var(--font-data); font-size: 10px; text-transform: uppercase;
-  letter-spacing: .15em; color: var(--text-faint); }
+.detail-bar { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+/* Une phrase, pas des capitales : c'est un intitulé qu'on lit (« Récap S37 »,
+   « Dérive cumulée »), les capitales espacées restent aux en-têtes de colonnes. */
+.detail-bar-lab { font-size: 13px; font-weight: 600; color: var(--text); }
 .link-ghost { border: none; background: none; padding: 0; margin-top: var(--sp-3);
   font-family: var(--font-body); font-size: 12.5px; color: var(--accent);
   text-decoration: underline; text-underline-offset: 3px; cursor: pointer; align-self: flex-start; }
@@ -1593,11 +1616,16 @@ select option { background-color: var(--surface); color: var(--text); }
 /* Répartition par type : badge + barre proportionnelle + durée. */
 .stats-types { display: flex; flex-direction: column; gap: var(--sp-4); }
 .stat-type { display: flex; align-items: center; gap: var(--sp-3); }
-.stat-type .type-badge { min-width: 64px; text-align: center; }
-.stat-bar-track { flex: 1; height: 8px; background: var(--surface-2); border-radius: var(--radius-pill); overflow: hidden; }
+.stat-type .type-badge { min-width: 72px; text-align: center; }
+/* Piste à 8 % d'encre, comme toute barre de part : en `--surface-2`, elle
+   disparaissait dans le fond de survol de sa propre ligne. */
+.stat-bar-track { flex: 1; height: 6px; background: color-mix(in srgb, var(--text) 8%, transparent);
+  border-radius: var(--radius-pill); overflow: hidden; }
 .stat-bar { height: 100%; border-radius: var(--radius-pill); transition: width .4s var(--ease-out); }
-.stat-type-val { min-width: 54px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-.stat-type-pct { min-width: 42px; text-align: right; font-size: 12px; color: var(--text-faint);
+/* La durée ferme la ligne (dernière piste, collée à droite), la part la précède. */
+.stat-type-val { order: 2; min-width: 62px; text-align: right; font-family: var(--font-display);
+  font-weight: 600; font-size: 16px; font-variant-numeric: tabular-nums; }
+.stat-type-pct { order: 1; min-width: 44px; text-align: right; font-size: 12px; color: var(--text-faint);
   font-variant-numeric: tabular-nums; }
 /* Hors tâche : même grammaire que « par type », un libellé à la place du badge,
    la barre en ENCRE — une teinte de données ne vit que dans un graphique
@@ -1610,15 +1638,19 @@ select option { background-color: var(--surface); color: var(--text); }
 .stat-off-toggle .o-chev { color: var(--text-faint); flex: 1; display: flex; transition: transform .2s var(--ease); }
 .stat-off-toggle.open .o-chev { transform: rotate(180deg); }
 .stat-off-other { display: flex; flex-direction: column; gap: 10px; padding-left: var(--sp-3); }
-.stat-off-sum { font-family: var(--font-data); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-faint); margin-top: 4px; }
+.stat-off-sum { font-size: 12px; color: var(--text-faint); margin-top: 4px; font-variant-numeric: tabular-nums; }
 
 /* ---------- Détail · Par tâche ---------- */
-.top-tasks { display: flex; flex-direction: column; gap: var(--sp-3); }
-/* La durée est la DERNIÈRE piste d'une grille, collée au bord droit : c'est le
-   nom, élastique, qui absorbe les variations d'actions et de survol. */
-.tt { display: grid; grid-template-columns: auto minmax(0, 1fr) 44px 62px auto;
-  align-items: center; gap: var(--sp-3); padding: 7px 9px; border-radius: var(--radius-sm);
+.top-tasks { display: flex; flex-direction: column; }
+/* La durée est la DERNIÈRE piste d'une grille, collée au bord droit. Les
+   actions ne sont plus une piste : elles vivent sur la ligne du nom (au-dessus
+   de la barre), sinon leur place réservée creusait un vide entre la barre et la
+   durée, qui ne collait plus au bord. Filets pointillés entre lignes, comme les
+   Tâches du jour : sans eux, la barre se lit comme un soulignement du nom. */
+.tt { display: grid; grid-template-columns: 14px minmax(0, 1fr) 44px 62px;
+  align-items: center; gap: var(--sp-3); padding: 10px var(--sp-3); border-radius: var(--radius-sm);
   cursor: pointer; }
+.tt + .tt { border-top: 1px dotted var(--dot); border-top-left-radius: 0; border-top-right-radius: 0; }
 .tt:hover { background: var(--surface-2); }
 .tt-main { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 /* `.stat-bar-track` porte `flex: 1` pour s'étirer en LARGEUR dans une ligne
@@ -1626,25 +1658,48 @@ select option { background-color: var(--surface); color: var(--text); }
    écrase la piste à zéro : ici, la largeur est acquise, c'est la hauteur qu'on
    fixe. */
 .tt-main .stat-bar-track { flex: none; width: 100%; height: 6px; }
-.tt-name { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
-.tt-label { font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* `wrap` : sur un écran étroit, les actions passent à la ligne au lieu
+   d'écraser le nom (la donnée à recopier) à zéro pixel. */
+.tt-name { display: flex; align-items: center; flex-wrap: wrap; gap: 4px var(--sp-2); min-width: 0; min-height: 26px; }
+.tt-label { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tt-share { text-align: right; font-size: 12px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
-.tt-dur { text-align: right; font-family: var(--font-display); font-size: 17px;
+.tt-dur { text-align: right; font-family: var(--font-display); font-weight: 600; font-size: 16px;
   font-variant-numeric: tabular-nums; }
-.tt-actions { display: flex; align-items: center; gap: 6px; opacity: 0; transition: opacity .15s var(--ease); }
-.tt:hover .tt-actions, .tt:focus-within .tt-actions { opacity: 1; }
-@media (hover: none) { .tt-actions { opacity: 1; } }
-.tt-rest { border: none; background: var(--surface-2); color: var(--text-soft);
-  border-radius: var(--radius-sm); padding: 9px 12px; font-family: var(--font-data);
-  font-size: 11px; cursor: pointer; text-align: left; }
+/* Révélées au survol À LEUR PLACE (`visibility`, pas `display`) : rien ne
+   bouge sous le curseur, le nom ne se raccourcit pas. */
+.tt-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; flex: none; }
+.tt-actions .mini-btn { padding: 4px 9px; }
+@media (hover: hover) {
+  .tt:not(:hover):not(:focus-within) .tt-actions { visibility: hidden; }
+}
+/* Étroit : passées à la ligne, des actions invisibles creuseraient une rangée
+   vide sous le nom. Elles sortent alors du flux tant qu'on ne survole pas. */
+@media (hover: hover) and (max-width: 640px) {
+  .tt:not(:hover):not(:focus-within) .tt-actions { display: none; }
+}
+.tt-rest { border: none; background: var(--ctl); color: var(--text-soft); margin-top: var(--sp-2);
+  border-radius: var(--radius-sm); padding: 9px 12px; font-family: var(--font-body);
+  font-size: 12.5px; cursor: pointer; text-align: left; }
 .tt-rest:hover { background: var(--surface-hover); color: var(--text); }
 
 /* ---------- Détail · Découpage (jours, semaines ou mois de la période) ---------- */
 .subs { display: flex; flex-direction: column; gap: 5px; }
 .sp { border-radius: var(--radius-sm); }
-.sp-head { display: grid; grid-template-columns: 18px 132px minmax(0, 1fr) 62px 108px auto;
+/* La durée ferme la ligne. La piste de la copie Jira a une largeur FIXE : une
+   tranche vide n'a pas de bouton, et en `auto` la colonne s'effondrait sur
+   ces lignes-là — barres et durées n'avaient plus la même abscisse d'une
+   ligne à l'autre. Les cellules sont placées explicitement (le DOM garde son
+   ordre de lecture : nom, barre, durée, moyenne, copie). */
+.sp-head { display: grid; grid-template-columns: 18px 132px minmax(0, 1fr) 108px 72px 62px;
   align-items: center; gap: var(--sp-3); padding: 9px 10px; border-radius: var(--radius-sm);
   cursor: pointer; }
+.sp-head > .sp-chev { grid-column: 1; }
+.sp-head > .sp-id { grid-column: 2; }
+.sp-head > .sp-track { grid-column: 3; }
+.sp-head > .sp-meta { grid-column: 4; }
+.sp-head > .sp-copy { grid-column: 5; justify-self: end; }
+.sp-head > .sp-total { grid-column: 6; }
+.sp-head > * { grid-row: 1; }
 .sp-head:hover { background: var(--surface-2); }
 /* Une ligne dépliée est un TIROIR OUVERT, pas une sélection : le lavis d'accent
    est réservé au choix unique. Et il coûtait cher — `--text-faint` n'y passe
@@ -1656,10 +1711,10 @@ select option { background-color: var(--surface); color: var(--text); }
 .sp-chev { display: flex; color: var(--text-faint); transition: transform .2s var(--ease); }
 .sp.open .sp-chev { transform: rotate(90deg); }
 .sp-id { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.sp-id b { font-family: var(--font-data); font-size: 12px; letter-spacing: .06em; }
-.sp-id em { font-style: normal; font-family: var(--font-data); font-size: 9.5px;
+.sp-id b { font-size: 13px; font-weight: 600; }
+.sp-id em { font-style: normal; font-family: var(--font-data); font-size: 11.5px;
   color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sp-track { height: 9px; border-radius: var(--radius-pill); overflow: hidden;
+.sp-track { height: 6px; border-radius: var(--radius-pill); overflow: hidden;
   background: color-mix(in srgb, var(--text) 8%, transparent); }
 .sp-fill { display: flex; height: 100%; border-radius: var(--radius-pill); overflow: hidden;
   transition: width .4s var(--ease-out); }
@@ -1667,28 +1722,38 @@ select option { background-color: var(--surface); color: var(--text); }
 .sp-fill i.dev { background: var(--dot-dev); }
 .sp-fill i.support { background: var(--dot-support); }
 .sp-fill i.autre { background: var(--dot-autre); }
-.sp-total { text-align: right; font-family: var(--font-display); font-size: 17px;
+.sp-total { text-align: right; font-family: var(--font-display); font-weight: 600; font-size: 16px;
   font-variant-numeric: tabular-nums; }
-.sp-meta { font-family: var(--font-data); font-size: 10px; color: var(--text-faint);
+.sp-meta { font-family: var(--font-data); font-size: 11.5px; color: var(--text-faint);
   text-align: right; font-variant-numeric: tabular-nums; }
-.sp-tasks { display: flex; flex-direction: column; gap: 2px; padding: 2px 10px 10px 46px; }
-.sp-task { cursor: pointer; display: grid; grid-template-columns: auto minmax(0, 1fr) 44px 62px auto;
-  align-items: center; gap: var(--sp-3); padding: 5px 8px; border-radius: var(--radius-xs); }
+.sp-copy.mini-btn { padding: 4px 9px; }
+/* Les tâches d'une tranche : même bord droit que la tranche (durée sous durée). */
+.sp-tasks { display: flex; flex-direction: column; gap: 2px; padding: 2px 0 10px 40px; }
+.sp-task { cursor: pointer; display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 44px 62px;
+  align-items: center; gap: var(--sp-3); padding: 5px 10px; border-radius: var(--radius-xs); }
+.sp-task > .sp-task-actions { grid-column: 3; }
+.sp-task > .sp-task-share { grid-column: 4; }
+.sp-task > .sp-task-dur { grid-column: 5; }
+.sp-task > * { grid-row: 1; }
 .sp-task:hover { background: var(--surface-2); }
 .sp-task-name { display: flex; align-items: center; gap: var(--sp-2); min-width: 0;
   font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sp-task-share { text-align: right; font-size: 11.5px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
-.sp-task-dur { text-align: right; font-family: var(--font-data); font-size: 12.5px; font-weight: 700;
+.sp-task-dur { text-align: right; font-family: var(--font-data); font-size: 13px; font-weight: 600;
   font-variant-numeric: tabular-nums; }
-.sp-task-actions { display: flex; align-items: center; gap: 6px; opacity: 0; transition: opacity .15s var(--ease); }
-.sp-task:hover .sp-task-actions, .sp-task:focus-within .sp-task-actions { opacity: 1; }
-@media (hover: none) { .sp-task-actions { opacity: 1; } }
+.sp-task-actions { display: flex; align-items: center; gap: 4px; }
+.sp-task-actions .mini-btn { padding: 3px 8px; }
+@media (hover: hover) {
+  .sp-task:not(:hover):not(:focus-within) .sp-task-actions { visibility: hidden; }
+}
 
 @media (max-width: 760px) {
-  .sp-head { grid-template-columns: 18px minmax(0, 1fr) 62px auto; }
+  .sp-head { grid-template-columns: 18px minmax(0, 1fr) 72px 62px; }
+  .sp-head > .sp-copy { grid-column: 3; }
+  .sp-head > .sp-total { grid-column: 4; }
   .sp-head .sp-track, .sp-head .sp-meta { display: none; }
   .sp-tasks { padding-left: 18px; }
-  .tt { grid-template-columns: auto minmax(0, 1fr) 62px auto; }
+  .tt { grid-template-columns: 14px minmax(0, 1fr) 62px; }
   .tt .tt-share { display: none; }
 }
 
@@ -1698,14 +1763,13 @@ select option { background-color: var(--surface); color: var(--text); }
 .rd-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3);
   padding: var(--sp-3) var(--sp-4); border-radius: var(--radius-sm); background: var(--surface-2); }
 .rd-sum > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.rd-k { font-family: var(--font-data); font-size: 9.5px; letter-spacing: .13em;
-  text-transform: uppercase; color: var(--text-faint); }
-.rd-v { font-family: var(--font-display); font-size: 24px; line-height: 1;
+.rd-k { font-size: 12.5px; color: var(--text-soft); }
+.rd-v { font-family: var(--font-display); font-weight: 600; font-size: 24px; line-height: 1;
   font-variant-numeric: tabular-nums; }
-.rd-s { font-family: var(--font-data); font-size: 10px; color: var(--text-faint);
+.rd-s { font-family: var(--font-data); font-size: 11px; color: var(--text-faint);
   font-variant-numeric: tabular-nums; }
 .rd-sec { display: flex; align-items: baseline; gap: var(--sp-3); flex-wrap: wrap;
-  margin-top: var(--sp-3); }
+  margin-top: var(--sp-4); }
 .rd-sec-hint { font-size: 12px; color: var(--text-faint); }
 /* La barre DIVERGE d'un axe central : deux pistes dos à dos, l'une se remplit
    vers la gauche (retiré), l'autre vers la droite (ajouté). Même grammaire que
@@ -1726,8 +1790,8 @@ select option { background-color: var(--surface); color: var(--text); }
 .rd-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
   align-items: center; gap: var(--sp-3); }
 .rd-side { display: flex; flex-direction: column; gap: 2px; font-family: var(--font-data);
-  font-size: 10px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
-.rd-side b { font-family: var(--font-display); font-weight: 400; font-size: 18px; color: var(--text); }
+  font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.rd-side b { font-family: var(--font-display); font-weight: 600; font-size: 18px; color: var(--text); }
 .rd-side.l { text-align: right; align-items: flex-end; }
 /* Dérive cumulée : la durée (le cumul) est la dernière piste, collée à droite. */
 .rd-drift { display: flex; flex-direction: column; gap: 2px; }
@@ -1736,7 +1800,7 @@ select option { background-color: var(--surface); color: var(--text); }
 .rd-drow:hover { background: var(--surface-2); }
 .rd-slot { text-align: right; font-family: var(--font-data); font-size: 11px; color: var(--text-faint);
   font-variant-numeric: tabular-nums; }
-.rd-cumul { text-align: right; font-family: var(--font-display); font-size: 17px;
+.rd-cumul { text-align: right; font-family: var(--font-display); font-weight: 600; font-size: 16px;
   font-variant-numeric: tabular-nums; }
 .rd-drow.is-empty .rd-cumul { color: var(--text-soft); }
 /* Par type / par tâche : nom élastique, « pointé → arrondi », puis l'écart. */
@@ -1747,10 +1811,10 @@ select option { background-color: var(--surface); color: var(--text); }
 .rd-row.is-task:hover { background: var(--surface-2); }
 .rd-name { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
 .rd-label { font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rd-step { font-family: var(--font-data); font-size: 10px; color: var(--text-faint); white-space: nowrap; }
+.rd-step { font-family: var(--font-data); font-size: 11px; color: var(--text-faint); white-space: nowrap; }
 .rd-from { font-family: var(--font-data); font-size: 11.5px; color: var(--text-soft);
   font-variant-numeric: tabular-nums; white-space: nowrap; }
-.rd-diff { text-align: right; font-family: var(--font-display); font-size: 17px;
+.rd-diff { text-align: right; font-family: var(--font-display); font-weight: 600; font-size: 16px;
   font-variant-numeric: tabular-nums; }
 
 @media (max-width: 760px) {
@@ -1807,28 +1871,33 @@ body.booting #dayLabel {
    couverture des Stats), puis la feuille, titrée comme toute carte. La tête
    ne prend PAS le contraste inversé : il n'y a que deux ancres inversées dans
    l'app, et c'est ce qui leur garde leur sens. */
-.ts-top { padding: var(--sp-4) var(--sp-5) var(--sp-4); margin-bottom: var(--sp-4);
-  display: flex; flex-direction: column; gap: var(--sp-3); }
-.ts-lead { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-4) var(--sp-6);
+.ts-top { padding: var(--sp-5); margin-bottom: var(--sp-4);
+  display: flex; flex-direction: column; gap: var(--sp-4); }
+/* Un seul nombre fort (le déclaré) ; les deux autres grandeurs le suivent à
+   droite, posées sur la même ligne de base, en plus petit. */
+.ts-lead { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-3) var(--sp-6);
   flex-wrap: wrap; }
-.ts-lead-l { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.ts-lead .k { font-family: var(--font-data); font-size: 10px; letter-spacing: .15em;
-  text-transform: uppercase; color: var(--text-soft); }
-.ts-lead .v { font-family: var(--font-display); font-size: clamp(40px, 7vw, 64px); line-height: 1.02;
-  font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ts-lead .v small { font-family: var(--font-data); font-size: 14px; color: var(--text-soft);
-  margin-left: 10px; letter-spacing: .02em; }
-/* Les deux autres grandeurs, au format des totaux : capitales, puis chiffre. */
-.ts-kpis { display: flex; gap: var(--sp-5); margin: 0 0 6px; }
-.ts-kpis > div { display: flex; flex-direction: column; gap: 4px; }
-.ts-kpis dt { font-family: var(--font-data); font-size: 9.5px; letter-spacing: .13em;
-  text-transform: uppercase; color: var(--text-faint); }
-.ts-kpis dd { margin: 0; font-family: var(--font-display); font-size: 23px; line-height: 1;
+.ts-lead-l { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ts-lead .k { font-size: 13px; font-weight: 500; color: var(--text-soft); }
+.ts-lead .v { font-family: var(--font-display); font-weight: 600; font-size: clamp(36px, 5vw, 46px); line-height: 1;
+  letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ts-lead .v small { font-size: 15px; font-weight: 500; color: var(--text-faint);
+  margin-left: 8px; letter-spacing: 0; }
+.ts-kpis { display: flex; gap: var(--sp-6); margin: 0; }
+.ts-kpis > div { display: flex; flex-direction: column; gap: 6px; min-width: 76px; }
+.ts-kpis dt { font-size: 12.5px; color: var(--text-soft); white-space: nowrap; }
+.ts-kpis dd { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 20px; line-height: 1;
   font-variant-numeric: tabular-nums; }
-.ts-cover { margin-top: 0; padding: 0; }
-.ts-track { height: 12px; }
-/* Déclaré mais pas encore saisi : le lavis — de l'acquis qui attend son geste. */
-.cov-track i.ts-pending { background: var(--accent-wash); box-shadow: inset 0 0 0 1.5px var(--accent); margin-left: 2px; }
+.ts-cover { margin-top: 0; padding: 0; gap: 8px; }
+.ts-cover .cov-lab { font-size: 12px; color: var(--text-soft); }
+.ts-cover .cov-lab > span:last-child { color: var(--text-faint); white-space: nowrap; }
+.ts-track { height: 8px; }
+/* Déclaré mais pas encore saisi : le lavis, sous un anneau d'un pixel — de
+   l'acquis qui attend son geste. */
+.cov-track i.ts-pending { background: var(--accent-wash); box-shadow: inset 0 0 0 1px var(--accent); margin-left: 2px; }
+/* Le manque, en hachures fines et sans anneau : on le voit, il ne pèse pas. */
+.ts-track i.cov-gap, .ts-track-day i.cov-gap { box-shadow: none; background-color: transparent;
+  background-image: repeating-linear-gradient(-45deg, transparent 0 3px, var(--gap-ring) 3px 4.5px); }
 .ts-track i:first-child, .ts-track-day i:first-child { margin-left: 0; }
 /* La semaine en cours : « Aujourd'hui » recule (comme `#dayToday`), et la
    semaine suivante n'existe pas encore. */
@@ -1837,52 +1906,55 @@ body.booting #dayLabel {
 
 /* ---------- La feuille : tâches × jours ----------
    Une ligne par tâche, une colonne par jour, la réserve en dernière colonne.
-   Pas de filet structurel (design flat) : des pointillés entre lignes, comme
-   partout, et l'espace pour isoler la ligne « À compléter ». */
+   Une grille régulière : des lignes de même hauteur séparées d'un filet
+   d'un pixel, des colonnes de jours de même largeur, et toutes les durées
+   (cases, manques, réserve) collées au même bord droit. */
 .ts-sheet { position: relative; }
-.ts-sheet .block-title { margin-bottom: var(--sp-4); }
+.ts-sheet .block-title { margin-bottom: var(--sp-3); }
 .ts-table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 700px; }
-.ts-table th, .ts-table td { padding: 6px 8px; text-align: left; vertical-align: middle; font-weight: 400; }
-.ts-table thead th { vertical-align: top; padding-bottom: 12px; }
+.ts-table th, .ts-table td { padding: 8px 10px; text-align: left; vertical-align: middle; font-weight: 400; }
+.ts-table thead th { vertical-align: top; padding-top: 4px; padding-bottom: 12px;
+  border-bottom: 1px solid var(--dot-grid); }
 /* La colonne des tâches reste à l'écran quand la feuille défile (téléphone). */
 .ts-tk { width: 24%; min-width: 170px; position: sticky; left: 0; z-index: 1; background: var(--surface); }
-/* Les deux en-têtes en capitales (Tâche, Réserve) sur la ligne des jours. */
-thead .ts-tk, .ts-rcol, .ts-gaps .ts-tk { font-family: var(--font-data); font-size: 9.5px; letter-spacing: .13em;
+/* Les deux seuls en-têtes en capitales (Tâche, Réserve), calés sur le nom des jours. */
+thead .ts-tk, .ts-rcol { font-size: 11px; font-weight: 500; letter-spacing: .06em;
   text-transform: uppercase; color: var(--text-faint); }
-thead .ts-tk, thead .ts-rcol { line-height: 26px; }
+thead .ts-tk, thead .ts-rcol { line-height: 28px; }
 /* Assez large pour la copie, la coche et la durée côte à côte. */
-.ts-dcol { min-width: 146px; }
-.ts-dh { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 26px; }
-.ts-dn { font-family: var(--font-head); font-weight: 700; font-size: 14.5px; color: var(--text); white-space: nowrap; }
-.ts-dcol.is-off .ts-dn { color: var(--text-soft); }
-.ts-dact { display: inline-flex; gap: 2px; }
-.ts-dact .mini-btn { background: transparent; color: var(--text-soft); }
+.ts-dcol { min-width: 150px; width: 13%; }
+.ts-dh { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 28px; }
+.ts-dn { display: inline-flex; align-items: center; gap: 7px;
+  font-weight: 600; font-size: 14px; color: var(--text); white-space: nowrap; }
+.ts-dcol.is-off .ts-dn { color: var(--text-soft); font-weight: 500; }
+/* Aujourd'hui : le repère « maintenant » de la feuille, une pastille au tampon (N1). */
+.ts-now { width: 6px; height: 6px; border-radius: 50%; background: var(--stop); flex: none; }
+.ts-dact { display: inline-flex; gap: 2px; margin-right: -6px; }
+.ts-dact .mini-btn { background: transparent; color: var(--text-faint); padding: 5px; }
 .ts-dact .mini-btn:hover { background: var(--ctl-hover); color: var(--text); }
 .ts-dact .ts-all.on { background: var(--accent-wash); color: var(--accent); }
-.ts-dsub { display: block; min-height: 14px; font-family: var(--font-data); font-size: 9.5px;
-  letter-spacing: .1em; text-transform: uppercase; color: var(--text-faint); white-space: nowrap; }
-/* Aujourd'hui : le repère « maintenant » de la feuille, au tampon (N1). */
-.ts-dsub .ts-now { color: var(--stop-ink); }
-.ts-dt { display: block; margin-top: 2px; font-family: var(--font-data); font-size: 11px; color: var(--text-soft);
+/* Le déclaré du jour sur sa cible, puis sa barre, puis une note en phrase. */
+.ts-dt { display: block; margin-top: 4px; font-size: 12px; color: var(--text-faint);
   font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ts-dt b { font-family: var(--font-display); font-weight: 400; font-size: 20px; color: var(--text); margin-right: 3px; }
-.ts-dt-idle { margin-top: 6px; color: var(--text-faint); }
+.ts-dt b { font-weight: 600; font-size: 16px; color: var(--text); }
+.ts-dt-idle { line-height: 22px; }
 /* Un jour (ou une semaine) qui dépasse la cible : le tampon, sur le nombre
    seulement (N1) — c'est à l'utilisateur de choisir quoi réduire. */
 .ts-dcol.is-over .ts-dt b { color: var(--stop-ink); }
 .ts-over { color: var(--stop-ink); font-weight: 600; }
-.ts-track-day { margin: 6px 0 4px; }
-.ts-dreal { display: block; font-family: var(--font-data); font-size: 10px; color: var(--text-faint);
+.ts-track-day { height: 4px; margin: 7px 0 6px; }
+.ts-dcol .ts-dt-idle + .ts-dreal { margin-top: 17px; }
+.ts-dreal { display: block; font-size: 12px; color: var(--text-faint);
   font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-.ts-table tbody tr + tr > * { border-top: 1px dotted var(--dot); }
+.ts-table tbody tr + tr > * { border-top: 1px solid var(--dot-grid); }
 .ts-table tbody tr:hover > * { background: var(--surface-2); }
 /* Le nom, puis les actions de la tâche collées au bord droit de sa colonne. */
-.ts-tkw { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
-.ts-name { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;
-  font-size: 13.5px; font-weight: 600; color: var(--text); }
+.ts-tkw { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; min-height: 28px; }
+.ts-name { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1;
+  font-size: 13.5px; font-weight: 500; color: var(--text); }
 .ts-nt { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.ts-name .o-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+.ts-name .o-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .ts-tacts { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
 /* Comme dans Journée : des `mini-btn` à fond teinté, cachés au repos sur un
    appareil à survol. `visibility` et non `display` : ils gardent leur place,
@@ -1896,16 +1968,29 @@ thead .ts-tk, thead .ts-rcol { line-height: 26px; }
    la durée du jour précédent. La copie est le `mini-btn` de Journée, révélé
    au survol de la case À SA PLACE (`visibility`) : rien ne bouge, et le
    « ✓ Copié » qui la remplace un instant grandit vers la gauche. */
-.ts-c { display: grid; grid-template-columns: minmax(0, 1fr) 15px 60px; align-items: center; gap: 4px; }
-.ts-copy { justify-self: end; padding: 5px 9px; gap: 4px; white-space: nowrap; }
+.ts-c { display: grid; grid-template-columns: minmax(0, 1fr) 16px 58px; align-items: center; gap: 6px;
+  margin-right: -6px; }
+.ts-copy { justify-self: end; padding: 4px 8px; gap: 4px; white-space: nowrap; font-size: 12px; }
 @media (hover: hover) { .ts-cell:not(:hover):not(:focus-within) .ts-copy { visibility: hidden; } }
-.ts-c input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; cursor: pointer; }
+/* La coche, dessinée sur l'input lui-même (comme `input.sw`) : la case native
+   grise jurait avec le reste. Vide, un anneau d'encre ; cochée, l'aplat
+   d'accent et une coche découpée au masque. Le JS lit toujours `.checked`. */
+.ts-c input { appearance: none; -webkit-appearance: none; position: relative; flex: none;
+  width: 16px; height: 16px; margin: 0; cursor: pointer; border-radius: 5px;
+  background: transparent; box-shadow: inset 0 0 0 1.5px var(--text-faint);
+  transition: background-color .15s var(--ease), box-shadow .15s var(--ease); }
+.ts-c input:hover { box-shadow: inset 0 0 0 1.5px var(--text-soft); background: var(--ctl); }
+.ts-c input:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px var(--text-soft), 0 0 0 3px var(--ring); }
+.ts-c input:checked { background: var(--accent); box-shadow: none; }
+.ts-c input:checked::after { content: ""; position: absolute; inset: 0; background: var(--accent-text);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.4l2.6 2.6L12 5.4' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.4l2.6 2.6L12 5.4' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat; }
 /* La durée se clique pour être modifiée : une pilule qui garde l'allure du
    chiffre et ne se teinte qu'au survol — comme la réserve, sa voisine. Ouverte,
    elle prend le lavis + anneau de la sélection. */
-.ts-dur { border: none; background: transparent; padding: 3px 6px; cursor: pointer; justify-self: end;
-  font-family: var(--font-data); font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums;
-  text-align: right; color: var(--text); border-radius: var(--radius-pill); }
+.ts-dur { border: none; background: transparent; padding: 4px 6px; cursor: pointer; justify-self: end;
+  font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+  text-align: right; color: var(--text); border-radius: var(--radius-xs); }
 .ts-dur:hover { background: var(--ctl-hover); }
 /* Fixée à la main : une punaise devant la durée, qui ne suit plus le pointage.
    Elle pousse vers la gauche — la durée reste collée au bord droit. */
@@ -1916,25 +2001,30 @@ thead .ts-tk, thead .ts-rcol { line-height: 26px; }
 .ts-cell.is-open .ts-dur, .ts-res.is-open { background: var(--accent-wash); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
 
 .ts-rcol, .ts-rcell { width: 84px; text-align: right; }
-.ts-res { border: none; padding: 4px 10px; border-radius: var(--radius-pill); cursor: pointer;
-  background: var(--ctl); color: var(--text); font-family: var(--font-data); font-size: 12.5px; font-weight: 500;
+.ts-res { border: none; padding: 4px 8px; margin-right: -2px; border-radius: var(--radius-xs); cursor: pointer;
+  background: var(--ctl); color: var(--text); font-size: 13px; font-weight: 600;
   font-variant-numeric: tabular-nums; }
 .ts-res:hover { background: var(--ctl-hover); }
 .ts-table td.ts-empty { text-align: center; color: var(--text-faint); padding: var(--sp-5); font-size: 13.5px; }
 
-/* Ce qui manque à la cible : le manque se dessine, en hachures, et se clique. */
-.ts-table tfoot tr > * { padding-top: 14px; }
+/* Ce qui manque à la cible : le manque se dessine, en hachures fines, et se
+   clique. Une étiquette compacte calée à droite, sur la colonne des durées —
+   plus une pilule pleine largeur. */
+.ts-table tfoot tr > * { padding-top: 10px; border-top: 1px solid var(--dot-grid); }
+.ts-gaps .ts-tk { font-size: 12.5px; color: var(--text-soft); }
 .ts-gaps td { text-align: right; }
-.ts-gap { width: 100%; border: none; padding: 7px 8px; border-radius: var(--radius-sm); cursor: pointer; text-align: right;
-  background-color: var(--surface-2); background-image: var(--hatch-img); box-shadow: inset 0 0 0 1px var(--gap-ring);
-  color: var(--text); font-family: var(--font-data); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ts-gap { display: inline-flex; border: none; padding: 4px 6px; margin-right: -6px; min-width: 58px; justify-content: flex-end;
+  border-radius: var(--radius-xs); cursor: pointer;
+  background-color: transparent; background-image: var(--hatch-img); box-shadow: inset 0 0 0 1px var(--gap-ring);
+  color: var(--text); font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ts-gap:hover { box-shadow: inset 0 0 0 1px var(--gap-ring-hover); }
 .ts-gap.is-open { box-shadow: inset 0 0 0 1.5px var(--accent); }
-.ts-more { padding: 5px; background: transparent; color: var(--text-soft); }
+.ts-more { padding: 5px; margin-right: -6px; background: transparent; color: var(--text-faint); }
+.ts-more:hover { color: var(--text); }
 .ts-more.is-open { background: var(--accent-wash); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
 .ts-pop-note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--text-soft); }
-.ts-foot { margin: var(--sp-3) 0 0; padding: 0 var(--sp-2); font-family: var(--font-data); font-size: 10.5px;
-  color: var(--text-faint); line-height: 1.6; }
+.ts-foot { margin: var(--sp-3) 0 0; padding: 0 10px; font-size: 12px;
+  color: var(--text-faint); line-height: 1.5; }
 @media (max-width: 640px) {
   .ts-tk { min-width: 128px; }
   .ts-name { max-width: 150px; }

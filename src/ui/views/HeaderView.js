@@ -40,21 +40,20 @@ export class HeaderView {
     this.memoBtn.classList.toggle("active", !!this.app.memoPanel?.isOpen);
 
     this.pill.classList.remove("warn", "crit");
+    // La pastille n'est plus qu'une icône : son message passe dans l'infobulle.
+    const say = (t) => { this.pillText.textContent = t; this.pill.title = t + " — cliquer pour exporter"; };
 
     // Rappel de sauvegarde.
     const last = meta.lastExport ? new Date(meta.lastExport) : null;
     if (!last) {
-      this.pillText.textContent = segments.length
-        ? "Jamais exporté — pensez à sauvegarder"
-        : "Aucune donnée";
+      say(segments.length ? "Jamais exporté — pensez à sauvegarder" : "Aucune donnée");
       if (segments.length) this.pill.classList.add("warn");
       return;
     }
     const days = Math.floor((Date.now() - last.getTime()) / DAY_MS);
-    this.pillText.textContent =
-      days === 0 ? "Sauvegardé aujourd'hui"
+    say(days === 0 ? "Sauvegardé aujourd'hui"
       : days === 1 ? "Sauvegardé hier"
-      : "Dernière sauvegarde il y a " + days + " j";
+      : "Dernière sauvegarde il y a " + days + " j");
     if (days >= 7) this.pill.classList.add("crit");
     else if (days >= 3) this.pill.classList.add("warn");
   }

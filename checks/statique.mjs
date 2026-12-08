@@ -5,11 +5,10 @@
 // Ils étaient décrits en prose et refaits à la main, donc différemment, à
 // chaque session. Sortie non nulle si l'un échoue.
 //  - IDs : tout `el("x")` / `super("x")` (modales) a son `id="x"` dans index.html ;
-//  - icônes : tout `data-icon="x"` (HTML) et tout `icon("x")` / `dotIcon("x")`
-//    littéral (JS) existe dans `ICONS` / `DOT_GLYPHS` ;
+//  - icônes : tout `data-icon="x"` (HTML) et tout `icon("x")`
+//    littéral (JS) existe dans `ICONS` ;
 //  - CSS : accolades équilibrées, tout `var(--x)` défini dans variables.css,
 //    aucune couleur en dur hors variables.css (exception documentée : `#fff`) ;
-//  - plancher Bitcount : aucune règle `--font-display` sous 16 px ;
 //  - service worker : tout fichier servi est dans `CORE`, `CORE` ne cite aucun
 //    fichier disparu ;
 //  - inventaire : INVENTAIRE.md est à jour (cf. checks/inventaire.mjs).
@@ -72,18 +71,16 @@ const css = Object.fromEntries(cssFiles.map((f) => [rel(f), readFileSync(f, "utf
   // Clés de premier niveau seulement (indentation de deux espaces).
   const keys = (b) => new Set([...b.matchAll(/^ {2}(?:"([^"]+)"|([\w-]+))\s*:/gm)].map((m) => m[1] ?? m[2]));
   const ICONS = keys(block("ICONS"));
-  const DOTS = keys(block("DOT_GLYPHS"));
   const probs = [];
   for (const m of html.matchAll(/<[^>]*\sdata-icon="([^"]+)"[^>]*>/g)) {
-    const dot = /data-dot="true"/.test(m[0]);
-    if (!(dot ? DOTS : ICONS).has(m[1])) probs.push(`index.html : data-icon="${m[1]}"${dot ? " (dot)" : ""} inconnu`);
+    if (!ICONS.has(m[1])) probs.push(`index.html : data-icon="${m[1]}" inconnu`);
   }
   for (const [f, s] of Object.entries(js)) {
-    for (const m of s.matchAll(/\b(icon|dotIcon)\("([\w-]+)"/g)) {
-      if (!(m[1] === "dotIcon" ? DOTS : ICONS).has(m[2])) probs.push(`${f} : ${m[1]}("${m[2]}") inconnu`);
+    for (const m of s.matchAll(/\bicon\("([\w-]+)"/g)) {
+      if (!ICONS.has(m[1])) probs.push(`${f} : icon("${m[1]}") inconnu`);
     }
   }
-  report(`Icônes : ${ICONS.size} Lucide + ${DOTS.size} dot-matrix, toutes celles citées existent`, probs);
+  report(`Icônes : ${ICONS.size} Lucide, toutes celles citées existent`, probs);
 }
 
 /* --- CSS ------------------------------------------------------------------ */
@@ -95,7 +92,7 @@ const css = Object.fromEntries(cssFiles.map((f) => [rel(f), readFileSync(f, "utf
     for (const m of s.matchAll(/(--[\w-]+)\s*:/g)) defined.add(m[1]);
     for (const m of s.matchAll(/setProperty\(\s*"(--[\w-]+)"/g)) defined.add(m[1]);
   }
-  const braces = [], undef = [], colors = [], bitcount = [];
+  const braces = [], undef = [], colors = [];
   for (const [f, raw] of Object.entries(css)) {
     const s = raw.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "));
     const open = (s.match(/\{/g) || []).length, close = (s.match(/\}/g) || []).length;
@@ -113,18 +110,10 @@ const css = Object.fromEntries(cssFiles.map((f) => [rel(f), readFileSync(f, "utf
         }
       }
     });
-    // Plancher Bitcount : une règle qui pose --font-display ne descend pas sous 16 px.
-    for (const m of s.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-      if (!/font-family:\s*var\(--font-display\)/.test(m[2])) continue;
-      for (const px of m[2].matchAll(/font-size:\s*([\d.]+)px/g)) {
-        if (Number(px[1]) < 16) bitcount.push(`${f} : « ${m[1].trim().slice(0, 60)} » en ${px[1]} px`);
-      }
-    }
   }
   report("CSS : accolades équilibrées", braces);
   report("CSS : toute var(--x) est définie", undef);
   report("CSS : aucune couleur en dur hors variables.css", colors);
-  report("CSS : plancher de 16 px sur Bitcount", bitcount);
 }
 
 /* --- Service worker -------------------------------------------------------- */

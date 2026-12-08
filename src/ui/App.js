@@ -33,7 +33,6 @@ import { ResumeModal } from "./modals/ResumeModal.js";
 import { EditTaskModal } from "./modals/EditTaskModal.js";
 import { SegmentModal } from "./modals/SegmentModal.js";
 import { Toast } from "./components/Toast.js";
-import { DayGlyphAnimator } from "./DayGlyphAnimator.js";
 import { BgDots } from "./BgDots.js";
 import { EyeBreak } from "./EyeBreak.js";
 import { Chime } from "./Chime.js";
@@ -61,7 +60,6 @@ export class App {
     this.stats = new StatsAggregator(this.store, this.calc);
     this.timesheet = new Timesheet(this.store, this.calc); // onglet Saisie (§17)
     this.timer = new Timer();
-    this.dayGlyphAnimator = new DayGlyphAnimator();
     this.bgDots = new BgDots(el("bgDots")); // fond réactif au curseur (easter-egg)
     this.eyeBreak = new EyeBreak(this);     // rappel « repos des yeux » pendant le chrono
     this.viewDay = startOfDay(new Date());
@@ -144,7 +142,6 @@ export class App {
     this.timer.on("tick", () => this.#onTick());
     this.render();        // re-rendu avec l'historique complet
     this.timer.start();
-    this.dayGlyphAnimator.start(); // anime le glyphe « moment de la journée »
     this.bgDots.start();           // câble le suivi du curseur (inactif tant que coupé)
     this.eyeBreak.start();         // surveille le chrono (inactif tant que le rappel est coupé)
     this.reminders.start();        // boucle propre : les rappels du jour tombent chrono à l'arrêt
@@ -518,7 +515,7 @@ export class App {
   }
 
   #onTick() {
-    if (document.hidden) return; // onglet caché : rien de visible, on n'anime rien (cf. DayGlyphAnimator)
+    if (document.hidden) return; // onglet caché : rien de visible, on n'anime rien
     if (!this.store.activeSegment()) return;
     this.hero.tick();
     this.dayTotal.tickValue(); // total du jour live (sans reconstruire le glyphe)

@@ -1,6 +1,6 @@
 import { el, escapeHtml } from "../../utils/dom.js";
 import { fmtClock } from "../../utils/datetime.js";
-import { dotIcon } from "../icons.js";
+import { icon } from "../icons.js";
 
 /** Décompte court : mm:ss sous l'heure, H:mm:ss au-delà. Le repos des yeux se
  *  compte en minutes, pas en heures — `Formatter.clock` (H:mm) perdrait les
@@ -14,7 +14,7 @@ function mmss(ms) {
   return h ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
 }
 
-/** Barre de contrôle : carte de tâche active + 4 boutons (Play/Pause, Nouvelle, Reprise, Terminer). */
+/** Barre de chrono de l'en-tête : tâche active, son chrono, et 4 actions (Démarrer/Pause, Terminer, Nouvelle, Reprise). */
 export class HeroView {
   #playMode = null; // évite de ré-injecter (et ré-animer) le glyphe à chaque rendu
   #liveTaskId = null; // tâche dont le total vif est mémoïsé (cf. tick)
@@ -73,12 +73,12 @@ export class HeroView {
     // glyphe Play/Pause : (re)dessiné uniquement quand l'état change → l'anim joue à bon escient
     const mode = running ? "pause" : "play";
     if (mode !== this.#playMode) {
-      this.playGlyph.innerHTML = dotIcon(mode, { size: 26 });
+      this.playGlyph.innerHTML = icon(mode, { size: 15, solid: true });
       this.#playMode = mode;
     }
     this.playBtn.classList.toggle("is-running", running);
     this.playBtn.classList.toggle("is-stopped", !running);
-    this.playLabel.textContent = running ? "Pause" : "Play";
+    this.playLabel.textContent = running ? "Pause" : (paused ? "Reprendre" : "Démarrer");
     this.endBtn.disabled = !(running || paused); // Terminer agit aussi sur la tâche en pause
 
     this.#shownTaskId = task ? task.id : null;
@@ -90,13 +90,13 @@ export class HeroView {
 
     if (task) {
       this.dot.style.background = task.color;
-      this.dot.style.boxShadow = running ? `0 0 0 5px color-mix(in srgb, ${task.color} 16%, transparent)` : "none";
+      this.dot.style.boxShadow = running ? `0 0 0 4px color-mix(in srgb, ${task.color} 18%, transparent)` : "none";
       this.label.textContent = running ? "Tâche active" : "En pause";
       this.name.classList.remove("idle");
       this.name.textContent = task.displayName;
       this.extra.innerHTML =
         `<span class="type-badge type-${task.type}">${escapeHtml(task.type)}</span>` +
-        (running ? `<span class="active-started">démarré à ${fmtClock(new Date(seg.startMs()))}</span>` : "");
+        (running ? `<span class="active-started">depuis ${fmtClock(new Date(seg.startMs()))}</span>` : "");
       this.timer.classList.remove("idle");
       if (running) {
         // Mémoïse le total des segments terminés ; le segment en cours est ajouté

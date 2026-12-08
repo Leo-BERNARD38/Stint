@@ -1,5 +1,10 @@
 # Stint — Design System
 
+> **Refonte « instrument sobre » (déc. 2026).** Une police (Plex Sans), aucun
+> ornement, chrono dans l'en-tête collant. Les sections qui décrivaient Bitcount,
+> la perforation, le grain, les glyphes à points et la scène du total du jour ont
+> été réécrites ; si un passage plus bas les mentionne encore, il est périmé.
+
 > Chronomètre de tâches local-first, prêt pour Jira.
 > Système **plat, hiérarchisé, pointilliste** : papier chaud le jour, **Ardoise** la nuit.
 > Chaque jeton est défini **une seule fois** via `light-dark()` ; `[data-theme]`
@@ -20,7 +25,7 @@ l'implémentation ; tout écart entre les deux est un bug de l'un ou de l'autre.
    l'information immédiate.
 3. **Pas de bordures structurelles.** La hiérarchie naît des **surfaces** et de l'**espace**.
    Seuls survivent les filets pointillés (séparateurs) et l'anneau de focus.
-4. **Quatre polices, quatre emplois** (§2). Bitcount ne sert qu'aux **chiffres**.
+4. **Une police, IBM Plex Sans** (§2) : la hiérarchie se fait à la taille et à la graisse.
 5. **Le temps est tabulaire.** Toute durée en `tabular-nums`, sans exception.
 6. **Local-first.** Données dans le navigateur, export JSON/CSV. Installable, hors-ligne,
    sans build ni dépendance.
@@ -218,7 +223,7 @@ Ce qui a été écarté, et pourquoi — c'est le plus utile à savoir :
 Les règles qui restent : **deux éléments au maximum** (à 16 px on distingue une
 silhouette et un accent, pas davantage) ; **marges gauche et droite égales**
 (5,8) pour que la marque ne penche d'aucun côté ; et **aucune lettre**, le
-wordmark Bitcount dit déjà le nom juste à côté.
+wordmark dit déjà le nom juste à côté.
 
 La marque existe en trois exemplaires qu'il faut garder synchrones :
 
@@ -255,43 +260,38 @@ des deux.
 
 ## 2 · Typographie
 
-| Jeton | Police | Emploi |
+**Une seule famille : IBM Plex Sans** (variable 400-700), chiffres **tabulaires** posés
+sur `<body>`. Jusqu'en décembre 2026 l'app en parlait quatre — Bitcount (police à points)
+pour les chiffres, Archivo pour les titres, Plex Sans pour le corps, Plex Mono pour les
+libellés — et c'était la première raison pour laquelle elle avait l'air d'un gadget.
+
+| Jeton | Vaut | Emploi |
 |---|---|---|
-| `--font-display` | **Bitcount Grid Single** | **LES CHIFFRES**, et le wordmark. Rien d'autre. |
-| `--font-head` | **Archivo** (variable : graisse 400-700, largeur 75-125) | titres de page et de bloc |
-| `--font-body` | **IBM Plex Sans** (variable 400-700) | corps, UI, noms de tâche |
-| `--font-data` | **IBM Plex Mono** (400 / 500) | surtitres, libellés, axes, plages horaires |
+| `--font-display` | Plex Sans | les nombres (600, interlettrage `-.01em`) |
+| `--font-head` | Plex Sans | titres de page et de bloc (600) |
+| `--font-body` | Plex Sans | corps, UI, noms de tâche |
+| `--font-data` | Plex Sans | libellés, axes, plages horaires |
 
-**Plancher de 16 px sur Bitcount.** En dessous, la matrice de points se referme et les
-chiffres deviennent illisibles. Tout ce qui passe sous ce seuil bascule sur **Plex Mono**,
-qui garde `tabular-nums` et donc l'alignement en colonne. Un contrôle automatique le
-vérifie avant chaque commit (§9 de `CLAUDE.md`).
-
-**Archivo n'embarque que le sous-ensemble latin** : l'interface est française et ses titres
-sont écrits par l'application, latin-ext n'y sert à rien.
+Les quatre jetons restent pour nommer l'**emploi** : changer la voix d'un emploi se fait
+en un endroit.
 
 ### Échelle de texte
 
-Le rapport entre le plus petit et le plus grand est de **1 à 8 sur une même page**.
-C'est lui qui rend l'information immédiate — pas la décoration, et pas la couleur.
+La hiérarchie se fait à la **taille et à la graisse**. Plancher : **11 px**.
 
-| Usage | Taille | Police |
+| Usage | Taille | Graisse |
 |---|---|---|
-| Total de la période (Stats) | clamp(44 → 78) | display |
-| Total du jour | clamp(40 → 56) | display |
-| Chrono héros | clamp(38 → 54) | display |
-| Afficheur du convertisseur | clamp(30 → 46) | display |
-| Titre de page | clamp(28 → 38) | head |
-| Brut / net (Outils) | 34 | display |
-| Format converti | 31 | display |
-| Tuile de stats | 29 | display |
-| Total de la journée (rail) | 26 | display |
-| Durée d'une tâche | 21 | display |
-| Ventilation, couverture | 20 / 21 | display |
-| Corps | 15 | body |
-| Libellé de réglage | 14,5 (gras) + 12,5 | body |
-| Surtitre / overline | 9,5–10, `uppercase`, `letter-spacing:.13-.17em` | data |
-| Axes, plages horaires | 9,5–11 | data |
+| Nombre de tête (Stats, Saisie) | ~40–56 | 600 |
+| Titre de page | 28–38 | 600 |
+| Total du jour (rail), durée d'une tâche | 20–26 | 600 |
+| Chrono de l'en-tête | 19 | 600 |
+| Titre de bloc (`.block-title`) | 15, en **phrase** | 600 |
+| Corps, noms | 14 | 400 / 600 |
+| Aide (`.hint`), sous-titres | 12–12,5, `--text-faint` | 400 |
+| Micro-libellé (en-têtes de colonnes, type) | 11, capitales, `.06em` | 500–600 |
+
+Les capitales espacées sont **rares** : en-têtes de colonnes, étiquettes de type. Un titre
+de bloc, une aide, un libellé de carte s'écrivent en phrase.
 
 ---
 
@@ -325,39 +325,23 @@ infobulles, popover de remplissage.
 
 ## 5 · Textures & mouvement
 
-- **Grain de papier** (fond de page) : `radial-gradient` de `--grain` (4,5 % d'encre),
-  pas 22 px. À la même intensité que les pistes, la trame couvrait toute la page et
-  concurrençait le contenu. Porté par une **couche fixe** (`body::before`), pas par
-  le fond du `<body>` : le fond d'un body a pour origine le coin haut-gauche du
-  **document** et défile avec lui.
-- **Fond réactif au curseur** (`BgDots`, optionnel) : une couche `fixed inset:0`
-  centrée sur la **fenêtre**. Il doit partager avec le grain **la même boîte, le
-  même pas (22 px), la même position et le même rayon de point** — à cette
-  condition seulement il *allume* le grain, point par point. Même pas mais phases
-  différentes, les deux trames se croisent au lieu de s'éclairer, et l'écart
-  change à chaque défilement. Modifier l'une = modifier l'autre.
-- **Grille de points** (pistes, timeline, graphiques) : `--dot-grid` (10 %), pas 11 px.
-- **Filet pointillé** (séparateurs de lignes) : `1px dotted var(--dot)` (16 %).
-- **Perforation** (`.perf`) : la bande détachable du carnet de pointage — une rangée de
-  trous de `--perf` (21 %), pas 19 px. C'est le **seul ornement** de l'app, et il porte
-  une information : ici on change de registre. Deux emplois, pas plus — entre
-  l'instrument et le journal (Journée), entre la tête de période et les blocs
-  d'analyse (Stats). En mettre partout la réduirait à une décoration.
+**Aucun ornement.** Grain de fond, perforations, trames de points des pistes, glyphes
+dot-matrix et scène « moment de la journée » ont été retirés à la refonte. Restent :
+
+- **Hachures** (`--hatch-img`, 8 % d'encre) : le **manque** — trous de la timeline, repère
+  d'un trou dans « Temps non tracé », « à compléter » de la Saisie.
 - **Graduation horaire** : `--rule-hour` (12 %) toutes les heures, `--rule-hour-maj` (24 %)
   toutes les deux.
-- **Glyphes dot-matrix** : SVG grille **7×7**, `r="0.5"` jointifs, `fill` plein. Le set est
-  **figé** : `play, pause, plus, resume, check`. Réservés aux 4 boutons d'action et au
-  Guide ; le reste de l'UI garde les silhouettes Lucide.
-- **Scène « moment de la journée »** : paysage dot-matrix animé image par image en fond de
-  la carte Total du jour (`icons.js` §scène + `DayGlyphAnimator`). **Figée** elle aussi :
-  géométrie, trajectoire et cadrage sont réglés, on n'y touche pas.
+- **Filet pointillé** (séparateurs de lignes) : `1px dotted var(--dot)`.
+- **Fond réactif au curseur** (`BgDots`, optionnel, coupé par défaut) : seule trame de
+  points restante, et seulement si on l'active.
 
 ### Mouvement
 | Nom | Courbe / durée | Usage |
 |---|---|---|
 | `livePulse` | 1,9 s, infini | pastille de la tâche en cours — le seul mouvement permanent |
-| `dotIn` | éclosion | apparition des glyphes |
-| `ease-spring` | `cubic-bezier(.34,1.56,.64,1)` | pilule qui glisse entre onglets |
+| `popIn` | éclosion | bascule Démarrer ↔ Pause, icône du thème |
+| `ease-spring` | `cubic-bezier(.34,1.56,.64,1)` | éclosions |
 | `ease-out` | `cubic-bezier(.16,1,.3,1)` | survols, déploiements, grips, popover |
 
 `prefers-reduced-motion` neutralise l'ensemble.
@@ -366,27 +350,25 @@ infobulles, popover de remplissage.
 
 ## 6 · Composants
 
-### Boutons d'action (les 4)
-Cœur de l'app. **74 px de haut**, glyphe dot-matrix à gauche, libellé 15 px et raccourci
-en Plex Mono **empilés** contre le glyphe (étirés d'un bord à l'autre, ils faisaient lire
-une ligne de tableau). Play/Pause est **un tiers plus large** : c'est l'action qu'on vise
-le plus souvent.
+### En-tête collant et instrument
+Une bande collante : **marque · instrument · total du jour · outils**. L'instrument
+(`.control`) est la seule carte de l'en-tête, une pilule de 46 px : pastille de la tâche
+(clic = éditer), nom, type et « depuis HH:MM », **chrono** (19 px, encre), puis quatre
+actions — **Démarrer** (aplat d'accent, le seul de l'app ; « Pause » en encre inversée
+quand ça tourne), Terminer, Nouvelle, Reprise (ronds, icônes Lucide, raccourci dans
+l'infobulle). Le total du **jour réel** suit, décimal et Jira dans son infobulle. Les
+outils sont des icônes nues ; la sauvegarde ne parle que par une pastille minium quand il
+est temps.
 
-Les quatre boutons sont **quatre cartes identiques**. Un seul glyphe porte de la couleur —
-celui de Play : dans une rangée où tout se clique, l'accent ne peut plus dire
-« cliquable », il dit « celui-là ». Et il dit ce que le bouton va faire : **accent au
-repos** (lancer), **minium en marche** (arrêter). Le fond ne bouge pas : un aplat, et même
-un lavis, de 340 px faisait de la mise en pause l'élément le plus fort de la page — plus
-fort que le chrono qu'elle arrête.
+Quand ça tourne : **la pastille bat** (`livePulse`), et c'est tout. Pas de chrono en
+minium. En pause, « En pause » apparaît et le nom passe en encre douce.
 
-### Carte de tâche active
-Quand ça tourne : **la pastille bat** (`livePulse`), et c'est tout. Pas de filet de bord,
-pas de chrono en minium — le chrono reste en encre (voir « Le tampon »). En pause, tout
-s'atténue.
+Sous 960 px, l'instrument passe sur sa propre rangée, pleine largeur ; sous 520 px,
+Démarrer perd son mot et le nom de l'app disparaît.
 
 ### Bandeau « repos des yeux »
-Un **bandeau, pas une carte** : il vit *dans* la carte de l'instrument, dont il commente
-le chrono. Creux (`--surface-2`, le troisième et dernier niveau de surface), une ligne,
+Un **bandeau, pas une carte** : une bande fine (32 px) sous l'en-tête collant, alignée sur
+l'instrument dont il commente le chrono. Creux (`--surface-2`, le troisième et dernier niveau de surface), une ligne,
 et la grammaire de barre de part commune à toute l'app.
 
 Il n'apparaît que si le rappel est actif **et** qu'un chrono tourne. Sinon rien : on ne
@@ -398,7 +380,7 @@ recentre.
 | | Fond | Contenu | Barre |
 |---|---|---|---|
 | En attente | `--surface-2` | étiquette mono + écran continu · « dans 12:40 » | petite piste, `--accent` |
-| Le repos | `--stop-wash` | *phrase* « Regardez au loin, 6 mètres » · décompte Bitcount | **le bandeau entier** |
+| Le repos | `--stop-wash` | *phrase* « Regardez au loin, 6 mètres » · décompte en chiffres forts | **le bandeau entier** |
 
 Pendant le repos, **le bandeau EST la jauge** : un balayage repeint la part
 *écoulée* de la couleur neutre, et le minium se retire à mesure que les secondes
@@ -419,7 +401,7 @@ Trois règles s'y appliquent, toutes déjà écrites ailleurs :
   qui descend, ce sont deux lectures pour une seule information.
 - **Le tampon pour les vingt secondes seulement.** C'est le seul moment où l'application
   demande quelque chose *maintenant* — donc `--stop`, et le décompte est un nombre qui
-  tourne, donc en Bitcount comme tous les nombres qui tournent.
+  tourne, donc en chiffres forts.
 - **Hauteur figée** entre les deux états (`min-height`). Le décompte du repos est plus
   gros que le temps restant ; une bande qui grandit à l'instant du repos ferait sauter
   toute la carte, et rien de ce qui est à l'écran ne bouge sous les yeux.
@@ -447,35 +429,22 @@ possible (tactile), tout reste visible.
 
 La ligne en cours : son fond recule d'un cran et **sa durée passe en `--stop-ink`**.
 
-### Carte « Total du jour »
-Contraste **inversé** (N2), scène dot-matrix animée en filigrane plein cadre, total géant
-(`clamp(40, 4.6vw, 56)`), puis les deux autres unités de report en Plex Mono : décimal et
-Jira. H:mm est la seule des trois qu'on ne colle jamais nulle part — la carte ne pouvait
-pas s'arrêter là, et son bas restait vide.
-Affiche toujours le **jour réel**, indépendamment du jour sélectionné.
+### Onglets · nav de jour · chips
 
-### Onglets segmentés · nav de jour · chips
-
-**Deux étages d'« actif », et un seul aplat plein.**
+**Onglets** : du texte (14 px), l'actif en encre 600 avec un **trait d'accent** de 2 px
+dessous, le tout sur un filet d'un pixel. Alignés à gauche, au-dessus du contenu.
 
 | Étage | Rendu | Où |
 |---|---|---|
-| navigation principale | aplat `--accent` + `--accent-text` | la barre d'onglets, et rien d'autre |
+| action principale | aplat `--accent` + `--accent-text` | le bouton Démarrer, et rien d'autre |
 | sélection secondaire | **lavis** `--accent-wash` + `--accent` + anneau 1,5 px | chips, jours travaillés, contrôle segmenté, sous-nav des Réglages, interrupteur en pilule |
 
-L'anneau vient de la pile de précédence des horaires : c'est la même idée, « celui-ci
-l'emporte ». Il est réservé au choix **unique** — pour une sélection multiple (les jours
+L'anneau est réservé au choix **unique** — pour une sélection multiple (les jours
 travaillés), cinq pilules cerclées côte à côte font un feston : le lavis seul suffit.
 
-La barre d'onglets est **contenue et centrée** (480 px), pas pleine largeur. Étalée sur
-toute la colonne, elle pesait autant que le héros au-dessus et que les cartes en dessous —
-trois bandes de 1180 px empilées, donc plus de hiérarchie du tout. Ramassée, elle redevient
-un contrôle, et le **contraste de largeur** fait le travail que la couleur n'a plus à
-faire. Le curseur glisse en `spring`.
-
-Nav de jour = **inversée** (N2), compacte, date en Plex Mono ; à sa droite, ce que la
-journée **prévoit** (durée planifiée + créneaux retenus) — sans ce dénominateur, la
-couverture et les trous ne se comparent à rien.
+**Nav de jour / semaine** (`.daynav`) : une pilule de papier `‹ date ›`, date en 600 ; à
+sa droite « Aujourd'hui », puis, poussé à droite, ce que la journée **prévoit** (durée
+planifiée + créneaux).
 
 Exception : dans la légende du graphe d'évolution, « actif » veut dire « série
 affichée », pas « option choisie » — ni lavis ni anneau, l'opacité des séries masquées
@@ -501,7 +470,7 @@ gagnant cerclé d'encre, plus un **ruban** dessinant le planning retenu à l'éc
 pure de `Settings.blocksFor()` : aucune règle n'est réimplémentée dans la vue.
 
 ### Outils
-**Un outil = une carte.** La saisie du convertisseur **est** l'afficheur (Bitcount). Les
+**Un outil = une carte.** La saisie du convertisseur **est** l’afficheur (chiffres forts). Les
 quatre formats sont des cartes copiables, Jira devant sur `--accent-wash`. Le calcul
 brut/net **se dessine** : un ruban montre l'intervalle en hachures et, par-dessus, les
 portions comptées en encre (`TimeCalculator.workRangesBetween`).
@@ -516,7 +485,7 @@ sous l'autre, se lisent comme deux mesures différentes.
 
 **Une tête de période, pas deux rangées** : navigation, bandeau inversé et couverture
 vivent dans une seule carte. Le bandeau porte le nom de la période (« S37 ») et ses
-bornes (« 7 – 13 sept 2026 ») — l'un ne se lit pas sans l'autre — le total en Bitcount
+bornes (« 7 – 13 sept 2026 ») — l'un ne se lit pas sans l'autre — le total en chiffres forts
 jusqu'à **78 px**, puis l'écart et la composition à droite. Sur fond inversé la barre se
 nuance en `currentColor` : les couleurs de type y seraient illisibles.
 
@@ -549,7 +518,7 @@ composition de la période, occupation du stockage.
 
 ### Champs de formulaire
 Pas de bordure : le fond enfoncé suffit. Focus = anneau minium. Select au chevron maison.
-Saisie de données (`.tinput`) en Plex Mono. Jours travaillés = pilules.
+Saisie de données (`.tinput`). Jours travaillés = pilules.
 
 ---
 
@@ -566,7 +535,7 @@ Saisie de données (`.tinput`) en Plex Mono. Jours travaillés = pilules.
   ou non. Une **période** de dates n'est pas un quatrième niveau : elle s'écrit expansée
   dans `dateHours` et se regroupe à l'affichage.
 - **Bande déjeuner** : superposition `--lunch-overlay` sur l'intervalle entre deux plages,
-  nommée « pause » en Plex Mono quand elle est assez large. Elle n'existe donc qu'à partir
+  nommée « pause » quand elle est assez large. Elle n'existe donc qu'à partir
   de **deux créneaux** — c'est-à-dire seulement quand il y a une vraie pause : une journée
   continue n'en rend aucune.
 - **Graduation** : un filet par heure dans la piste, et une **règle graduée sous la piste**
@@ -619,7 +588,7 @@ popover et confirme par un toast.
 bouton `Combler`, et passage au **vert** quand il n'y a plus rien à combler.
 
 **Couverture —** juste en dessous : la part de la journée **planifiée** effectivement
-tracée (`plannedMsForDay`). Pourcentage en Bitcount, piste, et les deux termes du rapport
+tracée (`plannedMsForDay`). Pourcentage en chiffres forts, piste, et les deux termes du rapport
 en clair. Masquée les jours non travaillés (sans dénominateur, une barre vide raconterait
 un retard imaginaire) ; la piste plafonne à 100 %, le pourcentage dit la vérité.
 
@@ -644,7 +613,7 @@ semaine, dans le convertisseur et dans le calcul brut/net.
 
 - **Onglets de contenu** : Journée · Segments · Tâches · Stats.
 - **Écrans plein** : App, **Réglages**, **Guide**, **Outils** — ouverts depuis le header.
-- **Header collant** translucide, wordmark Bitcount, pastille de sauvegarde, icônes
+- **Header collant** translucide, wordmark, instrument (chrono), total du jour, icônes
   Thème / Outils / Guide / Réglages.
 - **Stats** : rétrospective pilotée par une **fenêtre d'analyse** unique (4 semaines ·
   3 mois · 12 mois · Tout) que tous les blocs suivent — bandeau de tête, cartes, évolution

@@ -1,94 +1,40 @@
-/* Mise en page : conteneur fluide, en-tête, barre de contrôle, onglets, grilles. */
+/* Mise en page : conteneur fluide, en-tête, onglets, grilles. */
 .wrap { width: 100%; max-width: var(--maxw); margin: 0 auto; padding: 0 var(--sp-5) 120px; }
 @media (min-width: 1500px) { .wrap { max-width: 1320px; } }
 
-/* ---------- En-tête (flat : pas de bordure, juste un fond translucide) ---------- */
+/* ---------- En-tête collant : marque · instrument · total · outils ----------
+   Un voile du fond de page et un filet d'un pixel : il se détache du contenu
+   qui défile dessous sans devenir une barre de couleur. */
 header {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: saturate(180%) blur(14px);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: saturate(160%) blur(14px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--text) 8%, transparent);
 }
 .header-inner {
   max-width: var(--maxw);
   margin: 0 auto;
-  padding: var(--sp-3) var(--sp-5);
+  padding: 10px var(--sp-5);
   display: flex;
   align-items: center;
-  gap: var(--sp-3);
-}
-@media (min-width: 1500px) { .header-inner { max-width: 1320px; } }
-.header-spacer { flex: 1; }
-.header-tools { display: flex; align-items: center; gap: var(--sp-2); flex-shrink: 0; }
-
-/* ---------- Barre de contrôle (héros toujours visible) ---------- */
-.control {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-  padding: var(--sp-7) 0 var(--sp-5);
-}
-/* Héros 2 colonnes : tâche active (gauche) + total du jour (droite). */
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(252px, 1fr);
   gap: var(--sp-4);
 }
-@media (max-width: 720px) { .hero { grid-template-columns: 1fr; } }
-.control-buttons {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sp-3);
-}
-@media (min-width: 720px) {
-  /* Play/Pause est l'action qu'on vise le plus souvent : elle prend un tiers de
-     largeur en plus que les trois autres. */
-  .control-buttons { grid-template-columns: 1.32fr 1fr 1fr 1fr; gap: var(--sp-3); }
-}
+.eye-row { max-width: var(--maxw); margin: 0 auto; padding: 0 var(--sp-5) 10px; }
+.eye-row:has(> [hidden]) { display: none; }
+@media (min-width: 1500px) { .header-inner, .eye-row { max-width: 1320px; } }
 
-/* ---------- Onglets (piste de la pilule segmentée + curseur glissant) ----------
-   Contenue et centrée, PAS pleine largeur. Étalée sur toute la colonne, la
-   barre pesait autant que le héros au-dessus et que les cartes en dessous :
-   trois bandes de 1180 px empilées, donc plus de hiérarchie du tout. Ramassée
-   au centre, elle redevient un contrôle — et le contraste de largeur fait le
-   travail que la couleur n'a plus à faire. C'est le SEUL aplat d'accent plein
-   de l'app ; tous les autres états « sélectionné » passent en lavis. */
+/* ---------- Onglets : une rangée de texte sur un filet ----------
+   Le contenu commence juste en dessous. Plus de pilule centrée à curseur
+   glissant : un onglet est un repère de lecture, pas un bouton à viser. */
 .tabs {
-  position: relative;
-  display: grid; grid-template-columns: repeat(3, 1fr);
-  width: 380px; max-width: 100%;
-  background: var(--surface); border-radius: var(--radius-pill); padding: 4px;
-  box-shadow: var(--shadow-card);
-  margin: var(--sp-5) auto var(--sp-5);
+  display: flex; gap: var(--sp-5);
+  margin: var(--sp-5) 0 var(--sp-5);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--text) 10%, transparent);
+  overflow-x: auto; scrollbar-width: none;
 }
-.tabs.tabs-5 { grid-template-columns: repeat(5, 1fr); width: 590px; }
-/* Curseur : pilule pleine qui glisse vers l'onglet actif (signature Nothing). */
-.tabs::before {
-  content: ""; position: absolute; top: 4px; left: 4px; z-index: 0;
-  width: calc((100% - 8px) / 3); height: calc(100% - 8px);
-  border-radius: var(--radius-pill); background: var(--accent);
-  transition: transform .34s var(--ease-spring);
-}
-.tabs.tabs-5::before { width: calc((100% - 8px) / 5); }
-.tabs:has([data-tab="segments"].active)::before { transform: translateX(100%); }
-.tabs:has([data-tab="saisie"].active)::before { transform: translateX(200%); }
-.tabs:has([data-tab="taches"].active)::before { transform: translateX(300%); }
-.tabs:has([data-tab="stats"].active)::before { transform: translateX(400%); }
-/* Cinq onglets sur un téléphone : 63 px chacun. « Segments » n'y tient qu'en
-   resserrant le corps et le rembourrage — le texte, pas la cible, cède. */
-@media (max-width: 520px) { .tabs.tabs-5 .tab { font-size: 12.5px; padding: 9px 2px; } }
-
-/* ---------- Perforation ----------
-   La bande détachable du carnet de pointage : une rangée de trous qui sépare
-   deux registres là où une ligne pleine n'aurait été qu'une bordure de plus
-   (le système est flat : on distingue par surfaces et par espace). */
-.perf {
-  height: 15px;
-  background-repeat: repeat-x; background-position: center;
-  background-image: radial-gradient(circle at center, var(--perf) 2.5px, transparent 3.1px);
-  background-size: 19px 15px;
-}
+.tabs::-webkit-scrollbar { display: none; }
 
 /* ---------- Écrans (application / réglages / guide) ---------- */
 .settings-screen, .guide-screen { animation: fade .2s ease; padding-top: var(--sp-6); margin-inline: auto; }
@@ -101,7 +47,7 @@ header {
   .guide-grid { grid-template-columns: 1fr; }
   .guide-toc { position: static !important; }
 }
-.page-head { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-7); }
+.page-head { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-6); }
 /* Entrée d'onglet : on anime le contenu, mais PAS la timeline (`.timeline-wrap`) :
    elle est commune à Journée et Segments, donc elle doit rester fixe à la bascule
    (comme le sélecteur de jour), sans refondu. */
@@ -111,19 +57,17 @@ header {
 /* ---------- Sélecteur de jour (sous les onglets, commun à Journée et Segments) ---------- */
 .day-head { display: flex; align-items: center; gap: var(--sp-3); margin: 0 0 var(--sp-4); }
 /* Le contrat du jour, poussé à droite : ce que les horaires prévoient. */
-.day-planned { margin-left: auto; font-family: var(--font-data); font-size: 11px;
-  color: var(--text-faint); font-variant-numeric: tabular-nums; text-align: right;
-  letter-spacing: .04em; }
+.day-planned { margin-left: auto; font-size: 12.5px; color: var(--text-faint); text-align: right; }
 
 /* ---------- Grille de la journée ---------- */
 .journee-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--sp-6);
+  gap: var(--sp-4);
   align-items: start;
 }
 @media (min-width: 900px) {
-  .journee-grid { grid-template-columns: minmax(0, 2.1fr) minmax(272px, 1fr); gap: var(--sp-5); }
+  .journee-grid { grid-template-columns: minmax(0, 2.1fr) minmax(272px, 1fr); gap: var(--sp-4); }
   .journee-aside { position: sticky; top: 84px; }
 }
 
@@ -136,45 +80,50 @@ header {
   .journee-aside { order: -1; } /* total du jour visible en premier quand c'est empilé */
 }
 
-@media (max-width: 640px) {
-  .wrap { padding: 0 var(--sp-4) 96px; }
-  .header-inner { padding: 10px var(--sp-4); gap: var(--sp-2); }
-  .backup-pill #backupText { display: none; }  /* garde juste la pastille */
-  .backup-pill { padding: 7px; }
-  .control { padding-top: var(--sp-5); }
-  .tabs { margin: var(--sp-4) 0 var(--sp-3); }
-  .perf { height: 12px; background-size: 16px 12px; }
-  .day-planned { flex-basis: 100%; margin-left: 0; text-align: left; }
-  .day-head { margin: 0 0 var(--sp-4); }
-  .daynav .date { min-width: 0; font-size: 14px; }
-  /* Les actions passent sur leur propre rangée (évite le débordement). La
-     durée garde sa piste : c'est la colonne qu'on lit, elle ne bouge pas. */
-  .task-row { grid-template-columns: 14px minmax(0, 1fr) 78px; }
-  .task-row .task-dur { grid-area: 1 / 3; }
-  .task-row .task-actions { grid-area: 2 / 1 / 3 / -1; justify-content: flex-end; margin-top: 4px; }
-  .at-head { grid-template-columns: 16px 14px minmax(0, 1fr) 74px; }
-  .at-head .at-total { grid-area: 1 / 4; }
-  .at-head .at-actions { grid-area: 2 / 1 / 3 / -1; justify-content: flex-end; margin-top: 4px; }
+/* En-tête sur deux rangées : marque, total et outils en haut ; l'instrument,
+   pleine largeur, en dessous.
+   NB : components.css est chargé APRÈS ce fichier. Une règle responsive qui
+   doit l'emporter sur un composant passe donc par un sélecteur plus précis
+   (`.header-inner .x`, `.task-list .task-row`), jamais par l'ordre. */
+@media (max-width: 960px) {
+  .header-inner { flex-wrap: wrap; row-gap: var(--sp-2); }
+  .header-inner .control { order: 3; flex: 1 1 100%; max-width: none; }
+  .header-inner .day-total { margin-left: auto; padding-left: 0; box-shadow: none; }
+  .header-inner .active-extra { display: none; }
 }
 
-/* Héros : sur petit écran, le chrono passe sur sa propre ligne (la police
-   dot-matrix est large et ne se rétrécit pas → évite tout débordement). */
-@media (max-width: 560px) {
-  .active-main { flex-wrap: wrap; row-gap: 6px; }
-  .active-timer { flex-basis: 100%; text-align: left; font-size: clamp(30px, 9vw, 44px); }
-  .total-card .v { font-size: 38px; }
-  /* Le bandeau du repos garde son décompte et sa barre — c'est l'information ;
-     c'est l'écran continu, redondant avec le chrono juste au-dessus, qui cède. */
-  .eye-since { display: none; }
-}
-@media (max-width: 420px) {
-  .eye-lab { display: none; }
+@media (max-width: 640px) {
+  .wrap { padding: 0 var(--sp-4) 96px; }
+  .header-inner { padding: 8px var(--sp-4); gap: var(--sp-2); }
+  .eye-row { padding: 0 var(--sp-4) 8px; }
+  .tabs { gap: var(--sp-4); margin: var(--sp-4) 0 var(--sp-4); }
+  .day-head .day-planned { flex-basis: 100%; margin-left: 0; text-align: left; }
+  .daynav .date { font-size: 13.5px; }
+  /* Les actions passent sur leur propre rangée (évite le débordement). La
+     durée garde sa piste : c'est la colonne qu'on lit, elle ne bouge pas. */
+  .task-list .task-row { grid-template-columns: 14px minmax(0, 1fr) 72px; }
+  .task-list .task-row .task-dur { grid-area: 1 / 3; }
+  .task-list .task-row .task-actions { grid-area: 2 / 2 / 3 / -1; justify-content: flex-start; margin-top: 2px; }
+  .all-tasks .at-head { grid-template-columns: 16px 14px minmax(0, 1fr) 72px; }
+  .all-tasks .at-head .at-total { grid-area: 1 / 4; }
+  .all-tasks .at-head .at-actions { grid-area: 2 / 3 / 3 / -1; justify-content: flex-start; margin-top: 2px; }
+  .wrap .dot-card { padding: var(--sp-4); }
+  /* Les aides « glisser / cliquer » parlent à une souris. */
+  .block-title .hint { display: none; }
+  /* Le bandeau du repos garde son décompte et sa barre — c'est l'information. */
+  .eye-strip .eye-since { display: none; }
 }
 
 @media (max-width: 520px) {
-  .wordmark { max-width: 130px; font-size: 20px; }
-  .active-card { padding: var(--sp-4); gap: var(--sp-3); }
-  .big-btn { min-height: 62px; padding: 0 var(--sp-3); gap: var(--sp-3); }
-  .big-btn .kbd { display: none; }
-  .big-btn .label { font-size: 13.5px; }
+  .header-inner .wordmark { display: none; }
+  .header-inner .control { padding-left: 12px; gap: var(--sp-2); }
+  /* Démarrer/Pause garde son icône, perd son mot : la place va au nom. */
+  .header-inner .ctl-main .label { display: none; }
+  .header-inner .ctl-main { width: 36px; padding: 0; justify-content: center; }
+  .header-inner .control-buttons { gap: 2px; }
+  .header-inner .ctl-btn { width: 34px; height: 34px; }
+  .header-tools .icon-btn { width: 32px; height: 32px; }
+}
+@media (max-width: 420px) {
+  .eye-strip .eye-lab { display: none; }
 }

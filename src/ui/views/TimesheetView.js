@@ -256,24 +256,25 @@ export class TimesheetView {
         (d.touched ? `<button class="mini-btn icon-only" data-act="recalc" data-day="${key}" title="Tout recalculer : oublier les cases fixées de ce jour" aria-label="Tout recalculer le ${long}">${icon("rotate-ccw", { size: 15 })}</button>` : "") +
         (d.lines.length ? `<button class="mini-btn icon-only ts-all${all ? " on" : ""}" data-act="all" data-day="${key}" aria-pressed="${all}" title="${all ? "Tout décocher" : "Tout cocher : le jour est saisi"}" aria-label="${all ? "Tout décocher" : "Tout cocher"} le ${long}">${icon("check", { size: 15 })}</button>` : "") +
       "</span>";
-    // « Aujourd'hui » est le repère « maintenant » de la feuille : le tampon,
-    // comme le filet de la timeline (§7, N1).
-    const sub = d.today ? '<span class="ts-now">aujourd’hui</span>' : state;
     // Un jour à venir n'a encore rien de déclaré ni de pointé : une barre vide
     // et deux zéros ne disent rien de plus que sa cible.
     const idle = d.future && !d.lines.length;
-    return `<th class="${cls}" scope="col">` +
-      `<span class="ts-dh"><span class="ts-dn">${DAY_NAMES[d.dow - 1]} ${d.date.getDate()}</span>${actions}</span>` +
-      `<span class="ts-dsub">${sub || " "}</span>` +
+    // Une seule note sous la barre, en phrase : l'état du jour, ou d'où vient
+    // le déclaré. Au-delà de la cible, le tampon (N1) — c'est à l'utilisateur
+    // de réduire la case de son choix.
+    const note = d.over > 0 && !d.future ? `<span class="ts-over">+${c(d.over)} à réduire</span>`
+      : off || d.leave || d.future ? state
+      : (d.today ? "aujourd’hui · " : "") + "pointé " + c(d.real);
+    // « Aujourd'hui » est le repère « maintenant » de la feuille : une pastille
+    // au tampon devant le nom (§7, N1), et non plus un mot en capitales rouges.
+    const now = d.today ? '<i class="ts-now" aria-hidden="true"></i>' : "";
+    return `<th class="${cls}" scope="col"${d.today ? ' aria-current="date"' : ""}>` +
+      `<span class="ts-dh"><span class="ts-dn">${now}${DAY_NAMES[d.dow - 1]} ${d.date.getDate()}</span>${actions}</span>` +
       (off ? "" : idle
         ? `<span class="ts-dt ts-dt-idle">cible ${c(d.target)}</span>`
-        : `<span class="ts-dt"><b>${c(d.declared)}</b>/ ${c(d.target)}</span>` +
-          this.#bar(d.target, d.declared, d.done, d.future ? 0 : d.gap, "ts-track-day") +
-          // Au-delà de la cible : le jour le dit au tampon, et c'est à
-          // l'utilisateur de réduire la case de son choix.
-          `<span class="ts-dreal">${d.future ? " " : d.over > 0
-            ? `<span class="ts-over">+${c(d.over)} à réduire</span>`
-            : "pointé " + c(d.real)}</span>`) +
+        : `<span class="ts-dt"><b>${c(d.declared)}</b> / ${c(d.target)}</span>` +
+          this.#bar(d.target, d.declared, d.done, d.future ? 0 : d.gap, "ts-track-day")) +
+      `<span class="ts-dreal">${note || " "}</span>` +
       "</th>";
   }
 

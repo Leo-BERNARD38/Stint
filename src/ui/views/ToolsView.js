@@ -119,7 +119,7 @@ export class ToolsView {
       return `<i class="bn-net" style="left:${l}%;width:${Math.max(0.4, pct(b) - l)}%"></i>`;
     }).join("");
     if (!ranges.length) {
-      this.bnStrip.innerHTML = '<span class="bn-empty">rien de compté sur cet intervalle</span>';
+      this.bnStrip.innerHTML = '<span class="bn-empty">Rien de compté sur cet intervalle</span>';
     }
 
     // Repères : les deux bornes, plus les minuits traversés (le multi-jours est

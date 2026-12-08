@@ -418,8 +418,8 @@ export class SettingsView {
     info.style.display = s.jira.auto ? "" : "none";
     if (s.jira.auto) {
       const h = parseFloat(fmt.effHoursPerDay().toFixed(2));
-      info.textContent = `1d = ${h} h · 1w = ${fmt.effDaysPerWeek()} jours (depuis vos horaires) · ` +
-        "le 1d est aussi la cible de chaque jour de l'onglet Saisie";
+      info.textContent = `1d = ${h} h · 1w = ${fmt.effDaysPerWeek()} jours, déduits de vos horaires. ` +
+        "Le 1d est aussi la cible du jour dans Saisie.";
     }
 
     // jours travaillés (base)
@@ -457,10 +457,10 @@ export class SettingsView {
     const perm = eye.permission;
     el("eyeBreakAsk").style.display = perm === "default" ? "" : "none";
     el("eyeBreakInfo").textContent = {
-      granted: `Notifications autorisées — un rappel toutes les ${s.eyeBreak.minutes} min pendant qu'un chrono tourne, puis ${s.eyeBreak.restSeconds} s de repos.`,
-      default: "Notifications pas encore autorisées : sans elles, le rappel ne s'affiche qu'en bandeau, dans l'onglet Stint.",
-      denied: "Notifications refusées pour ce site : le rappel s'affichera en bandeau dans l'app. Réautorisez-les depuis le cadenas de la barre d'adresse.",
-      unsupported: "Ce navigateur ne gère pas les notifications système : le rappel s'affichera en bandeau dans l'app.",
+      granted: `Un rappel toutes les ${s.eyeBreak.minutes} min chrono en marche, puis ${s.eyeBreak.restSeconds} s de repos.`,
+      default: "Notifications pas encore autorisées : le rappel reste en bandeau dans l'onglet.",
+      denied: "Notifications refusées : le rappel reste en bandeau. Réautorisez-les via le cadenas de la barre d'adresse.",
+      unsupported: "Pas de notifications système dans ce navigateur : le rappel reste en bandeau.",
     }[perm];
   }
 
@@ -570,11 +570,11 @@ export class SettingsView {
     const lunchAt = ranges.length > 1 ? fmtClock(new Date(ranges[0][1])) : null;
     const endAt = ranges.length ? fmtClock(new Date(ranges[ranges.length - 1][1])) : null;
     el("breakLunchInfo").textContent = lunchAt
-      ? `Déduite de vos horaires : aujourd'hui à ${lunchAt}. Elle suit vos exceptions par jour et par date, il n'y a rien à ressaisir.`
-      : "Aucune coupure dans les horaires d'aujourd'hui — rien à annoncer. L'heure vient du trou entre deux créneaux.";
+      ? `Aujourd'hui à ${lunchAt}, déduite de vos horaires (exceptions comprises).`
+      : "Pas de coupure dans les horaires d'aujourd'hui : rien à annoncer.";
     el("breakEndInfo").textContent = endAt
-      ? `Déduite de vos horaires : aujourd'hui à ${endAt}. C'est la fin du dernier créneau, exceptions comprises.`
-      : "Journée non travaillée aujourd'hui — rien à annoncer.";
+      ? `Aujourd'hui à ${endAt}, fin du dernier créneau (exceptions comprises).`
+      : "Journée non travaillée aujourd'hui : rien à annoncer.";
 
     const list = el("breakList");
     const todayKey = fmtDateInput(today);
@@ -589,10 +589,10 @@ export class SettingsView {
     const perm = this.app.notifier.permission;
     el("remindAsk").style.display = perm === "default" ? "" : "none";
     el("remindInfo").textContent = {
-      granted: "Notifications autorisées — les rappels s'afficheront même si Stint n'est pas la fenêtre au premier plan.",
-      default: "Notifications pas encore autorisées : sans elles, un rappel ne s'affichera qu'en toast, dans l'onglet Stint.",
-      denied: "Notifications refusées pour ce site : les rappels s'afficheront en toast dans l'app. Réautorisez-les depuis le cadenas de la barre d'adresse.",
-      unsupported: "Ce navigateur ne gère pas les notifications système : les rappels s'afficheront en toast dans l'app.",
+      granted: "Autorisées : les rappels s'affichent même quand Stint est en arrière-plan.",
+      default: "Pas encore autorisées : sans elles, un rappel ne s'affiche qu'en toast dans l'onglet.",
+      denied: "Refusées pour ce site : les rappels s'afficheront en toast. Réautorisez-les via le cadenas de la barre d'adresse.",
+      unsupported: "Pas de notifications système dans ce navigateur : les rappels s'afficheront en toast.",
     }[perm];
   }
 
@@ -677,7 +677,7 @@ export class SettingsView {
           const l = pct(toMin(a));
           return `<i style="left:${l}%;width:${Math.max(0.5, pct(toMin(b)) - l)}%"></i>`;
         }).join("")
-      : '<span class="strip-off">jour non travaillé</span>';
+      : '<span class="strip-off">Jour non travaillé</span>';
 
     // Un repère toutes les 2 h, mais jamais plus de 8 : au-delà ils se marchent
     // dessus dès que la fenêtre s'élargit.

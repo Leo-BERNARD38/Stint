@@ -52,16 +52,13 @@
 
   --maxw: 1180px;
 
-  /* Quatre familles, quatre emplois — voir DESIGN_SYSTEM.md §Typographie.
-     - Bitcount Grid Single : LES CHIFFRES (et le wordmark). Jamais sous 16 px :
-       en dessous, la matrice se referme et devient illisible.
-     - Archivo             : les titres (axe de largeur variable `wdth`).
-     - IBM Plex Sans       : le corps, l'UI, les noms de tâche.
-     - IBM Plex Mono       : les surtitres, libellés, axes et plages horaires. */
-  --font-display: "Bitcount Grid Single", "Courier New", ui-monospace, monospace;
-  --font-head: "Archivo", "IBM Plex Sans", system-ui, sans-serif;
-  --font-body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
-  --font-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
+  /* Une seule famille : IBM Plex Sans, chiffres tabulaires (posés sur <body>).
+     Les quatre jetons restent pour dire l'EMPLOI, pas pour changer de voix :
+     display = les nombres, head = les titres, data = libellés et plages. */
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-body);
+  --font-head: var(--font-body);
+  --font-data: var(--font-body);
 
   /* Ombre réservée aux surfaces flottantes (modale, toast, menus). */
   /* Voile sous une modale ou une feuille basse : du noir, dosé à l'emploi. */
@@ -69,8 +66,10 @@
   --shadow-pop: 0 12px 40px light-dark(rgba(19, 26, 32, .16), rgba(0, 0, 0, .6)),
                 0 2px 8px light-dark(rgba(19, 26, 32, .08), rgba(0, 0, 0, .45));
   /* Ombre de carte : un cheveu, juste de quoi décoller la carte du papier. */
-  --shadow-card: 0 1px 0 light-dark(rgba(19, 26, 32, .05), rgba(0, 0, 0, .4)),
-                 0 12px 34px -22px light-dark(rgba(19, 26, 32, .5), rgba(0, 0, 0, .95));
+  /* Un liseré d'un pixel plutôt qu'une grande ombre floue : la carte a un bord
+     net, comme une fiche posée sur la table, et rien ne bave autour. */
+  --shadow-card: 0 0 0 1px light-dark(rgba(19, 26, 32, .07), rgba(255, 255, 255, .06)),
+                 0 1px 2px light-dark(rgba(19, 26, 32, .05), rgba(0, 0, 0, .3));
 
   /* Courbes d'animation. */
   --ease: cubic-bezier(.4, 0, .2, 1);
@@ -82,12 +81,7 @@
      pistes enfoncées) : à surface pleine page, une trame de même intensité
      couvre tout et concurrence le contenu. */
   --dot: color-mix(in srgb, var(--text) 16%, transparent);
-  /* Perforation : les trous de la bande détachable d'un carnet de pointage.
-     C'est le seul ornement de l'app, et il porte une information — « ici on
-     change de registre ». */
-  --perf: color-mix(in srgb, var(--text) 21%, transparent);
   --dot-grid: color-mix(in srgb, var(--text) 10%, transparent);
-  --grain: color-mix(in srgb, var(--text) 4.5%, transparent);
 
   /* Timeline & interactions (drag, trous, bande déjeuner). */
   --lunch-overlay: color-mix(in srgb, var(--text) 7%, transparent);   /* pause déjeuner : un voile, pas un trou */
@@ -103,7 +97,7 @@
      n'est pas une alerte, c'est une ABSENCE — et une absence se dessine, elle
      ne se peint pas en jaune. Même trame pour les trous de la timeline, la
      carte « temps non tracé » et le hors-horaires du calcul brut/net. */
-  --hatch: color-mix(in srgb, var(--text) 13%, transparent);
+  --hatch: color-mix(in srgb, var(--text) 8%, transparent);
   --hatch-img: repeating-linear-gradient(-45deg, transparent 0 5px, var(--hatch) 5px 10px);
   --gap-ring: color-mix(in srgb, var(--text) 20%, transparent);
   --gap-ring-hover: color-mix(in srgb, var(--text) 42%, transparent);
@@ -117,11 +111,11 @@
   /* ---------------------- Couleurs (clair, sombre) ----------------------
      Le jour : un papier chaud légèrement grainé, pas du blanc pur.
      La nuit : « Ardoise » — un charbon chaud, jamais le noir absolu. */
-  --bg: light-dark(#e8e5dc, #131211);
-  --surface: light-dark(#f7f5f0, #1d1b19);       /* cartes, inputs, boutons secondaires */
-  --surface-2: light-dark(#eeeade, #262320);     /* enfoncé : piste timeline, zones internes */
-  --surface-hover: light-dark(#e2ddcf, #302c28);
-  --skeleton: light-dark(#dcd7c8, #2c2825);      /* placeholder de chargement */
+  --bg: light-dark(#f1f0ec, #121212);
+  --surface: light-dark(#fcfcfa, #1b1b1a);       /* cartes, inputs, boutons secondaires */
+  --surface-2: light-dark(#f2f1ed, #242423);     /* enfoncé : piste timeline, zones internes */
+  --surface-hover: light-dark(#ebe9e4, #2d2d2b);
+  --skeleton: light-dark(#e4e2dc, #2a2a28);      /* placeholder de chargement */
   /* Fond des contrôles qui vivent sur PLUSIEURS surfaces (pilules, mini-boutons,
      selects, champ de recherche). Une teinte translucide : elle assombrit son
      hôte quel qu'il soit, là où un `--surface` en dur disparaît dès que la
@@ -133,19 +127,19 @@
      surfaces de l'app. La hiérarchie se joue ensuite sur la TAILLE et la casse,
      pas sur la pâleur : un surtitre de 9,5 px délavé ne se lit pas, il se
      devine. Mesuré : soft ≥ 6,4:1, faint ≥ 4,6:1. */
-  --text: light-dark(#131a20, #f2eee3);
-  --text-soft: light-dark(#475159, #aea699);
-  --text-faint: light-dark(#60666d, #948a7e);
+  --text: light-dark(#16191c, #efede8);
+  --text-soft: light-dark(#4b5157, #b0ada6);
+  --text-faint: light-dark(#62676c, #95928b);
 
   /* N3 — bleu de Prusse : la SEULE couleur de ce qui se clique. */
   --accent: light-dark(#1e5273, #74b6d9);
   --accent-text: light-dark(#ffffff, #06121c);
-  --accent-wash: light-dark(#d9e3e9, #1a2c36);   /* sa seule variante */
+  --accent-wash: light-dark(#e1eaf0, #1a2c36);   /* sa seule variante */
 
   /* N2 — contraste inversé : deux ancres seulement (total du jour, tête des
      Stats) plus le sélecteur de jour. Au-delà, l'inversion cesse de hiérarchiser. */
-  --inverse-bg: light-dark(#131a20, #f2eee3);
-  --inverse-fg: light-dark(#f2efe6, #131211);
+  --inverse-bg: light-dark(#16191c, #efede8);
+  --inverse-fg: light-dark(#f4f3ef, #121212);
 
   --ring: color-mix(in srgb, var(--stop) 45%, transparent); /* focus = minium, jamais discret */
 
@@ -167,7 +161,7 @@
   --stop-wash: light-dark(#f6dfd8, #3b1d15);
   /* Texte et glyphes posés sur un aplat de minium (la nuit, la teinte est
      claire : elle veut de l'encre, pas du blanc — 2,1:1 sinon). */
-  --on-signal: light-dark(#ffffff, #131211);
+  --on-signal: light-dark(#ffffff, #121212);
   --new: var(--accent);
 
   /* Étiquettes de type : purement typographiques. Le mot dit déjà « dev » ou

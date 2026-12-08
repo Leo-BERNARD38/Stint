@@ -124,7 +124,7 @@ déjà à maintenant »).
 - **`this.anchor`** = un élément de la région de la vue : `App.render()` **saute**
   les vues dont l'anchor est sous un ancêtre `[hidden]` (autre onglet / écran) ;
   elles sont rendues à la bascule (`TabsView.select()`, `showScreen()`). Les vues
-  toujours visibles (header, thème, hero) n'ont pas d'anchor.
+  toujours visibles (en-tête, chrono, thème) n'ont pas d'anchor.
 - Pas d'état dupliqué : on relit toujours `app.store` au rendu.
 - Les vues **ne mutent jamais** l'état : elles appellent des commandes du `Store`
   ou des méthodes de `App`.
@@ -132,6 +132,11 @@ déjà à maintenant »).
 
 ### App (contrôleur)
 - Détient l'UI-state : `viewDay` (jour affiché) et `screen` (`app|settings|guide|tools`).
+- **En-tête collant** = marque · **instrument** (`.control` : pastille, tâche,
+  chrono, Démarrer/Pause, Terminer, Nouvelle, Reprise — rendu par `HeroView`) ·
+  total du jour réel (`DayTotalView`) · outils. Le chrono reste visible sur tous
+  les onglets et au défilement. Sous 960 px, l'instrument passe sur sa propre
+  rangée. Le bandeau du repos des yeux est une fine bande sous l'en-tête.
 - Écrans : `#appScreen` (onglets Journée/Segments/Saisie/Tâches/Stats) vs `#settingsScreen` /
   `#guideScreen` / `#toolsScreen` (pages pleines, ouvertes via le header). `showScreen()`.
 - Onglets gérés par `TabsView` ; le sélecteur de jour (`#dayHead`) est masqué sur
@@ -276,6 +281,14 @@ Notes :
 
 > `DESIGN_SYSTEM.md` est la source de vérité détaillée. Résumé opérationnel ici.
 
+> **Refonte « instrument sobre » (déc. 2026)** — demandée par l'utilisateur, qui
+> trouvait l'app « pratique mais visuellement honteuse devant les collègues ».
+> Direction : beau, calme, professionnel (esprit Linear / Things / Timing).
+> Retirés : police à points (Bitcount), Archivo, Plex Mono, grain de fond,
+> perforations, trames de points des pistes, scène paysage du total du jour,
+> pictos à points, grosses cartes d'action. Le chrono vit dans l'**en-tête
+> collant** (§3). Ne pas réintroduire ces ornements.
+
 - 5 feuilles : `fonts.css` (@font-face), `variables.css` (jetons + thèmes),
   `base.css` (reset), `layout.css` (structure), `components.css` (composants).
 - **Toute la sémantique de couleur est en variables**, chaque jeton défini **une
@@ -305,12 +318,15 @@ Notes :
     nombre de 54 px repeint en rouge chaque seconde ne hiérarchise plus rien.
     « Ça tourne » se lit à la pastille qui bat. Règle générale : **plus le nombre
     est gros, moins il a besoin du tampon.**
-  - **N2 contraste inversé** (`--inverse-bg` / `--inverse-fg`) : le registre.
-    **Deux ancres seulement** — total du jour et tête des Stats — plus le
-    sélecteur de jour.
+  - **N2 contraste inversé** (`--inverse-bg` / `--inverse-fg`) : réservé au
+    bouton **Pause** de l'en-tête quand ça tourne. Le total du jour et la tête
+    des Stats ne sont plus en aplat noir (refonte) : un grand chiffre à l'encre
+    sur la carte suffit, et deux pavés noirs sur une page la faisaient crier.
   - **N3 bleu de Prusse** (`--accent`) : tout ce qui se clique **et** tout ce qui
     se mesure, en **deux intensités seulement** (l'aplat, le lavis `--accent-wash`).
-    Un seul aplat plein dans toute l'app : **la barre d'onglets**. Tout ce qui se
+    Un seul aplat plein dans toute l'app : **le bouton Démarrer** de l'en-tête
+    (en marche, « Pause » passe en encre inversée). Les onglets ne sont plus
+    qu'un trait d'accent sous le libellé actif. Tout ce qui se
     sélectionne en dessous se marque en lavis + anneau — et l'anneau est réservé
     au choix *unique* (en sélection multiple il fait un feston).
   - **N4** : `--text` / `--text-soft` / `--text-faint`.
@@ -333,9 +349,9 @@ Notes :
   passent le seuil sur les trois surfaces ; elles se ressemblent donc, et c'est
   voulu — la hiérarchie se joue sur la **taille et la casse**, jamais sur la
   pâleur ni sur l'`opacity`. Contrôle automatisé (§9).
-- **La perforation** (`.perf`) est le seul ornement de l'app : la bande
-  détachable du carnet de pointage, entre l'instrument et le journal (Journée) et
-  entre la tête de période et les blocs d'analyse (Stats). Deux emplois, pas plus.
+- **Aucun ornement.** La perforation, le grain et les trames de points ont été
+  retirés : sur un écran dont le sujet est un nombre, ils faisaient « gadget ».
+  Ce qui sépare deux registres, c'est l'espace.
 - **Les durées s'alignent.** Dans toute liste, la durée est la **dernière piste
   d'une grille**, collée au bord droit : la colonne élastique (le nom) absorbe les
   variations d'actions et de survol. Dans un compteur de temps, une colonne de
@@ -348,16 +364,14 @@ Notes :
   révélés viennent occuper le vide à leur gauche.
 - **Design flat** : pas de bordures structurelles ; on distingue par **surfaces**
   (`--surface`, `--surface-2`) et **espace**. Échelle `--sp-1..7`.
-- **Papier chaud le jour, Ardoise la nuit** — jamais de blanc ni de noir purs. Le
-  fond porte un **grain** de points (`--grain`, pas 22 px) porté par une **couche
-  fixe** (`body::before`), pas par le fond du `<body>` : le fond réactif au
-  curseur (`.bg-dots`) est lui aussi `fixed inset:0`, et les deux trames doivent
-  partager **la même boîte, le même pas, la même position et le même rayon de
-  point**. Même pas mais phases différentes, elles se croisent au lieu de
-  s'éclairer — et l'écart bouge au défilement. Modifier l'une = modifier l'autre.
-- **Contraste d'échelle** : étiquettes minuscules en capitales, chiffres énormes
-  (rapport de 1 à 8 sur une même page). C'est ce qui rend l'info immédiate — pas
-  la décoration.
+- **Papier clair le jour, Ardoise la nuit** — jamais de blanc ni de noir purs,
+  fond uni (plus de grain). Les cartes ont un **liseré d'un pixel**
+  (`--shadow-card`), pas une grande ombre floue.
+- **Hiérarchie par la taille et la graisse.** Titres de bloc en **phrase**
+  (15 px / 600), aides en phrase 12,5 px `--text-faint`. Les **capitales
+  espacées** (11 px, `.06em`) sont réservées à de rares micro-libellés (en-têtes
+  de colonnes, étiquettes de type) — partout ailleurs elles faisaient du bruit.
+  **Plancher de 11 px.**
 - **Une seule grammaire de barre de part** (piste à 8-10 % d'encre, remplissage
   plein, coins en pilule) pour toute proportion : part d'une tâche, composition
   du jour, couverture, semaines des Stats, stockage.
@@ -366,19 +380,14 @@ Notes :
 - **Rayons** resserrés (`--radius-lg` 16 / `--radius` 12 / `--radius-sm` 9 /
   `--radius-xs` 7 / `--radius-pill` 999) : l'app se lit comme un instrument de
   mesure. Les pilules restent pour ce qui se clique.
-- **4 polices, 4 emplois** : `--font-display` **Bitcount Grid Single = LES
-  CHIFFRES** (et le wordmark) ; `--font-head` **Archivo** (titres) ;
-  `--font-body` **IBM Plex Sans** (corps, UI) ; `--font-data` **IBM Plex Mono**
-  (surtitres, libellés, axes, plages horaires).
-  **Plancher de 16 px sur Bitcount** : en dessous la matrice se referme, on
-  bascule sur Plex Mono (qui garde `tabular-nums`). Un contrôle automatique le
-  vérifie (§9).
-  **Polices auto-hébergées** (aucune requête tierce) : `@font-face` dans
-  `assets/styles/fonts.css`, woff2 dans `assets/fonts/`. Archivo, Plex Sans et
-  Plex Mono viennent de l'API Google `css2` (pas d'outil de subset embarqué) ;
-  Archivo n'embarque que le **latin** (l'UI est française). Les 9 woff2 +
-  `fonts.css` sont dans `CORE` (sw.js) ; `plexsans-latin` et `bitcount-latin`
-  sont **préchargés** dans `index.html`.
+- **Une seule police : IBM Plex Sans** (variable 400-700), chiffres
+  **tabulaires** posés sur `<body>`. Les jetons `--font-display` (nombres),
+  `--font-head` (titres) et `--font-data` (libellés) existent encore pour dire
+  l'**emploi**, mais valent tous Plex Sans. Les nombres sont en 600, interlettrage
+  légèrement serré. Ne pas réintroduire une seconde famille sans raison écrite.
+  **Auto-hébergée** (aucune requête tierce) : `@font-face` dans
+  `assets/styles/fonts.css`, 2 woff2 (latin, latin-ext) dans `assets/fonts/`,
+  dans `CORE` (sw.js) ; `plexsans-latin` est **préchargé** dans `index.html`.
 - **Texte sur une couleur de tâche** : la palette est libre, le CSS ne peut donc
   pas décider. `utils/color.js` calcule la luminance, la vue pose `on-dark` /
   `on-light` (seuil 0,198 = point d'équilibre des contrastes WCAG).
@@ -389,18 +398,13 @@ Notes :
 - Thème appliqué sans flash par un script inline dans `<head>`. `ThemeView` met à
   jour `<meta name="theme-color">` en lisant le **fond calculé** du body (jamais
   deux hex recopiés : ils se désynchroniseraient de `variables.css`).
-- **Ce qui est figé** : les **5 glyphes dot-matrix 7×7** (`play, pause, plus,
-  resume, check`) et la **scène « moment de la journée »** (paysage, trajectoire,
-  cadrage). Réglés une fois, on n'y revient pas.
 
 ## 8. Icônes
 
 - `src/ui/icons.js` : pack **Lucide** vendu en SVG inline (aucun réseau, thémé via
   `currentColor`). `icon(name, {size, solid})` renvoie le balisage.
-- **`dotIcon()` et la scène « moment de la journée » sont figés** : les 5 glyphes
-  dot-matrix 7×7 (`play, pause, plus, resume, check`) et le paysage soleil /
-  montagnes ont été réglés une fois pour toutes. Ne pas les redessiner, ne pas en
-  ajouter, ne pas toucher au cadrage de la scène.
+- **Plus de pictos à points ni de scène « moment de la journée »** (retirés à la
+  refonte) : toutes les icônes sont Lucide.
 - Icônes statiques du HTML : `<span data-icon="name">` rempli par
   `renderStaticIcons()` au démarrage. **Ajouter une icône** = ajouter une entrée
   dans la map `ICONS`.
@@ -429,7 +433,7 @@ régénéré, `CACHE` bumpé si besoin. Les hooks de `.claude/` le lancent d'eux
 - **Contrôles statiques** : `node checks/statique.mjs` — IDs (`el("x")` ↔
   `id="x"`), icônes (`data-icon`, `icon("x")` ↔ `ICONS`/`DOT_GLYPHS`), CSS
   (accolades, `var(--x)` définies, **aucune couleur en dur** hors
-  `variables.css`, plancher de 16 px sur Bitcount), `CORE` du service worker ↔
+  `variables.css`), `CORE` du service worker ↔
   fichiers servis, et inventaire à jour. Sortie non nulle si l'un échoue.
 - **Inventaire** : après avoir ajouté, renommé ou documenté un module,
   `node checks/inventaire.mjs` réécrit `INVENTAIRE.md` (le contrôle statique
@@ -494,7 +498,8 @@ une fenêtre glissante. Une fenêtre glissante n'a pas de nom, donc pas de voisi
 « + 6 % par rapport à S36 » y était impossible, et « les 28 derniers jours » ne se
 débriefe pas. `App` porte le couple `statsGrain` + `statsRef` (état d'UI non
 persisté, comme `viewDay`) ; `App.statsSnapshot()` est le point d'entrée **unique**
-des trois vues. ← → décalent la période (le sélecteur de jour étant masqué sur cet
+des trois vues. La navigation (‹ période ›, Aujourd'hui, et le grain à droite)
+reprend la rangée `.day-head` de Journée et Saisie, hors carte. ← → décalent la période (le sélecteur de jour étant masqué sur cet
 onglet, les flèches y sont libres). **Il n'y a plus qu'une seule navigation
 temporelle dans l'onglet** : la timeline avait la sienne, et on pouvait afficher
 « 4 semaines » au-dessus d'un mois de l'an dernier.
@@ -623,7 +628,7 @@ qui est à l'écran.
 
 ## 13. Repos des yeux (20-20-20)
 
-`ui/EyeBreak.js` porte **l'état**, `HeroView` le **rend** (bandeau au bas de la
+`ui/EyeBreak.js` porte **l'état**, `HeroView` le **rend** (bande fine sous l'en-tête, ex-bas de la
 carte de tâche active), `SettingsView` le **règle**. Rien n'est persisté : tout se
 déduit des segments et de l'horloge murale.
 
@@ -831,7 +836,7 @@ haut — départagés par ordre d'insertion à la même milliseconde.
 Ce qu'on **déclare** dans Jira n'est pas ce qu'on a **pointé** : la direction
 demande 7 h par jour travaillé (35 h la semaine), alors que les journées réelles
 font 7 h 30 ou 4 h 10. `services/Timesheet.js` porte **la règle** (pur, testé),
-`views/TimesheetView` la **rend**, `SettingsView` la **règle** (section 03).
+`views/TimesheetView` la **rend**, `SettingsView` la **règle** (section « Jira & arrondi »).
 
 - **La cible du jour EST le « 1d » Jira** (`Settings.jiraDayMinutes`, via
   `Timesheet.dayTarget`), pas un réglage à part : un premier jet avait son propre
@@ -917,10 +922,9 @@ font 7 h 30 ou 4 h 10. `services/Timesheet.js` porte **la règle** (pur, testé)
   en `visibility` (le nom ne se raccourcit pas sous le curseur) ; masquées sur
   téléphone, où la colonne collante doit laisser voir les jours.
 - **Barre de part** saisi (accent) · à saisir (lavis + anneau) · à compléter
-  (hachures), sur la cible ; pas de contraste inversé en tête (deux ancres
-  seulement, §7) ni de perforation (deux emplois seulement).
+  (hachures), sur la cible ; pas de contraste inversé en tête (§7).
 - **La grammaire des autres onglets** : un sélecteur de **semaine** qui est celui du
-  jour (pilule inversée `.daynav`, « Aujourd'hui » qui recule sur la semaine en
+  jour (pilule papier `.daynav`, « Aujourd'hui » qui recule sur la semaine en
   cours, le contrat à droite comme les horaires du jour), une tête (chiffre puis
   barre pleine largeur, comme la couverture des Stats), une feuille **titrée**
   (`.block-title` + `.hint`) comme toute carte. Pas de semaine à venir : elle ne

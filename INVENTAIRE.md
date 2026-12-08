@@ -4,7 +4,7 @@
 > `node checks/inventaire.mjs --check` échoue s'il est périmé (§9 de CLAUDE.md).
 > Le rôle d'un fichier est la première phrase de la doc de son premier export.
 
-65 modules JS.
+64 modules JS.
 
 ## Composants partagés — à réutiliser avant d'en écrire un
 
@@ -52,9 +52,9 @@ Une vue = une région du DOM : `bind()` (une fois) + `render(viewDay)` + `anchor
 |---|---|---|
 | `ui/views/AllTasksView.js` | Onglet Tâches : recherche/filtres + liste des tâches **regroupées** par jour, semaine ou mois (selon la date d'ouverture) | `AllTasksView` |
 | `ui/views/DayNavView.js` | Navigation par jour (v1 centrée sur aujourd'hui + précédent/suivant) | `DayNavView` |
-| `ui/views/DayTotalView.js` | Carte « Total aujourd'hui » du héros — **toujours visible** (au-dessus des onglets, sur tous les onglets de l'app) | `DayTotalView` |
+| `ui/views/DayTotalView.js` | Total du jour RÉEL dans l'en-tête — toujours visible, quel que soit l'onglet et indépendant de `app.viewDay` | `DayTotalView` |
 | `ui/views/HeaderView.js` | En-tête : wordmark éditable (= nom de l'app) + pastille de statut | `HeaderView` |
-| `ui/views/HeroView.js` | Barre de contrôle : carte de tâche active + 4 boutons (Play/Pause, Nouvelle, Reprise, Terminer) | `HeroView` |
+| `ui/views/HeroView.js` | Barre de chrono de l'en-tête : tâche active, son chrono, et 4 actions (Démarrer/Pause, Terminer, Nouvelle, Reprise) | `HeroView` |
 | `ui/views/MemoPanelView.js` | Panneau latéral des mémos : « pour demain », général ou rattaché à une tâche | `MemoPanelView` |
 | `ui/views/SegmentTableView.js` | Tableau des segments du jour, **en lecture seule** : toute modification passe par la modale (clic sur une ligne) ou par la timeline au-dessus … | `SegmentTableView` |
 | `ui/views/SettingsView.js` | Réglages : horaires (base + exceptions jour/date), conversion Jira, arrondi, rappel « repos des yeux » et apparence | `SettingsView` |
@@ -89,11 +89,10 @@ Héritent de `Modal` (ouverture, `[data-close]`, clic hors carte).
 | `ui/App.js` | Contrôleur racine : assemble modèle (Store), services (calc, formatter), vues et modales | `App` |
 | `ui/BgDots.js` | Fond dot-matrix « spotlight » (easter-egg, désactivé par défaut) | `BgDots` |
 | `ui/Chime.js` | Le bip du repos des yeux : deux notes de synthèse, montantes à l'appel, descendantes à la fin (§13) | `Chime` |
-| `ui/DayGlyphAnimator.js` | Anime le glyphe « moment de la journée » (Total journée) **image par image** : fait défiler les frames du glyphe à bas FPS en réécrivant ses points | `DayGlyphAnimator` |
 | `ui/EyeBreak.js` | Rappel « repos des yeux » (règle 20-20-20) | `EyeBreak` |
 | `ui/Reminders.js` | Rappels de la journée : pause déjeuner, fin de journée, et les pauses qu'on pose soi-même (« 10:00 pause café », « 14:00 réunion » le 8 septembre) | `Reminders` |
 | `ui/Timer.js` | Horloge applicative : émet `tick` chaque seconde (§7 réactivité 1 s) | `Timer` |
-| `ui/icons.js` | Pack d'icônes — silhouettes Lucide (https://lucide.dev, licence ISC/MIT), embarquées localement en SVG inline : aucun appel réseau, fonctionne … | `icon()`, `dotIcon()`, `dayGlyphName()`, `dayGlyphFrames()`, `dayGlyph()`, `renderStaticIcons()` |
+| `ui/icons.js` | Pack d'icônes — silhouettes Lucide (https://lucide.dev, licence ISC/MIT), embarquées localement en SVG inline : aucun appel réseau, fonctionne … | `icon()`, `renderStaticIcons()` |
 
 ## Modèles (domaine)
 
@@ -154,55 +153,50 @@ Sections de chaque feuille (titres `/* ---------- … ---------- */`). Chercher 
 
 - `assets/styles/base.css` — sans sections
 - `assets/styles/components.css`
-  - l. 7 — Header / logo / wordmark
-  - l. 39 — Boutons icône (thème, etc.)
-  - l. 57 — Panneau des mémos
-  - l. 96 — Titres de bloc
-  - l. 109 — Onglets (texte au-dessus du curseur glissant)
-  - l. 119 — Carte tâche active
-  - l. 163 — Repos des yeux (20-20-20)
-  - l. 262 — Gros boutons (flat : glyphe à gauche, libellé empilé)
-  - l. 296 — Navigation jour (pilule inversée, même largeur que les onglets)
-  - l. 317 — Timeline (carte arrondie, grille de points, blocs en pilule)
-  - l. 318 — Fond dot-matrix « spotlight » (easter-egg, piloté par BgDots.js)
-  - l. 487 — Popover de remplissage d'un trou (flottant)
-  - l. 519 — Sélecteur de tâche des popovers (TaskPicker)
-  - l. 547 — Champ « Tâche » d'un formulaire (TaskField)
-  - l. 582 — Bloc « Temps non tracé » (aside Journée)
-  - l. 614 — Couverture du jour (rail Totaux)
-  - l. 640 — Carte « Total du jour » (héros, toujours visible)
-  - l. 660 — Totaux (aside Journée)
-  - l. 684 — Panneau : la carte de contenu
-  - l. 704 — Liste des tâches (espace + survol, aucune ligne)
-  - l. 788 — Onglet « Tâches » : liste groupée (jour / semaine / mois)
-  - l. 831 — Segments (table flat : ni bordures ni zébrage — des colonnes)
-  - l. 968 — Pile de précédence des horaires
-  - l. 1027 — Réglages : champs & blocs
-  - l. 1067 — Jauge de stockage
-  - l. 1076 — Exceptions d'horaires (jour de semaine / date)
-  - l. 1123 — Modales (surfaces flottantes : ombre autorisée)
-  - l. 1162 — Icônes
-  - l. 1207 — Toast
-  - l. 1223 — Page Guide
-  - l. 1301 — Convertisseur
-  - l. 1337 — Calcul brut / net
-  - l. 1447 — Navigation : le grain à gauche, la période à droite
-  - l. 1523 — Évolution · Volume : 12 périodes de contexte
-  - l. 1563 — Évolution · Continuité : une ligne par jour
-  - l. 1583 — Détail : répartitions, hors tâche, découpage
-  - l. 1615 — Détail · Par tâche
-  - l. 1642 — Détail · Découpage (jours, semaines ou mois de la période)
-  - l. 1695 — Détail · Arrondi (l'écart que fait l'arrondi de Journée)
-  - l. 1838 — La feuille : tâches × jours
-  - l. 1947 — Popover d'une case / d'un manque
+  - l. 7 — En-tête : marque · instrument · outils
+  - l. 84 — Boutons icône (en-tête, etc.) : sans fond, l'encre suffit
+  - l. 105 — Panneau des mémos
+  - l. 144 — Titres de bloc : une phrase, pas des capitales espacées
+  - l. 156 — Onglets : du texte, un trait d'accent sous l'actif
+  - l. 167 — Repos des yeux (20-20-20)
+  - l. 264 — Navigation jour / semaine / période
+  - l. 284 — Timeline (carte arrondie, grille de points, blocs en pilule)
+  - l. 285 — Fond dot-matrix « spotlight » (easter-egg, piloté par BgDots.js)
+  - l. 458 — Popover de remplissage d'un trou (flottant)
+  - l. 490 — Sélecteur de tâche des popovers (TaskPicker)
+  - l. 518 — Champ « Tâche » d'un formulaire (TaskField)
+  - l. 553 — Bloc « Temps non tracé » (aside Journée)
+  - l. 585 — Couverture du jour (rail Totaux)
+  - l. 610 — Totaux (aside Journée)
+  - l. 634 — Panneau : la carte de contenu
+  - l. 654 — Liste des tâches (espace + survol, aucune ligne)
+  - l. 738 — Onglet « Tâches » : liste groupée (jour / semaine / mois)
+  - l. 781 — Segments (table flat : ni bordures ni zébrage — des colonnes)
+  - l. 937 — Pile de précédence des horaires
+  - l. 1000 — Champs de formulaire (réglages, modales, outils)
+  - l. 1047 — Jauge de stockage
+  - l. 1056 — Exceptions d'horaires (jour de semaine / date)
+  - l. 1111 — Modales (surfaces flottantes : ombre autorisée)
+  - l. 1160 — Icônes
+  - l. 1206 — Toast
+  - l. 1222 — Page Guide
+  - l. 1311 — Convertisseur
+  - l. 1344 — Calcul brut / net
+  - l. 1454 — Navigation : la pilule ‹ période ›, puis le grain à droite
+  - l. 1537 — Évolution · Volume : 12 périodes de contexte
+  - l. 1586 — Évolution · Continuité : une ligne par jour
+  - l. 1605 — Détail : répartitions, hors tâche, découpage
+  - l. 1643 — Détail · Par tâche
+  - l. 1685 — Détail · Découpage (jours, semaines ou mois de la période)
+  - l. 1760 — Détail · Arrondi (l'écart que fait l'arrondi de Journée)
+  - l. 1907 — La feuille : tâches × jours
+  - l. 2037 — Popover d'une case / d'un manque
 - `assets/styles/fonts.css` — sans sections
 - `assets/styles/layout.css`
-  - l. 5 — En-tête (flat : pas de bordure, juste un fond translucide)
-  - l. 25 — Barre de contrôle (héros toujours visible)
-  - l. 50 — Onglets (piste de la pilule segmentée + curseur glissant)
-  - l. 82 — Perforation
-  - l. 93 — Écrans (application / réglages / guide)
-  - l. 111 — Sélecteur de jour (sous les onglets, commun à Journée et Segments)
-  - l. 118 — Grille de la journée
-  - l. 130 — Formulaires (modales)
+  - l. 5 — En-tête collant : marque · instrument · total · outils
+  - l. 28 — Onglets : une rangée de texte sur un filet
+  - l. 39 — Écrans (application / réglages / guide)
+  - l. 57 — Sélecteur de jour (sous les onglets, commun à Journée et Segments)
+  - l. 62 — Grille de la journée
+  - l. 74 — Formulaires (modales)
 - `assets/styles/variables.css` — sans sections

@@ -8,42 +8,24 @@ body {
   font-family: var(--font-body);
   background-color: var(--bg);
   color: var(--text);
-  line-height: 1.55;
-  font-size: 15px;
+  line-height: 1.5;
+  font-size: 14px;
+  /* Une seule police : les chiffres sont tabulaires partout, pour que toute
+     colonne de durées s'aligne sans qu'on ait à y penser. */
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-/* Grain de papier : une trame de points très fine sur toute la page. C'est elle
-   qui donne sa matière au fond — le blanc pur était plat.
-
-   Une COUCHE FIXE, et non un fond de <body> : le fond du body a pour origine le
-   coin haut-gauche du document et défile avec lui, quand le projecteur au
-   curseur (`.bg-dots`) est une couche fixe centrée sur la fenêtre. Même pas de
-   22 px, donc, mais jamais la même phase — et l'écart changeait à chaque
-   défilement. On voyait deux réseaux qui se croisent au lieu d'un seul qu'on
-   éclaire. Ici les deux couches ont la même boîte (fixed inset:0), la même
-   taille de tuile, la même position et la même géométrie de point : le
-   projecteur ne fait plus qu'ALLUMER le grain déjà présent, point par point.
-   Toute modification de l'une des deux doit être reportée sur l'autre. */
-body::before {
-  content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
-  background-image: radial-gradient(circle at center, var(--grain) .9px, transparent 1.3px);
-  background-size: 22px 22px;
-  background-position: center;
-}
-
 /* Transition douce lors d'un changement de thème (mais pas au chargement). */
-body, .active-card, .total-card, .big-btn, .set-row, .seg-table td, input, select {
+body, .active-card, .set-row, .seg-table td, input, select {
   transition: background-color .2s ease, color .2s ease, box-shadow .2s ease;
 }
 
-/* Les titres sont en Archivo (axe de largeur variable) : Bitcount est désormais
-   réservée aux CHIFFRES et au wordmark — jamais à du texte courant. */
 h1, h2, h3 {
   font-family: var(--font-head);
-  font-weight: 700;
-  letter-spacing: -.02em;
+  font-weight: 600;
+  letter-spacing: -.015em;
 }
 
 button { font-family: inherit; cursor: pointer; color: inherit; }

@@ -152,8 +152,11 @@ export class StatsDetailView {
     row.appendChild(createEl("span", { className: "tt-share", text: Math.round(share * 100) + " %" }));
     row.appendChild(createEl("span", { className: "tt-dur", text: formatter.clock(mins) }));
     // Les actions communes, sans cycle de vie (une rétrospective ne relance
-    // rien) ni crayon (la ligne entière édite la tâche).
-    row.appendChild(taskActions(this.app, task, mins, { className: "tt-actions", lifecycle: false, edit: false }));
+    // rien) ni crayon (la ligne entière édite la tâche). Elles vivent sur la
+    // ligne du NOM, au-dessus de la barre : en piste à part, elles réservaient
+    // un vide entre la barre et la durée, qui ne collait plus au bord droit.
+    row.querySelector(".tt-name").appendChild(
+      taskActions(this.app, task, mins, { className: "tt-actions", lifecycle: false, edit: false }));
     return row;
   }
 

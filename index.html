@@ -9,7 +9,7 @@
 
   <!-- PWA : installable sur PC et mobile, fonctionne hors-ligne -->
   <link rel="manifest" href="manifest.webmanifest" />
-  <meta name="theme-color" content="#e8e5dc" />
+  <meta name="theme-color" content="#f1f0ec" />
   <!-- Déclare au navigateur que les deux schémas sont gérés : indispensable pour
        qu'une PWA installée (standalone) honore un forçage clair/sombre au lieu de
        rester verrouillée sur le schéma de l'OS. -->
@@ -37,13 +37,9 @@
     })();
   </script>
 
-  <!-- Typographie auto-hébergée (aucune requête tierce → 1er rendu plus rapide,
-       hors-ligne dès l'install) : Bitcount Grid Single pour les chiffres et le
-       wordmark, Archivo pour les titres, IBM Plex Sans pour le corps, IBM Plex
-       Mono pour les données. On ne précharge que les deux polices présentes au
-       premier écran ; les autres suivent via fonts.css. -->
+  <!-- Typographie auto-hébergée (aucune requête tierce, hors-ligne dès
+       l'install) : une seule famille, IBM Plex Sans, préchargée. -->
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/plexsans-latin.woff2" crossorigin />
-  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/bitcount-latin.woff2" crossorigin />
   <link rel="stylesheet" href="assets/styles/fonts.css" />
 
   <!-- Feuilles de style découpées -->
@@ -60,100 +56,82 @@
   <!-- Fond dot-matrix réactif au curseur (easter-egg, off par défaut ; voir BgDots.js).
        Couche fixe en z-index:-1, derrière tout le contenu opaque → jamais sur du texte. -->
   <div id="bgDots" class="bg-dots" aria-hidden="true"></div>
-  <!-- ============================ HEADER ============================ -->
+  <!-- ============================ EN-TÊTE ============================
+       Une seule bande, collée en haut : la marque, l'INSTRUMENT (tâche en cours,
+       chrono, quatre actions) et les outils. Le chrono reste donc sous les yeux
+       quel que soit l'onglet et quoi qu'on fasse défiler. -->
   <header>
     <div class="header-inner">
-      <!-- « Le repère » : la barre est le temps tracé, le trait minium est
-           maintenant, et le vide à droite est la journée qui reste. Les jetons
-           font le thème : encre sur papier le jour, l'inverse la nuit. La même
-           marque en autonome (favicon, PWA) vit dans assets/icon.svg. -->
-      <svg class="logo" viewBox="0 0 32 32" role="img" aria-label="Stint">
-        <rect x="1.5" y="1.5" width="29" height="29" rx="7.6" fill="var(--text)" />
-        <rect x="5.8" y="12.2" width="15.2" height="7.6" rx="3.8" fill="var(--bg)" />
-        <rect x="23" y="12.2" width="3.2" height="7.6" rx="1.2" fill="var(--stop)" />
-      </svg>
-      <input id="wordmark" class="wordmark" value="Stint" aria-label="Nom de l'application"
-             spellcheck="false" autocomplete="off" />
-      <div class="header-spacer"></div>
+      <div class="brand">
+        <!-- « Le repère » : la barre est le temps tracé, le trait minium est
+             maintenant, et le vide à droite est la journée qui reste. La même
+             marque en autonome (favicon, PWA) vit dans assets/icon.svg. -->
+        <svg class="logo" viewBox="0 0 32 32" role="img" aria-label="Stint">
+          <rect x="1.5" y="1.5" width="29" height="29" rx="7.6" fill="var(--text)" />
+          <rect x="5.8" y="12.2" width="15.2" height="7.6" rx="3.8" fill="var(--bg)" />
+          <rect x="23" y="12.2" width="3.2" height="7.6" rx="1.2" fill="var(--stop)" />
+        </svg>
+        <input id="wordmark" class="wordmark" value="Stint" aria-label="Nom de l'application"
+               spellcheck="false" autocomplete="off" />
+      </div>
+
+      <!-- L'instrument : tâche en cours (ou en pause), son chrono, ses actions. -->
+      <div class="control" id="activeCard">
+        <button type="button" class="active-dot" id="activeDot" aria-label="Modifier la tâche" style="background: var(--text-faint)"></button>
+        <div class="active-meta">
+          <span class="active-label" id="activeLabel">Tâche active</span>
+          <span class="active-name idle" id="activeName">Aucune tâche en cours</span>
+          <span class="active-extra" id="activeExtra"></span>
+        </div>
+        <div class="active-timer idle" id="activeTimer">0:00:00</div>
+        <div class="control-buttons">
+          <button id="btnPlay" class="ctl-main is-stopped" aria-label="Démarrer ou mettre en pause" title="Démarrer / pause (Espace)">
+            <span class="glyph" id="playGlyph"></span><span class="label" id="playLabel">Démarrer</span>
+          </button>
+          <button id="btnEnd" class="ctl-btn btn-end" data-icon="check" aria-label="Terminer la tâche active" title="Terminer (T)"></button>
+          <button id="btnNew" class="ctl-btn" data-icon="plus" aria-label="Nouvelle tâche" title="Nouvelle tâche (N)"></button>
+          <button id="btnResume" class="ctl-btn" data-icon="history" aria-label="Reprendre une tâche" title="Reprendre une tâche (R)"></button>
+        </div>
+      </div>
+
+      <!-- Total du jour RÉEL, toujours visible (DayTotalView). -->
+      <div class="day-total" id="dayTotalCard"></div>
+
       <div class="header-tools">
-        <button id="backupPill" class="backup-pill" title="Cliquer pour exporter une sauvegarde">
-          <span class="dot"></span><span id="backupText">Jamais sauvegardé</span>
+        <button id="backupPill" class="icon-btn backup-pill" title="Cliquer pour exporter une sauvegarde" aria-label="Exporter une sauvegarde">
+          <span data-icon="download" data-icon-size="17"></span><span class="dot"></span><span id="backupText" class="sr-only">Jamais sauvegardé</span>
         </button>
         <!-- L'icône vit dans un span : `renderStaticIcons` remplace le contenu de
              tout [data-icon], le compteur ne doit pas être dedans. -->
-        <button id="memoBtn" class="icon-btn memo-btn" aria-label="Mémos" title="Mémos (M)"><span data-icon="sticky-note"></span><span class="memo-count" id="memoCount" hidden>0</span></button>
+        <button id="memoBtn" class="icon-btn memo-btn" aria-label="Mémos" title="Mémos (M)"><span data-icon="sticky-note" data-icon-size="17"></span><span class="memo-count" id="memoCount" hidden>0</span></button>
         <button id="themeToggle" class="icon-btn" aria-label="Changer de thème" title="Thème"></button>
-        <button id="toolsBtn" class="icon-btn" data-icon="calculator" aria-label="Outils" title="Outils"></button>
-        <button id="helpBtn" class="icon-btn" data-icon="help" aria-label="Guide" title="Guide"></button>
-        <button id="settingsBtn" class="icon-btn" data-icon="settings" aria-label="Réglages" title="Réglages"></button>
+        <button id="toolsBtn" class="icon-btn" data-icon="calculator" data-icon-size="17" aria-label="Outils" title="Outils"></button>
+        <button id="helpBtn" class="icon-btn" data-icon="help" data-icon-size="17" aria-label="Guide" title="Guide"></button>
+        <button id="settingsBtn" class="icon-btn" data-icon="settings" data-icon-size="17" aria-label="Réglages" title="Réglages"></button>
       </div>
+    </div>
+
+    <!-- Repos des yeux (20-20-20) : une bande fine sous l'en-tête, présente tant
+         que le rappel est activé (grisée chrono à l'arrêt). Cliquer PREND le
+         repos tout de suite ; pendant le repos, l'achève. -->
+    <div class="eye-row">
+      <button type="button" class="eye-strip" id="eyeStrip" hidden>
+        <i class="eye-sweep" id="eyeSweep" aria-hidden="true"></i>
+        <span class="eye-ic" data-icon="eye" data-icon-size="14"></span>
+        <span class="eye-lab" id="eyeLabel" aria-live="polite">Repos des yeux</span>
+        <span class="eye-since" id="eyeSince"></span>
+        <span class="eye-count" id="eyeCount"></span>
+        <span class="eye-track"><i id="eyeFill"></i></span>
+      </button>
     </div>
   </header>
 
   <main class="wrap">
     <!-- ===================== ÉCRAN APPLICATION ===================== -->
     <div id="appScreen">
-    <!-- ============================ BARRE DE CONTRÔLE (toujours visible) ============================ -->
-    <div class="control">
-      <!-- Héros 2 colonnes : tâche active (gauche) + total du jour (droite, day-glyph) -->
-      <div class="hero">
-        <div class="active-card" id="activeCard">
-          <div class="active-main">
-            <div class="active-dot" id="activeDot" style="background: var(--text-faint)"></div>
-            <div class="active-meta">
-              <div class="active-label" id="activeLabel">Tâche active</div>
-              <div class="active-name idle" id="activeName">Aucune tâche en cours</div>
-              <div class="active-extra" id="activeExtra"></div>
-            </div>
-            <div class="active-timer idle" id="activeTimer">0:00:00</div>
-          </div>
-          <!-- Repos des yeux (20-20-20). Affiché seulement quand le rappel est
-               actif ET qu'un chrono tourne : c'est du temps d'écran continu, il
-               n'a de sens que pendant qu'on en accumule. Cliquer PREND le repos
-               tout de suite ; pendant le repos, l'achève. -->
-          <button type="button" class="eye-strip" id="eyeStrip" hidden>
-            <!-- Balayage du repos : la part ÉCOULÉE reprend la couleur neutre du
-                 bandeau au repos. Le minium se retire à mesure que les secondes
-                 passent — la même règle que partout, la couleur dit ce qui RESTE. -->
-            <i class="eye-sweep" id="eyeSweep" aria-hidden="true"></i>
-            <span class="eye-ic" data-icon="eye" data-icon-size="14"></span>
-            <span class="eye-lab" id="eyeLabel" aria-live="polite">Repos des yeux</span>
-            <span class="eye-since" id="eyeSince"></span>
-            <span class="eye-count" id="eyeCount"></span>
-            <span class="eye-track"><i id="eyeFill"></i></span>
-          </button>
-        </div>
-        <!-- Carte « Total du jour » (toujours visible) : remplie par DayTotalView,
-             scène day-glyph animée en fond. -->
-        <div class="total-card" id="dayTotalCard"></div>
-      </div>
-
-      <div class="control-buttons">
-        <button id="btnPlay" class="big-btn is-stopped" aria-label="Démarrer ou mettre en pause">
-          <span class="glyph" id="playGlyph"></span>
-          <span class="t"><span class="label" id="playLabel">Play</span><span class="kbd">Espace</span></span>
-        </button>
-        <button id="btnNew" class="big-btn" aria-label="Nouvelle tâche">
-          <span class="glyph" data-icon="plus" data-icon-size="26" data-dot="true"></span>
-          <span class="t"><span class="label">Nouvelle tâche</span><span class="kbd">N</span></span>
-        </button>
-        <button id="btnResume" class="big-btn" aria-label="Reprendre une tâche">
-          <span class="glyph" data-icon="resume" data-icon-size="26" data-dot="true"></span>
-          <span class="t"><span class="label">Reprise</span><span class="kbd">R</span></span>
-        </button>
-        <button id="btnEnd" class="big-btn btn-end" aria-label="Terminer la tâche active">
-          <span class="glyph" data-icon="check" data-icon-size="26" data-dot="true"></span>
-          <span class="t"><span class="label">Terminer</span><span class="kbd">T</span></span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Perforation : la déchirure du carnet de pointage. Elle sépare
-         l'INSTRUMENT (ce qui tourne maintenant) du JOURNAL (ce qui est tracé). -->
-    <div class="perf" aria-hidden="true"></div>
 
     <!-- ============================ NAVIGATION PAR ONGLETS ============================ -->
-    <nav class="tabs tabs-5" role="tablist">
+    <nav class="tabs" role="tablist">
       <button class="tab active" data-tab="journee" role="tab">Journée</button>
       <button class="tab" data-tab="segments" role="tab">Segments</button>
       <button class="tab" data-tab="saisie" role="tab">Saisie</button>
@@ -177,7 +155,7 @@
     <!-- ---------------------------- Onglet : Journée ---------------------------- -->
     <section class="tab-panel" data-panel="journee">
       <div class="timeline-wrap dot-card">
-        <div class="block-title">Timeline <span class="hint">glissez le bord d'un segment · cliquez un segment pour l'éditer · cliquez un trou pour le combler</span></div>
+        <div class="block-title">Timeline <span class="hint">glisser un bord pour ajuster · cliquer pour éditer ou combler</span></div>
         <div class="timeline" id="timeline"></div>
         <div class="tl-axis" id="tlAxis"></div>
       </div>
@@ -265,7 +243,7 @@
       <div class="dot-card ts-sheet" id="tsSheet">
         <div class="block-title">
           Feuille de la semaine
-          <span class="hint">les cases suivent votre pointage · un jour en rouge dépasse : réduisez la case de votre choix · cochez ce qui est saisi dans Jira</span>
+          <span class="hint">cliquez une durée pour la modifier · cochez ce qui est saisi dans Jira</span>
         </div>
         <div class="table-scroll"><table class="ts-table" id="tsTable"></table></div>
         <p class="ts-foot" id="tsFoot"></p>
@@ -319,14 +297,20 @@
          une fenêtre glissante n'a pas de nom, donc pas de voisine — impossible d'y
          dire « + 6 % par rapport à S36 ». -->
     <section class="tab-panel" data-panel="stats" hidden>
-      <div class="stats-top">
-        <div class="stats-nav">
-          <div class="chip-group" id="stGrain" role="group" aria-label="Grain de période"></div>
-          <span class="grow"></span>
-          <button id="stPrev" class="daynav-mini" data-icon="chevron-left" aria-label="Période précédente"></button>
-          <button id="stNext" class="daynav-mini" data-icon="chevron-right" aria-label="Période suivante"></button>
-          <button id="stNow" class="btn-ghost" title="Revenir à la période en cours">Aujourd'hui</button>
+      <!-- La navigation est CELLE du jour et de la semaine (pilule ‹ période ›,
+           « Aujourd'hui »), posée sur le fond de page ; le grain se choisit à
+           droite, là où Journée et Saisie disent leur contrat. -->
+      <div class="day-head stats-nav">
+        <div class="daynav">
+          <button id="stPrev" data-icon="chevron-left" aria-label="Période précédente" title="Période précédente (←)"></button>
+          <div class="date" id="stLabel">—</div>
+          <button id="stNext" data-icon="chevron-right" aria-label="Période suivante" title="Période suivante (→)"></button>
         </div>
+        <button id="stNow" class="btn-ghost" title="Revenir à la période en cours">Aujourd'hui</button>
+        <span class="grow"></span>
+        <div class="stats-grain" id="stGrain" role="group" aria-label="Grain de période"></div>
+      </div>
+      <div class="dot-card stats-top">
         <div class="stats-lead" id="statsLead"></div>
         <!-- La couverture à TROIS parts : tracé, hors tâche, et le manque en
              hachures. C'est le composant `.coverage` du jour, à l'échelle de la
@@ -334,7 +318,6 @@
         <div class="coverage stats-cover" id="statsCover"></div>
       </div>
 
-      <div class="perf" aria-hidden="true"></div>
 
       <div class="stat-block">
         <div class="block-title">
@@ -380,14 +363,14 @@
 
       <div class="set">
         <nav class="set-nav" id="setNav" aria-label="Sections des réglages">
-          <a href="#set-apparence"><span class="n">01</span> Apparence</a>
-          <a href="#set-horaires"><span class="n">02</span> Horaires</a>
-          <a href="#set-jira"><span class="n">03</span> Jira &amp; saisie</a>
-          <a href="#set-segments"><span class="n">04</span> Segments</a>
-          <a href="#set-hors"><span class="n">05</span> Hors tâche</a>
-          <a href="#set-yeux"><span class="n">06</span> Repos des yeux</a>
-          <a href="#set-pauses"><span class="n">07</span> Pauses &amp; rappels</a>
-          <a href="#set-donnees"><span class="n">08</span> Données</a>
+          <a href="#set-apparence">Apparence</a>
+          <a href="#set-horaires">Horaires</a>
+          <a href="#set-jira">Jira &amp; arrondi</a>
+          <a href="#set-segments">Segments</a>
+          <a href="#set-hors">Hors tâche</a>
+          <a href="#set-yeux">Repos des yeux</a>
+          <a href="#set-pauses">Pauses &amp; rappels</a>
+          <a href="#set-donnees">Données</a>
         </nav>
 
         <div class="set-body">
@@ -410,8 +393,8 @@
             <label class="set-row">
               <span class="set-lab">
                 <b>Fond réactif au curseur</b>
-                <span>Une grille de points s'illumine autour du pointeur. Coupée d'office
-                  sur écran tactile, ou si vous réduisez les animations.</span>
+                <span>Une grille de points s'éclaire sous le pointeur. Désactivé sur écran
+                  tactile et si les animations sont réduites.</span>
               </span>
               <span class="set-ctl"><input type="checkbox" id="setBgDots" class="sw"></span>
             </label>
@@ -456,7 +439,7 @@
                 </span>
               </div>
               <label class="set-row">
-                <span class="set-lab"><b>Pause déjeuner</b><span>Décochez si vous n'en prenez pas : la journée est alors continue.</span></span>
+                <span class="set-lab"><b>Pause déjeuner</b><span>Sans pause, la journée est continue.</span></span>
                 <span class="set-ctl"><input type="checkbox" id="setLunch" class="sw"></span>
               </label>
               <div class="set-row" id="lunchCtl">
@@ -470,7 +453,7 @@
             </div>
 
             <div class="hours-panel" data-hours-panel="weekday" hidden>
-              <p class="muted">Un jour récurrent aux horaires différents de la base (ex. le vendredi).</p>
+              <p class="muted">Un jour de la semaine aux horaires différents (ex. le vendredi).</p>
               <div class="ov-list" id="weekdayOvList"></div>
               <div class="ov-editor">
                 <div class="field" style="max-width:200px;">
@@ -487,8 +470,8 @@
 
             <div class="hours-panel" data-hours-panel="date" hidden>
               <p class="muted">
-                Des horaires particuliers pour une date, ou pour toute une période — des congés
-                se posent d'un coup. <strong>Cliquez une ligne</strong> pour la modifier.
+                Une date ou toute une période (des congés, par exemple).
+                <strong>Cliquez une ligne</strong> pour la modifier.
               </p>
               <div class="ov-list" id="dateOvList"></div>
               <div class="ov-editor">
@@ -503,7 +486,7 @@
                   </div>
                 </div>
                 <div id="dateEditorMount"></div>
-                <p class="muted date-note">« Au » vide : ce jour-là seulement. Sur une période, les jours déjà non travaillés (week-ends) sont laissés de côté.</p>
+                <p class="muted date-note">Sans « Au », ce jour seulement. Sur une période, les jours non travaillés (week-ends) sont ignorés.</p>
                 <div class="ov-actions">
                   <button class="btn" id="dateCancel" hidden>Annuler</button>
                   <button class="btn danger" id="dateRemove">Supprimer</button>
@@ -515,7 +498,7 @@
 
           <!-- ---------------------------- 03 · Jira, arrondi & saisie ---------------------------- -->
           <section class="set-group" id="set-jira">
-            <h3>Conversion Jira, arrondi &amp; saisie</h3>
+            <h3>Jira &amp; arrondi</h3>
             <label class="set-row">
               <span class="set-lab">
                 <b>Calculer les unités Jira depuis mes horaires</b>
@@ -524,9 +507,9 @@
               <span class="set-ctl"><input type="checkbox" id="setJiraAuto" class="sw"></span>
             </label>
             <div class="set-row" id="jiraManual">
-              <span class="set-lab"><b>Unités Jira</b><span>Heures par jour (1d) et jours par semaine (1w).
-                Le 1d est aussi ce qu'on déclare pour chaque jour travaillé dans l'onglet
-                <strong>Saisie</strong> — réglez-le comme dans votre Jira (7&nbsp;h pour 35&nbsp;h / semaine).</span></span>
+              <span class="set-lab"><b>Unités Jira</b><span>Heures par jour (1d) et jours par semaine (1w), comme
+                dans votre Jira. Le 1d est aussi la cible du jour dans <strong>Saisie</strong>
+                (7&nbsp;h pour 35&nbsp;h par semaine).</span></span>
               <span class="set-ctl">
                 <input type="number" id="setHpd" class="tinput" min="1" max="24" step="0.5" aria-label="Heures par jour">
                 <span class="prec-sep">h/j</span>
@@ -537,13 +520,12 @@
             <!-- Les blocs par type : l'arrondi de l'app, partout (Journée et Saisie).
                  La cible du jour de la Saisie est le « 1d » ci-dessus — une seule
                  journée, une seule source. -->
-            <div class="set-row">
+            <div class="set-row below">
               <span class="set-lab">
                 <b>Blocs d'arrondi</b>
-                <span>Chaque tâche s'arrondit au bloc de son type, <strong>au plus proche</strong>
-                  (dev : moins de 15&nbsp;min → 0, dès 15&nbsp;min → 30). Le même arrondi partout :
-                  <strong>Journée</strong> l'affiche (interrupteur «&nbsp;Arrondi&nbsp;»),
-                  <strong>Saisie</strong> répartit ces durées arrondies.</span>
+                <span>Chaque tâche s'arrondit au plus proche du bloc de son type (en dev : moins
+                  de 15&nbsp;min → 0, dès 15&nbsp;min → 30). Le même arrondi dans
+                  <strong>Journée</strong> et dans <strong>Saisie</strong>.</span>
               </span>
               <span class="set-ctl ts-steps" id="tsSteps"></span>
             </div>
@@ -552,14 +534,13 @@
           <!-- ---------------------------- 04 · Segments ---------------------------- -->
           <section class="set-group" id="set-segments">
             <h3>Segments</h3>
-            <p class="muted">Deux garde-fous du chrono, pour une timeline qui ne se fragmente pas.
-              Ils ne concernent que <strong>Play, Pause, Reprendre et Terminer</strong> — jamais un
-              segment saisi à la main ni un bord glissé sur la timeline.</p>
+            <p class="muted">Deux garde-fous du chrono (Play, Pause, Reprendre, Terminer) pour une
+              timeline qui ne s'émiette pas. Une saisie à la main n'est jamais concernée.</p>
             <div class="set-row">
               <span class="set-lab">
                 <b>Fusion des micro-pauses</b>
-                <span>Reprendre la <strong>même tâche</strong> dans ce délai rouvre le segment
-                  précédent au lieu d'en créer un nouveau. 0 = jamais.</span>
+                <span>Reprendre la même tâche dans ce délai rouvre le segment précédent.
+                  0 = jamais.</span>
               </span>
               <span class="set-ctl">
                 <input type="number" id="setMergeGap" class="tinput" min="0" max="30" step="1" aria-label="Délai de fusion des micro-pauses, en minutes">
@@ -569,9 +550,8 @@
             <div class="set-row">
               <span class="set-lab">
                 <b>Segments courts ignorés</b>
-                <span>Un segment que le chrono arrête <strong>avant cette durée</strong> est
-                  supprimé, pas conservé : un double-clic sur Play ou une reprise sur la mauvaise
-                  tâche ne laissent pas de confetti de douze secondes. 0 = tout garder.</span>
+                <span>Un segment du chrono plus court est supprimé à l'arrêt (double-clic,
+                  fausse reprise). 0 = tout garder.</span>
               </span>
               <span class="set-ctl">
                 <input type="number" id="setMinSeg" class="tinput" min="0" max="15" step="1" aria-label="Durée minimale d'un segment du chrono, en minutes">
@@ -584,17 +564,16 @@
           <section class="set-group" id="set-hors">
             <h3>Hors tâche</h3>
             <p class="muted">
-              Un <strong>vide justifié</strong> explique un trou de la journée (pause café,
-              réunion, papotage) sans être du travail : il compte dans la couverture, jamais dans
-              le total ni dans Jira, et n'apparaît dans aucune liste de tâches. On le pose depuis
-              le <strong>temps non tracé</strong> — un trou de la timeline, ou « Combler » dans Totaux.
+              Un vide justifié explique un trou de la journée (pause, réunion) sans être du
+              travail : il compte dans la couverture, jamais dans le total ni dans Jira. Il se pose
+              depuis un trou de la timeline ou « Combler » dans Totaux.
             </p>
             <div class="set-row stack">
               <span class="set-lab">
                 <b>Motifs épinglés</b>
-                <span>Proposés en un clic quand vous comblez un vide. Un motif tapé à la volée reste
-                  <strong>exceptionnel</strong> et n'entre pas ici — sauf si vous cochez
-                  « Garder dans la liste ». Retirer un motif ne touche pas l'historique.</span>
+                <span>Proposés en un clic pour combler un vide. Un motif tapé à la volée n'entre
+                  ici que si vous cochez « Garder dans la liste ». Retirer un motif ne touche pas
+                  l'historique.</span>
               </span>
             </div>
             <div class="ov-list" id="offList"></div>
@@ -617,15 +596,10 @@
             <label class="set-row">
               <span class="set-lab">
                 <b>Me rappeler de regarder au loin</b>
-                <span>Règle <strong>20-20-20</strong> : toutes les 20 minutes, fixer pendant
-                  20 secondes quelque chose à ~6 mètres. Le rappel ne tourne que
-                  <strong>chrono en marche</strong> : il démarre au lancement d'une tâche, boucle
-                  tant que ça compte, et repart de zéro après une pause — changer de tâche,
-                  lui, ne coupe rien, c'est le même temps d'écran. Une fois activé, un
-                  <strong>bandeau</strong> apparaît sous la tâche en cours : temps d'écran
-                  continu, temps restant avant le prochain repos, puis le décompte des
-                  20 secondes. Une baisse de régime avant l'heure ? Un clic sur le bandeau
-                  démarre le repos tout de suite — et un second l'achève.</span>
+                <span>Règle 20-20-20 : toutes les 20 minutes, regarder à 6 mètres pendant
+                  20 secondes. Ne compte que chrono en marche ; une pause remet à zéro, un
+                  changement de tâche non. Un bandeau sous la tâche en cours affiche le
+                  décompte ; un clic lance le repos, un second l'achève.</span>
               </span>
               <span class="set-ctl"><input type="checkbox" id="setEyeBreak" class="sw"></span>
             </label>
@@ -638,14 +612,14 @@
                 </span>
               </div>
               <div class="set-row">
-                <span class="set-lab"><b>Durée du repos</b><span>Le temps qu'on passe à regarder au loin. La règle en demande 20 ; à vous de voir.</span></span>
+                <span class="set-lab"><b>Durée du repos</b><span>Le temps passé à regarder au loin. La règle en demande 20.</span></span>
                 <span class="set-ctl">
                   <input type="number" id="setEyeSeconds" class="tinput" min="5" max="300" step="5" aria-label="Secondes de repos">
                   <span class="prec-sep">s</span>
                 </span>
               </div>
               <div class="set-row">
-                <span class="set-lab"><b>Notifications</b><span>En plus du bandeau, un rappel système — utile quand Stint n'est pas la fenêtre au premier plan. Sans permission, le bandeau reste, et un toast s'affiche dans l'onglet.</span></span>
+                <span class="set-lab"><b>Notifications</b><span>Un rappel système en plus du bandeau, utile quand Stint est en arrière-plan. Sans permission, un toast s'affiche dans l'onglet.</span></span>
                 <span class="set-ctl">
                   <button class="btn" id="eyeBreakAsk">Autoriser</button>
                   <button class="btn" id="eyeBreakTest">Tester</button>
@@ -654,14 +628,13 @@
               <label class="set-row">
                 <span class="set-lab">
                   <b>Petit son</b>
-                  <span>Un bip léger au <strong>début</strong> et à la <strong>fin</strong> du repos —
-                    l'appel monte, la fin descend, on les distingue à l'oreille. C'est le seul repère
-                    utilisable pendant les vingt secondes, puisqu'on regarde justement ailleurs.</span>
+                  <span>Un bip au début (montant) et à la fin (descendant) du repos : le seul
+                    repère quand on regarde ailleurs.</span>
                 </span>
                 <span class="set-ctl"><input type="checkbox" id="setEyeSound" class="sw"></span>
               </label>
               <div class="set-row" id="eyeSoundOpts">
-                <span class="set-lab"><b>Volume</b><span>Très bas par défaut : c'est un repère, pas une alarme.</span></span>
+                <span class="set-lab"><b>Volume</b><span>Bas par défaut : un repère, pas une alarme.</span></span>
                 <span class="set-ctl">
                   <input type="range" id="setEyeVolume" class="range" min="0" max="100" step="5" aria-label="Volume du bip">
                   <span class="prec-sep" id="eyeVolumeVal">50&nbsp;%</span>
@@ -675,9 +648,8 @@
           <section class="set-group" id="set-pauses">
             <h3>Pauses &amp; rappels</h3>
             <p class="muted">
-              Des rappels à l'heure dite, pendant la journée. Ils ne changent
-              <strong>rien au décompte</strong> : ce sont des repères posés sur la timeline,
-              pas des coupures — une pause café ne crée pas de temps non tracé.
+              Des repères à l'heure dite, posés sur la timeline. Ils ne changent rien au
+              décompte et ne créent pas de temps non tracé.
             </p>
 
             <label class="set-row">
@@ -698,8 +670,7 @@
             <div class="set-row stack">
               <span class="set-lab">
                 <b>Mes rappels</b>
-                <span>Sans date, le rappel vaut <strong>tous les jours travaillés</strong> (une pause café).
-                  Avec une date, ce jour-là seulement (une réunion).
+                <span>Sans date : tous les jours travaillés. Avec une date : ce jour-là seulement.
                   <strong>Cliquez une ligne</strong> pour la modifier.</span>
               </span>
             </div>
@@ -736,26 +707,25 @@
 
           <!-- ---------------------------- 08 · Données ---------------------------- -->
           <section class="set-group" id="set-donnees">
-            <h3>Sauvegarde &amp; données</h3>
+            <h3>Données &amp; sauvegarde</h3>
             <p class="muted">
-              Les données sont stockées dans ce navigateur : l'<strong>historique complet</strong> dans
-              IndexedDB, et un <strong>miroir des 30 derniers jours</strong> dans <code>localStorage</code>
-              (redondance + démarrage instantané). Un nettoyage de cache peut tout effacer :
-              <strong>exportez régulièrement le JSON</strong> comme sauvegarde maître.
+              Tout est stocké dans ce navigateur (historique complet dans IndexedDB, 30 derniers
+              jours en miroir dans localStorage). Un nettoyage du navigateur peut tout effacer :
+              <strong>exportez régulièrement le JSON</strong>.
             </p>
 
             <div class="set-row">
               <span class="set-lab"><b>Espace utilisé</b></span>
               <span class="set-ctl">
                 <span class="storage">
-                  <span class="storage-head"><span>Stockage</span><span id="storageText">…</span></span>
+                  <span class="storage-head"><span id="storageText">…</span></span>
                   <span class="storage-track"><span class="storage-bar" id="storageBar"></span></span>
                 </span>
               </span>
             </div>
 
             <div class="set-row">
-              <span class="set-lab"><b>Sauvegarde</b><span>Le JSON est la sauvegarde maître ; le CSV n'exporte que les segments.</span></span>
+              <span class="set-lab"><b>Sauvegarde</b><span>Le JSON sauvegarde tout ; le CSV n'exporte que les segments.</span></span>
               <span class="set-ctl io-buttons">
                 <button class="btn primary" id="exportJson"><span data-icon="download" data-icon-size="16"></span> Exporter JSON</button>
                 <button class="btn" id="importJson"><span data-icon="upload" data-icon-size="16"></span> Importer</button>
@@ -764,7 +734,7 @@
             </div>
 
             <div class="set-row">
-              <span class="set-lab"><b>Purger les vieux segments</b><span>Supprime définitivement les segments plus anciens que le seuil choisi.</span></span>
+              <span class="set-lab"><b>Purger les vieux segments</b><span>Supprime définitivement les segments plus anciens que ce seuil.</span></span>
               <span class="set-ctl">
                 <span class="select-wrap">
                   <select id="purgeDays" aria-label="Ancienneté">
@@ -780,7 +750,7 @@
             </div>
 
             <div class="set-row is-danger">
-              <span class="set-lab"><b>Zone sans retour</b><span>Ces deux actions sont irréversibles. Exportez d'abord.</span></span>
+              <span class="set-lab"><b>Zone sans retour</b><span>Irréversible. Exportez le JSON d'abord.</span></span>
               <span class="set-ctl">
                 <button class="btn" id="clearEntries">Vider tâches, segments &amp; mémos</button>
                 <button class="btn danger" id="resetAll"><span data-icon="trash" data-icon-size="16"></span> Tout effacer</button>
@@ -806,20 +776,20 @@
 
         <aside class="guide-toc">
           <div class="guide-toc-title">Sommaire</div>
-          <a href="#g-1"><span class="num">01</span> Les 4 boutons</a>
-          <a href="#g-2"><span class="num">02</span> Pause ou Terminer&nbsp;?</a>
-          <a href="#g-3"><span class="num">03</span> Temps ouvré &amp; brut</a>
-          <a href="#g-4"><span class="num">04</span> Onglet Journée</a>
-          <a href="#g-5"><span class="num">05</span> Onglet Segments</a>
-          <a href="#g-6"><span class="num">06</span> Onglet Saisie</a>
-          <a href="#g-7"><span class="num">07</span> Onglet Tâches</a>
-          <a href="#g-8"><span class="num">08</span> Onglet Stats</a>
-          <a href="#g-9"><span class="num">09</span> Mémos</a>
-          <a href="#g-10"><span class="num">10</span> Rappels &amp; repos des yeux</a>
-          <a href="#g-11"><span class="num">11</span> Outils</a>
-          <a href="#g-12"><span class="num">12</span> Copier pour Jira</a>
-          <a href="#g-13"><span class="num">13</span> Sauvegarde</a>
-          <a href="#g-14"><span class="num">14</span> Installer l'app</a>
+          <a href="#g-1">Les 4 boutons</a>
+          <a href="#g-2">Pause ou Terminer&nbsp;?</a>
+          <a href="#g-3">Temps ouvré &amp; brut</a>
+          <a href="#g-4">Onglet Journée</a>
+          <a href="#g-5">Onglet Segments</a>
+          <a href="#g-6">Onglet Saisie</a>
+          <a href="#g-7">Onglet Tâches</a>
+          <a href="#g-8">Onglet Stats</a>
+          <a href="#g-9">Mémos</a>
+          <a href="#g-10">Rappels &amp; repos des yeux</a>
+          <a href="#g-11">Outils</a>
+          <a href="#g-12">Copier pour Jira</a>
+          <a href="#g-13">Sauvegarde</a>
+          <a href="#g-14">Installer l'app</a>
         </aside>
 
         <div class="guide-content">
@@ -827,19 +797,19 @@
           <h3>Les 4 boutons</h3>
           <ul class="guide-actions">
             <li>
-              <span class="ga-icon play" data-icon="play" data-dot="true" data-icon-size="22"></span>
+              <span class="ga-icon play" data-icon="play" data-icon-size="22"></span>
               <div><b>Play / Pause</b> <kbd>Espace</kbd><p>Démarre ou met en pause le chrono de la tâche active.</p></div>
             </li>
             <li>
-              <span class="ga-icon new" data-icon="plus" data-dot="true" data-icon-size="22"></span>
+              <span class="ga-icon new" data-icon="plus" data-icon-size="22"></span>
               <div><b>Nouvelle tâche</b> <kbd>N</kbd><p>Crée une tâche et la démarre aussitôt — le réflexe quand un ticket tombe. Pour Jira, mets la clé comme nom (ex. MOD-123).</p></div>
             </li>
             <li>
-              <span class="ga-icon resume" data-icon="resume" data-dot="true" data-icon-size="22"></span>
+              <span class="ga-icon resume" data-icon="history" data-icon-size="22"></span>
               <div><b>Reprise</b> <kbd>R</kbd><p>Reprend une tâche déjà en cours (la liste ne montre que les tâches non terminées).</p></div>
             </li>
             <li>
-              <span class="ga-icon finish" data-icon="check" data-dot="true" data-icon-size="22"></span>
+              <span class="ga-icon finish" data-icon="check" data-icon-size="22"></span>
               <div><b>Terminer</b> <kbd>T</kbd><p>Clôt la tâche active : elle quitte « Reprise » mais reste comptée dans les totaux.</p></div>
             </li>
           </ul>
@@ -1033,7 +1003,7 @@
               <b>Jira</b> copie ce récap-là.</li>
             <li><b>Détail · Arrondi</b> — ce que l'arrondi de Journée fait à ton temps.
               Exactement le même calcul : chaque tâche, <b>chaque jour</b>, ramenée au bloc de
-              son type (réglé dans Réglages › Jira &amp; saisie), puis additionnée. Tu y lis le
+              son type (réglé dans Réglages › Jira &amp; arrondi), puis additionnée. Tu y lis le
               pointé, l'arrondi et l'<b>écart</b> ; ce que cet écart cache (les lignes arrondies
               au-dessus et en dessous se compensent, et certaines sont effacées sous le
               demi-bloc) ; la <b>dérive cumulée</b> tranche après tranche — l'effet papillon :
@@ -1128,12 +1098,12 @@
           <h3>Sauvegarde</h3>
           <p>
             Les données vivent dans ce navigateur. Pense à <b>exporter le JSON</b> de temps en temps
-            (Réglages › <b>Sauvegarde &amp; données</b>, ou un clic sur l'indicateur en haut à droite,
+            (Réglages › <b>Données</b>, ou un clic sur l'indicateur en haut à droite,
             qui te rappelle la dernière sauvegarde). Un export <b>CSV</b> des segments est aussi
             disponible.
           </p>
           <p>
-            Réglages › Sauvegarde &amp; données affiche aussi le <b>stockage utilisé</b> et permet de
+            Réglages › Données affiche aussi le <b>stockage utilisé</b> et permet de
             <b>purger les vieux segments</b> ou de <b>vider tâches, segments &amp; mémos</b> en gardant
             tes réglages.
           </p>
@@ -1170,11 +1140,10 @@
             </div>
           </div>
           <div class="conv-out" id="convOut"></div>
-          <p class="muted conv-note">
-            Tout format se lit, sans rien choisir : <code>1:30</code>, <code>1h30</code>,
-            <code>1.5</code> (un nombre seul compte en heures), <code>2d 3h</code> — les
-            unités Jira (<code>1d</code>, <code>1w</code>) suivent vos réglages. La même
-            saisie vaut dans le popover de l'onglet Saisie.
+          <p class="muted">
+            Tout format se lit : <code>1:30</code>, <code>1h30</code>, <code>1.5</code> (un nombre
+            seul compte en heures), <code>2d 3h</code>. Les unités Jira (<code>1d</code>,
+            <code>1w</code>) suivent vos réglages ; la même saisie vaut dans l'onglet Saisie.
           </p>
         </div>
 
@@ -1194,8 +1163,7 @@
           <div class="bn-out" id="bnOut"></div>
           <p class="muted">
             <b>Brut</b> = temps réel écoulé. <b>Net</b> = rogné sur vos horaires de travail,
-            pause déjeuner comprise. C'est exactement la règle qu'applique Stint à chaque
-            segment non coché « brut ».
+            pause déjeuner comprise : la règle de Stint pour tout segment non « brut ».
           </p>
         </div>
       </div>
@@ -1223,13 +1191,13 @@
     <div class="modal">
       <button class="modal-close" data-close data-icon="x" aria-label="Fermer" title="Fermer"></button>
       <h3>Nouvelle tâche</h3>
-      <p class="modal-sub">Elle démarre immédiatement. Pour une tâche Jira, mets la clé comme nom (ex. MOD-123).</p>
-      <div class="field" style="margin-bottom:12px;">
+      <p class="modal-sub">Elle démarre aussitôt. Pour une tâche Jira, mets la clé dans le nom (ex. MOD-123).</p>
+      <div class="field">
         <label>Nom</label>
         <input type="text" id="ntName" placeholder="ex. MOD-123 ou « Support client Y »" autocomplete="off">
       </div>
-      <div class="field" style="margin-bottom:12px;">
-        <label>Lien <span class="field-optional">(optionnel)</span></label>
+      <div class="field">
+        <label>Lien <span class="field-optional">facultatif</span></label>
         <input type="url" id="ntLink" placeholder="ex. https://jira.example.com/browse/MOD-123" autocomplete="off">
       </div>
       <div class="field">
@@ -1261,14 +1229,14 @@
       <button class="modal-close" data-close data-icon="x" aria-label="Fermer" title="Fermer"></button>
       <h3>Éditer la tâche</h3>
       <p class="modal-sub">Renommer, retyper, recolorer, archiver ou supprimer.</p>
-      <div class="field" style="margin-bottom:12px;">
+      <div class="field">
         <label>Nom</label><input type="text" id="etName" autocomplete="off">
       </div>
-      <div class="field" style="margin-bottom:12px;">
-        <label>Lien <span class="field-optional">(optionnel)</span></label>
+      <div class="field">
+        <label>Lien <span class="field-optional">facultatif</span></label>
         <input type="url" id="etLink" placeholder="ex. https://jira.example.com/browse/MOD-123" autocomplete="off">
       </div>
-      <div class="field" style="margin-bottom:14px;">
+      <div class="field">
         <label>Type</label>
         <div class="chip-group" id="etTypeChips" role="group" aria-label="Type">
           <button type="button" class="chip" data-type="dev">dev</button>
@@ -1285,14 +1253,14 @@
       </div>
       <!-- Les mémos de la tâche : même liste que le panneau, sans la puce de
            tâche (on sait où l'on est). Entrée ajoute. -->
-      <div class="field et-memos" style="margin-top:14px;">
+      <div class="field et-memos">
         <label>Mémos</label>
         <div class="memo-list" id="etMemos"></div>
         <input type="text" id="etMemoText" class="memo-input" maxlength="200" placeholder="Noter sur cette tâche… (Entrée)" autocomplete="off" spellcheck="false" aria-label="Nouveau mémo sur la tâche">
       </div>
-      <div class="modal-actions" style="justify-content:space-between;">
+      <div class="modal-actions">
         <button class="btn danger" id="etDelete">Supprimer</button>
-        <div style="display:flex; gap:10px;">
+        <div class="modal-actions-end">
           <button class="btn" id="etArchive">Archiver</button>
           <button class="btn primary" id="etSave">Enregistrer</button>
         </div>
@@ -1305,22 +1273,22 @@
       <button class="modal-close" data-close data-icon="x" aria-label="Fermer" title="Fermer"></button>
       <h3 id="segmentModalTitle">Segment manuel</h3>
       <p class="modal-sub" id="segmentModalSub">Choisis la tâche et les horaires. Laisse la fin vide pour un segment « en cours ».</p>
-      <div class="field" id="smTaskField" style="margin-bottom:12px;">
+      <div class="field" id="smTaskField">
         <label>Tâche</label>
         <div id="smTask"></div>
       </div>
       <!-- Vide justifié : le motif est un TEXTE (un exceptionnel se corrige),
            les épinglés ne sont que des suggestions. -->
-      <div class="field" id="smReasonField" style="margin-bottom:12px;" hidden>
+      <div class="field" id="smReasonField" hidden>
         <label for="smReason">Motif <span class="field-optional">hors tâche</span></label>
         <input type="text" id="smReason" maxlength="40" list="smReasonList" autocomplete="off" spellcheck="false" required>
         <datalist id="smReasonList"></datalist>
       </div>
-      <div class="field-grid" style="margin-bottom:12px;">
+      <div class="field-grid">
         <div class="field"><label>Début</label><input type="datetime-local" id="smStart"></div>
         <div class="field"><label>Fin</label><input type="datetime-local" id="smEnd"></div>
       </div>
-      <label class="switch-row" id="smRawRow" style="margin-bottom:4px;">
+      <label class="switch-row" id="smRawRow">
         <input type="checkbox" id="smRaw" class="sw">
         Temps brut (sans rognage sur les horaires de travail)
       </label>
@@ -1339,9 +1307,9 @@
           <button class="mini-btn" id="smMergeNext">le suivant <span data-icon="arrow-right" data-icon-size="14"></span></button>
         </div>
       </div>
-      <div class="modal-actions" style="justify-content:space-between;">
+      <div class="modal-actions">
         <button class="btn danger" id="smDelete" hidden>Supprimer</button>
-        <div style="display:flex; gap:10px; margin-left:auto;">
+        <div class="modal-actions-end">
           <button class="btn" data-close>Annuler</button>
           <button class="btn primary" id="smSave">Enregistrer</button>
         </div>

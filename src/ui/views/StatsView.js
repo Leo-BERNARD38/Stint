@@ -24,6 +24,7 @@ export class StatsView {
   constructor(app) {
     this.app = app;
     this.grainGroup = el("stGrain");
+    this.label = el("stLabel");
     this.lead = el("statsLead");
     this.cover = el("statsCover");
     this.anchor = this.lead;
@@ -58,40 +59,47 @@ export class StatsView {
     for (const c of this.grainGroup.children) {
       c.classList.toggle("active", c.dataset.grain === this.app.statsGrain);
     }
-    // « Aujourd'hui » ne sert à rien quand on y est déjà, et une période à venir
-    // n'a rien à montrer : la flèche avant s'arrête sur la période en cours.
+    // « Aujourd'hui » recule sur la période en cours (comme `#dayToday`), et une
+    // période à venir n'a rien à montrer : la flèche avant s'y arrête.
     // « Tout » n'a ni voisine ni « en cours » : les trois se taisent.
-    el("stNow").disabled = range.current || !!range.fixed;
+    const now = el("stNow");
+    now.classList.toggle("is-today", range.current && !range.fixed);
+    now.disabled = !!range.fixed;
     el("stNext").disabled = range.current || !!range.fixed;
     el("stPrev").disabled = !!range.fixed;
+
+    // Le nom de la période, dans la pilule ‹ › comme le jour et la semaine. Ses
+    // bornes l'accompagnent quand le nom ne les dit pas (« S37 », « T3 2026 ») ;
+    // « Septembre 2026 » se suffit.
+    const named = ["month", "year"].includes(this.app.statsGrain) && !range.fixed;
+    this.label.textContent = named || !range.sub ? range.label : `${range.label} · ${range.sub}`;
 
     const delta = this.#delta(kpi, range);
     this.lead.innerHTML =
       '<span class="l">' +
-        `<span class="k">${escapeHtml(range.label)}<em>${escapeHtml(range.sub)}</em></span>` +
-        `<span class="v">${clock(kpi.total)}</span>` +
+        '<span class="k">Temps tracé</span>' +
+        '<span class="vr">' +
+          `<span class="v">${clock(kpi.total)}</span>` +
+          (delta ? `<span class="st-delta">${escapeHtml(delta)}</span>` : "") +
+        "</span>" +
       "</span>" +
-      '<span class="r">' +
-        (delta ? `<span class="st-delta">${escapeHtml(delta)}</span>` : "") +
-        this.#split(kpi, clock) +
-      "</span>";
+      this.#split(kpi, clock);
 
     this.#renderCoverage(kpi, clock);
   }
 
   /**
-   * Composition de la période : une barre empilée + sa légende, dans la même
-   * grammaire que la barre du rail Totaux.
+   * Composition de la période : une grandeur par type, au format des chiffres
+   * de tête de la Saisie (libellé, puis durée), la pastille de la série en
+   * légende — la même que dans le graphique juste dessous.
    */
   #split(kpi, clock) {
     const types = TASK_TYPES.filter((t) => kpi.byType[t] > 0);
     if (!kpi.total || types.length === 0) return "";
-    const bar = types
-      .map((t) => `<i class="${t}" style="width:${(kpi.byType[t] / kpi.total) * 100}%"></i>`)
-      .join("");
-    const legend = types.map((t) => `${t} ${clock(kpi.byType[t])}`).join(" · ");
-    return `<span class="lead-split">${bar}</span>` +
-           `<span class="lead-legend">${escapeHtml(legend)}</span>`;
+    return '<dl class="st-kpis">' +
+      types.map((t) =>
+        `<div><dt><i class="${t}"></i>${t}</dt><dd>${clock(kpi.byType[t])}</dd></div>`).join("") +
+      "</dl>";
   }
 
   /**
@@ -101,11 +109,11 @@ export class StatsView {
    */
   #delta({ deltaMs, deltaPct, prevTotal }, range) {
     if (!prevTotal) return null;
-    if (Math.abs(deltaMs) < 60000) return `= ${range.prevLabel}`;
+    if (Math.abs(deltaMs) < 60000) return `stable vs ${range.prevLabel}`;
     const arrow = deltaMs > 0 ? "▲" : "▼";
     const abs = this.app.formatter.clock(Math.abs(deltaMs) / 60000);
     const pct = deltaPct == null ? "" : ` · ${deltaPct > 0 ? "+" : "−"}${Math.abs(Math.round(deltaPct))} %`;
-    return `${arrow} ${abs}${pct} / ${range.prevLabel}`;
+    return `${arrow} ${abs}${pct} vs ${range.prevLabel}`;
   }
 
   /**
