@@ -208,7 +208,30 @@ export class App {
   }
 
   /* ----------------- navigation jour ----------------- */
-  setViewDay(d) { this.viewDay = startOfDay(d); this.render(); }
+  setViewDay(d) {
+    const next = startOfDay(d);
+    const changed = next.getTime() !== this.viewDay.getTime();
+    this.viewDay = next;
+    this.render();
+    if (changed) this.#daySwap();
+  }
+
+  /**
+   * Changement de jour : un fondu d'opacité très court sur ce qui a changé de
+   * contenu (timeline, listes, totaux). Sans lui, ‹ › remplace la page d'un
+   * coup et l'œil ne sait pas si quelque chose s'est passé. Le contenu est là
+   * dès la première image (on part de 0,4, pas de 0) : un fondu ne doit jamais
+   * retarder la lecture — c'est un geste qu'on répète au clavier. WAAPI, pour
+   * qu'une flèche tenue enfoncée reparte proprement à chaque jour. Opacité
+   * seule : sans déplacement, il vaut aussi sous `prefers-reduced-motion`.
+   */
+  #daySwap() {
+    const opts = { duration: 180, easing: "cubic-bezier(.16, 1, .3, 1)" };
+    for (const node of qsa("#timeline, #segTimeline, #taskList, #totalsGrid, #segBody")) {
+      if (node.closest("[hidden]")) continue;
+      node.animate?.([{ opacity: 0.4 }, { opacity: 1 }], opts);
+    }
+  }
   shiftDay(n) { this.setViewDay(addDays(this.viewDay, n)); }
   goToday() { this.setViewDay(new Date()); }
 
@@ -515,6 +538,10 @@ export class App {
   }
 
   #onTick() {
+    // Le titre d'abord, MÊME onglet caché : c'est là qu'on le lit (barre des
+    // tâches, autre onglet). Le navigateur bride alors le battement à la minute,
+    // ce qui tombe bien : le titre est à la minute.
+    this.hero.updateTitle();
     if (document.hidden) return; // onglet caché : rien de visible, on n'anime rien
     if (!this.store.activeSegment()) return;
     this.hero.tick();

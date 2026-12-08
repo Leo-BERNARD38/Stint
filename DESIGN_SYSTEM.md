@@ -332,17 +332,29 @@ dot-matrix et scène « moment de la journée » ont été retirés à la refont
   d'un trou dans « Temps non tracé », « à compléter » de la Saisie.
 - **Graduation horaire** : `--rule-hour` (12 %) toutes les heures, `--rule-hour-maj` (24 %)
   toutes les deux.
-- **Filet pointillé** (séparateurs de lignes) : `1px dotted var(--dot)`.
+- **Filet de liste** (séparateurs de lignes) : `1px solid var(--hairline)` (8 % d'encre).
+  Le pointillé d'avant était un ornement.
 - **Fond réactif au curseur** (`BgDots`, optionnel, coupé par défaut) : seule trame de
   points restante, et seulement si on l'active.
 
 ### Mouvement
-| Nom | Courbe / durée | Usage |
-|---|---|---|
-| `livePulse` | 1,9 s, infini | pastille de la tâche en cours — le seul mouvement permanent |
-| `popIn` | éclosion | bascule Démarrer ↔ Pause, icône du thème |
-| `ease-spring` | `cubic-bezier(.34,1.56,.64,1)` | éclosions |
-| `ease-out` | `cubic-bezier(.16,1,.3,1)` | survols, déploiements, grips, popover |
+Chaque mouvement a une **raison** (retour, continuité, état) et dure **150 à 250 ms**.
+Rien ne bouge pour décorer ; une valeur qui change toute seule (le chrono) ne s'anime pas.
+
+| Où | Ce qui bouge | Courbe / durée | Pourquoi |
+|---|---|---|---|
+| Pastille de la tâche en cours | `liveWake` (un demi-battement) puis `livePulse` | `ease-out` .9 s, puis 1,9 s infini | « ça tourne » — le seul mouvement permanent, qui démarre en douceur |
+| Démarrer ↔ Pause | fond accent ↔ encre ; icône `glyphSwap` (échelle .25 → 1, flou 4 px → 0, opacité) | .2 s `--ease-swap` | un seul geste au lieu de deux sauts ; la largeur du bouton est fixe (`min-width` sur « Reprendre ») |
+| Appui sur un bouton | `scale(.96)` | .14 s `--ease-out` | retour sous le doigt |
+| Onglets | **un** trait d'accent qui glisse (`.tabs::after`, `transform`) | .24 s `--ease-in-out` | d'où l'on vient, où l'on va ; l'actif passe en 600 sans élargir l'onglet (doublure `data-text`) |
+| Ligne de tâche qui apparaît | `rowIn` (opacité + 6 px) | .24 s `--ease-out` | seule la NOUVELLE ligne entre ; changer de jour n'anime pas la liste |
+| Part d'une tâche qui change | largeur, de l'ancienne à la nouvelle | .24 s `--ease-out` | une durée qui change se voit changer |
+| Changement de jour (‹ ›, ← →) | timeline, listes, totaux : opacité .4 → 1 (WAAPI) | .18 s | l'œil voit que la page a changé, sans attendre : le contenu est là dès la première image |
+| Interrupteur | bouton | .2 s `--ease-out` | — |
+
+Courbes : `--ease` (couleurs, survols), `--ease-out` (entrées, appuis), `--ease-in-out`
+(ce qui se déplace), `--ease-swap` (permutation d'icône), `--ease-spring` (éclosions
+rares : icône du thème, copie réussie).
 
 `prefers-reduced-motion` neutralise l'ensemble.
 
@@ -359,6 +371,11 @@ quand ça tourne), Terminer, Nouvelle, Reprise (ronds, icônes Lucide, raccourci
 l'infobulle). Le total du **jour réel** suit, décimal et Jira dans son infobulle. Les
 outils sont des icônes nues ; la sauvegarde ne parle que par une pastille minium quand il
 est temps.
+
+Le **chrono dit le temps de la tâche aujourd'hui** (c'est ce qu'on reporte le soir) ;
+le cumul de tous les jours est dans son infobulle. Quand ça tourne, le **titre du
+document** devient « 1:12 · MOD-140 » — l'onglet et la barre des tâches montrent le
+chrono quand on travaille ailleurs.
 
 Quand ça tourne : **la pastille bat** (`livePulse`), et c'est tout. Pas de chrono en
 minium. En pause, « En pause » apparaît et le nom passe en encre douce.
@@ -432,7 +449,14 @@ La ligne en cours : son fond recule d'un cran et **sa durée passe en `--stop-in
 ### Onglets · nav de jour · chips
 
 **Onglets** : du texte (14 px), l'actif en encre 600 avec un **trait d'accent** de 2 px
-dessous, le tout sur un filet d'un pixel. Alignés à gauche, au-dessus du contenu.
+dessous, le tout sur un filet d'un pixel. Alignés à gauche, au-dessus du contenu. Le
+trait est **unique** et glisse d'un onglet à l'autre (`TabsView` pose `--ind-x` /
+`--ind-w`) ; chaque onglet porte son libellé en `data-text`, doublé invisible en 600,
+pour que le passage en gras ne pousse pas les voisins.
+
+**Interrupteur compact** (`.switch-mini` + `input.sw.sw-sm`) : le libellé puis un petit
+interrupteur, à droite d'un titre de bloc (« Arrondi »). Plus de case dans une pilule :
+elle se lisait comme une case à cocher de liste.
 
 | Étage | Rendu | Où |
 |---|---|---|
@@ -510,10 +534,23 @@ coûtait cher (`--text-faint` n'y passe qu'à 4,45:1, sous le seuil). Une tranch
 dit en **encre**, jamais en `opacity`, et son bouton de copie n'est pas grisé : il
 n'existe pas — un contrôle désactivé n'a rien à copier et son texte tombe sous le seuil.
 
+### Rail Totaux (Journée)
+Une réponse lue de haut en bas : **le chiffre** (34 px, « sur 7:30 »), **sa mesure**
+(« 32 % de la journée tracée », puis la barre), **la légende** de la barre (une ligne
+par type, puis « Hors tâche » et ses motifs en petit), et **ce qui manque** (creux « Non
+tracé », un trou par ligne avec « Combler »). Journée sans trou : une ligne « Journée
+entièrement tracée », sans creux.
+
+### État vide de la journée
+« Rien de pointé aujourd'hui » et les actions possibles en pilules **cliquables** qui
+portent leur touche (`kbd` sur papier) : Espace (reprendre la dernière tâche, si elle
+existe), N, R. Le matin, c'est là qu'on apprend les raccourcis.
+
 ### Barres de part
 Une seule grammaire pour toute proportion, quel que soit l'écran : piste en encre à 8-10 %,
 remplissage plein, coins en pilule. Emplois : part d'une tâche dans la journée, composition
-du jour (rail Totaux), couverture du jour, semaines des Stats, jauge de couverture,
+et couverture du jour (une seule barre dans le rail Totaux : une part par type, puis le
+hors tâche, sur la piste de l'horaire), semaines des Stats, jauge de couverture,
 composition de la période, occupation du stockage.
 
 ### Champs de formulaire

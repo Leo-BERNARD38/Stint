@@ -38,6 +38,14 @@ a { color: inherit; }
 
 ::selection { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 
+/* Les bords du système : barres de défilement fines à l'encre (pas le gris
+   du système d'exploitation, qui tombe à côté du papier), curseur de saisie à
+   l'accent, titres coupés en lignes équilibrées, paragraphes sans orpheline. */
+html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text) 22%, transparent) transparent; }
+input, textarea { caret-color: var(--accent); }
+h1, h2, h3, .block-title { text-wrap: balance; }
+p { text-wrap: pretty; }
+
 .empty { color: var(--text-faint); text-align: center; padding: var(--sp-6); font-size: 14px; }
 
 /* Chiffres : partout où une durée est affichée, les colonnes doivent s'aligner. */

@@ -37,7 +37,14 @@
   70%  { box-shadow: 0 0 0 8px color-mix(in srgb, var(--stop) 0%, transparent); }
   100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--stop) 0%, transparent); }
 }
-.control.is-running .active-dot { animation: livePulse 1.9s var(--ease) infinite; }
+/* Démarrage en douceur : un premier battement à demi-amplitude, puis le
+   rythme. Le point ne « claque » pas au clic sur Démarrer, il se met à vivre. */
+@keyframes liveWake {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--stop) 0%, transparent); }
+  50%  { box-shadow: 0 0 0 5px color-mix(in srgb, var(--stop) 22%, transparent); }
+  to   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--stop) 55%, transparent); }
+}
+.control.is-running .active-dot { animation: liveWake .9s var(--ease-out), livePulse 1.9s var(--ease) .9s infinite; }
 .active-meta { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--sp-2); }
 /* « Tâche active » va de soi ; seul « En pause » mérite d'être dit. */
 .active-label { display: none; }
@@ -58,8 +65,11 @@
 .control-buttons { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 /* Démarrer/Pause : la seule action nommée. Accent au repos (« lancer »),
    encre en marche (« arrêter » n'est pas irréversible : pas de minium). */
-.ctl-main { height: 36px; padding: 0 14px 0 12px; border: none; border-radius: var(--radius-pill);
-  display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 13px;
+/* Largeur fixée sur le plus long libellé (« Reprendre ») : basculer Démarrer ↔
+   Pause ne déplace plus le bouton ni ses voisins — on clique deux fois de suite
+   au même endroit. */
+.ctl-main { height: 36px; min-width: 112px; padding: 0 14px 0 12px; border: none; border-radius: var(--radius-pill);
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-weight: 600; font-size: 13px;
   background: var(--accent); color: var(--accent-text); }
 .ctl-main.is-running { background: var(--inverse-bg); color: var(--inverse-fg); }
 .ctl-main:hover { filter: brightness(1.08); }
@@ -157,11 +167,23 @@
 .tab {
   position: relative; border: none; background: transparent;
   padding: 12px 2px; font-weight: 500; font-size: 14px; color: var(--text-soft);
+  display: inline-grid; transition: color .15s var(--ease);
 }
+/* L'onglet actif passe en 600 : sans cette doublure invisible (le libellé en
+   600, hauteur nulle), il s'élargirait et pousserait ses voisins à chaque clic. */
+.tab::before { content: attr(data-text); font-weight: 600; visibility: hidden; height: 0; overflow: hidden; }
 .tab:hover { color: var(--text); }
 .tab.active { color: var(--text); font-weight: 600; }
 .tab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
   border-radius: 2px; background: var(--accent); }
+/* Le trait qui glisse : un seul, sous la rangée, mené par `TabsView` (position
+   et largeur de l'onglet actif). Le trait par onglet ci-dessus n'est que le
+   repli d'avant le premier placement. Transform seulement : rien ne se recalcule. */
+.tabs.has-ind .tab.active::after { display: none; }
+.tabs.has-ind::after { content: ""; position: absolute; left: 0; bottom: 0; width: 1px; height: 2px;
+  background: var(--accent); transform-origin: 0 0;
+  transform: translateX(var(--ind-x, 0)) scaleX(var(--ind-w, 0)); }
+.tabs.ind-ready::after { transition: transform .24s var(--ease-in-out); }
 .tab:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); border-radius: var(--radius-xs); }
 
 /* ---------- Repos des yeux (20-20-20) ----------
@@ -550,37 +572,30 @@
   .fill-backdrop.show { display: block; position: fixed; inset: 0; background: color-mix(in srgb, var(--scrim) 50%, transparent); z-index: 19; }
 }
 
-/* ---------- Bloc « Temps non tracé » (aside Journée) ---------- */
-/* Temps non tracé : une carte hachurée, pas une carte jaune. La trame dit
-   « il manque quelque chose » sans ajouter une teinte à l'écran, et le chiffre
-   se voit depuis l'autre bout de la pièce — sinon on ne comble jamais rien. */
+/* ---------- Temps non tracé (aside Journée) ----------
+   Un creux sous la légende : ce qui manque, trou par trou, chacun avec son
+   « Combler ». La trame dit « il manque quelque chose » sans ajouter de teinte. */
 .untracked { margin-top: var(--sp-4); background-color: var(--surface-2);
-  border-radius: var(--radius); padding: var(--sp-4); }
-.untracked-head { display: flex; align-items: baseline; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+  border-radius: var(--radius); padding: var(--sp-3) var(--sp-3) var(--sp-2) var(--sp-4); }
+.untracked-head { display: flex; align-items: center; gap: var(--sp-2); padding-right: var(--sp-1); margin-bottom: 4px; }
 .untracked-head .k { font-size: 13px; font-weight: 600; color: var(--text); }
-.untracked-total { margin-left: auto; font-family: var(--font-display); font-weight: 600; font-size: 23px;
-  font-variant-numeric: tabular-nums; line-height: 1; }
-.untracked-total.has { color: var(--text); }
-.untracked-total.clear { color: var(--text-faint); }
-.untracked-list { display: flex; flex-direction: column; gap: 9px; }
-.untracked-row { display: flex; align-items: center; gap: 9px; font-family: var(--font-data); font-size: 11.5px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
-.untracked-row .ut-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0;
+.untracked-head .ut-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0;
   background-color: var(--surface); background-image: var(--hatch-img); box-shadow: inset 0 0 0 1px var(--gap-ring); }
+.untracked-total { margin-left: auto; font-family: var(--font-display); font-weight: 600; font-size: 15px;
+  font-variant-numeric: tabular-nums; color: var(--text); }
+.untracked-list { display: flex; flex-direction: column; }
+/* Durée en avant-dernière piste, alignée en colonne ; le bouton ferme la ligne. */
+.untracked-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--sp-3);
+  min-height: 34px; padding-left: 18px; font-size: 12.5px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.untracked-row + .untracked-row { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent); }
 .untracked-row .ut-range { white-space: nowrap; }
-.untracked-row .ut-dur { font-weight: 700; color: var(--text); }
-.untracked-row .ut-fill { margin-left: auto; flex-shrink: 0; font-family: var(--font-body); font-weight: 600;
-  background: var(--surface); color: var(--text); }
+.untracked-row .ut-dur { font-weight: 600; color: var(--text); text-align: right; }
+.untracked-row .ut-fill { background: var(--surface); color: var(--text); font-weight: 600; }
 .untracked-row .ut-fill:hover { background: var(--surface-hover); }
-.untracked-zero { display: flex; align-items: center; gap: 9px; font-size: 13.5px; color: var(--text-soft); font-weight: 600; }
-/* Journée complète : la carte n'a plus rien à réclamer. Elle perd sa trame —
-   c'est l'ABSENCE de hachures qui dit « rien ne manque ». Pas besoin de vert
-   pour féliciter : le registre est plein, ça se voit. */
-/* Hors tâche du jour : la carte « non tracé » SANS sa trame — le vide est
-   expliqué, ce n'est plus un manque. Une ligne par motif, encre sur creux. */
-.offblock { margin-top: var(--sp-3); background-color: var(--surface-2); border-radius: var(--radius); padding: var(--sp-4); }
-.untracked-row .ut-dot.off { background: transparent; box-shadow: inset 0 0 0 1px var(--gap-ring-hover); }
-.off-row .off-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-body); font-size: 13px; color: var(--text); }
-.off-share { margin-top: var(--sp-3); font-size: 12px; color: var(--text-faint); }
+/* Journée complète : plus de creux du tout. C'est l'ABSENCE de trame qui dit
+   « rien ne manque » — pas de vert pour féliciter. */
+.untracked-zero { margin-top: var(--sp-4); display: flex; align-items: center; gap: var(--sp-2);
+  font-size: 13px; color: var(--text-soft); padding: 0 var(--sp-1); }
 
 /* ---------- Couverture du jour (rail Totaux) ----------
    L'autre face du « temps non tracé » : la part de la journée PLANIFIÉE qui est
@@ -607,29 +622,59 @@
 /* Journée bouclée : la barre est pleine. C'est tout ce qu'il y a à dire, et
    une barre pleine se voit — inutile de la repeindre. */
 
+/* ---------- État vide de la journée ----------
+   Une page vide est le meilleur endroit pour apprendre les raccourcis : on y
+   arrive chaque matin. Chaque touche est aussi un bouton — on peut l'apprendre
+   en cliquant. */
+.empty-start { display: flex; flex-direction: column; align-items: center; gap: var(--sp-4); padding: var(--sp-6) var(--sp-4); }
+.empty-lead { margin: 0; font-size: 14px; color: var(--text-soft); }
+.empty-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); }
+.empty-act { display: inline-flex; align-items: center; gap: var(--sp-2); max-width: 100%;
+  height: 34px; padding: 0 14px 0 6px; border: none; border-radius: var(--radius-pill);
+  background: var(--ctl); color: var(--text); font-size: 13px; font-weight: 500;
+  transition: background-color .15s var(--ease), transform .14s var(--ease-out); }
+.empty-act span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.empty-act:hover { background: var(--ctl-hover); }
+.empty-act:active { transform: scale(.97); }
+.empty-act:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+.empty-act kbd { min-width: 22px; height: 22px; padding: 0 6px; display: inline-grid; place-items: center;
+  border-radius: 6px; background: var(--surface); box-shadow: var(--shadow-card);
+  font-family: var(--font-data); font-size: 11.5px; font-weight: 600; color: var(--text-soft); }
+
 /* ---------- Totaux (aside Journée) ----------
-   Une barre empilée en tête du rail : la composition de la journée se lit d'un
-   coup, avant même les trois chiffres. Même grammaire que la barre de part
-   d'une tâche et que la barre d'une semaine — une seule idée de « part ».  */
+   Une réponse lue de haut en bas : le chiffre, sa mesure (phrase + barre), la
+   légende de la barre, puis ce qui manque. La barre de couverture EST la
+   composition du jour — une part par type, plus le hors tâche — sur la piste
+   de l'horaire : une seule idée de « part », une seule barre. */
 .totals { display: flex; flex-direction: column; }
-.totals-split { display: flex; height: 9px; border-radius: var(--radius-pill); overflow: hidden;
-  background: color-mix(in srgb, var(--text) 8%, transparent); margin-bottom: var(--sp-3); }
-.totals-split i { display: block; transition: width .4s var(--ease-out); }
-.totals-split i.dev { background: var(--dot-dev); }
-.totals-split i.support { background: var(--dot-support); }
-.totals-split i.autre { background: var(--dot-autre); }
-.total-line { display: flex; align-items: center; gap: var(--sp-3); padding: 11px var(--sp-1); }
-.total-line + .total-line { border-top: 1px dotted var(--dot); }
+.tot-head { display: flex; align-items: baseline; gap: var(--sp-2); padding: 0 var(--sp-1); }
+.tot-big { font-family: var(--font-display); font-weight: 600; font-size: 34px; line-height: 1;
+  letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.tot-of { font-size: 13px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.tot-pct { margin-top: 6px; padding: 0 var(--sp-1); font-size: 13px; color: var(--text-soft); }
+.tot-pct b { font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+.cov-track.tot-bar { height: 8px; margin: var(--sp-3) var(--sp-1) var(--sp-2); }
+.cov-track.tot-bar i + i { margin-left: 2px; }
+.tot-bar i.dev { background: var(--dot-dev); }
+.tot-bar i.support { background: var(--dot-support); }
+.tot-bar i.autre { background: var(--dot-autre); }
+.tot-bar i.off { background: var(--text-soft); margin-left: 2px; }
+.tot-legend { display: flex; flex-direction: column; }
+.total-line { display: flex; align-items: center; flex-wrap: wrap; column-gap: var(--sp-3); padding: 7px var(--sp-1); }
 .total-line .tdot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
 .total-line .tdot.dev { background: var(--dot-dev); }
 .total-line .tdot.support { background: var(--dot-support); }
 .total-line .tdot.autre { background: var(--dot-autre); }
-.total-line .tname { flex: 1; color: var(--text-soft); text-transform: capitalize; }
-.total-line .tamt { font-family: var(--font-display); font-weight: 600; font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.15; }
-/* Ligne « Total » du jour (gras). */
-.total-sum { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-1) var(--sp-2); }
-.total-sum .tname { flex: 1; font-weight: 700; }
-.total-sum .tamt { font-family: var(--font-display); font-weight: 600; font-size: 26px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+/* La pastille d'une légende reprend sa part de barre : le hors tâche est en encre. */
+.total-line .tdot.off { background: var(--text-soft); }
+.total-line.off .tname { text-transform: none; }
+.total-line .tname { flex: 1; font-size: 13.5px; color: var(--text-soft); text-transform: capitalize; }
+.total-line .tamt { font-family: var(--font-display); font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; }
+/* Les motifs du hors tâche, sous sa ligne, alignés sur son libellé : saisis à
+   la main, ils gardent leur casse (pas de capitale d'office). */
+.tot-reasons { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 2px var(--sp-3);
+  padding-left: calc(9px + var(--sp-3)); font-size: 12px; color: var(--text-faint); }
+.tot-reasons b { font-weight: 600; color: var(--text-soft); font-variant-numeric: tabular-nums; }
 
 /* ---------- Panneau : la carte de contenu ----------
    Le filet pointillé sur fond de page ne portait rien : il dessinait un cadre
@@ -668,7 +713,7 @@
   border-radius: var(--radius-sm); }
 .task-row .task-actions { grid-area: 1 / 3; justify-self: end; }
 .task-row .task-dur { grid-area: 1 / 4; justify-self: end; }
-.task-row + .task-row { border-top: 1px dotted var(--dot); border-top-left-radius: 0; border-top-right-radius: 0; }
+.task-row + .task-row { border-top: 1px solid var(--hairline); border-top-left-radius: 0; border-top-right-radius: 0; }
 /* `.hl` = survol croisé depuis la timeline (même rendu que le survol direct :
    la surface change, rien ne bouge). */
 .task-row:hover, .task-row.hl { background: var(--surface-2); }
@@ -709,6 +754,13 @@ button.swatch, .swatch[title], .seg-swatch[data-edit-task] { cursor: pointer; }
 /* Mini-barre de part du jour (proportion du temps de la tâche). */
 .task-share { height: 5px; background: color-mix(in srgb, var(--text) 9%, transparent); border-radius: var(--radius-pill); margin-top: 8px; overflow: hidden; max-width: 240px; }
 .task-share span { display: block; height: 100%; border-radius: var(--radius-pill); }
+/* Une durée qui change se voit changer : la part glisse de son ancienne
+   largeur à la nouvelle (TaskListView pose l'ancienne, puis la nouvelle). */
+.task-share span { transition: width .24s var(--ease-out); }
+/* Une tâche qui vient d'apparaître dans la journée (démarrée, saisie) glisse
+   en place ; les autres ne bougent pas. */
+@keyframes rowIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.task-row.enter { animation: rowIn .24s var(--ease-out); }
 
 .mini-btn { border: none; background: var(--ctl); color: var(--text-soft); border-radius: var(--radius-pill); padding: 6px 11px; font-family: var(--font-body); font-size: 12.5px; display: inline-flex; align-items: center; gap: 5px; }
 .mini-btn:hover { background: var(--ctl-hover); color: var(--text); }
@@ -927,8 +979,9 @@ input.sw {
 }
 input.sw::after {
   content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
-  border-radius: 50%; background: var(--surface);
-  transition: transform .2s var(--ease);
+  border-radius: 50%; background: var(--knob);
+  box-shadow: var(--shadow-knob);
+  transition: transform .2s var(--ease-out);
 }
 input.sw:checked { background: var(--accent); }
 input.sw:checked::after { transform: translateX(18px); background: var(--accent-text); }
@@ -1178,20 +1231,16 @@ input.sw:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 .switch-row { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; color: var(--text); cursor: pointer; user-select: none; }
 .switch-row input:not(.sw) { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
 
-/* Variante compacte, en pilule, posée à droite d'un titre de bloc (ex. « Arrondi »).
-   Actif = couleurs inversées, comme le sélecteur de jour. */
-.switch-mini {
-  align-self: center; font-size: 12.5px; font-weight: 500; color: var(--text-soft);
-  gap: 8px; padding: 5px 12px 5px 10px; background: var(--ctl);
-  border-radius: var(--radius-pill);
-  transition: background .18s var(--ease), color .18s var(--ease);
-}
-.switch-mini input { width: 14px; height: 14px; }
-.switch-mini:hover { color: var(--text); }
-.switch-mini.on { background: var(--accent-wash); color: var(--accent);
-  box-shadow: inset 0 0 0 1.5px var(--accent); }
-.switch-mini.on input { accent-color: var(--accent); }
-.switch-mini.on:hover { color: var(--accent); }
+/* Variante compacte, posée à droite d'un titre de bloc (ex. « Arrondi ») : le
+   libellé puis un petit interrupteur — le même `input.sw`, à l'échelle du
+   titre. Une case dans une pilule se lisait comme une case à cocher d'une
+   liste, ce qu'elle n'est pas. */
+.switch-mini { align-self: center; font-size: 12.5px; font-weight: 500; color: var(--text-soft); gap: 8px;
+  transition: color .15s var(--ease); }
+.switch-mini:hover, .switch-mini.on { color: var(--text); }
+input.sw.sw-sm { width: 30px; height: 18px; }
+input.sw.sw-sm::after { width: 12px; height: 12px; }
+input.sw.sw-sm:checked::after { transform: translateX(12px); }
 .switch-mini.off { opacity: .55; cursor: not-allowed; }
 .switch-mini.off input { cursor: not-allowed; }
 
@@ -1268,15 +1317,15 @@ input.sw:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 
 /* Transitions douces sur tout ce qui réagit */
 .mini-btn, .btn, .icon-btn, .daynav button, .btn-ghost, .btn-back, .weekdays button,
-.swatch, .total-line {
+.swatch {
   transition: background-color .15s var(--ease), color .15s var(--ease),
               transform .12s var(--ease), box-shadow .15s var(--ease);
 }
 
 /* Feedback sobre, cohérent avec le reste : survol = changement de fond (défini
    plus haut), appui = léger enfoncement. Pas d'élévation ni de zoom du glyphe. */
-.ctl-main, .ctl-btn { transition: background-color .15s var(--ease), color .15s var(--ease), transform .12s var(--ease); }
-.ctl-main:active, .ctl-btn:active { transform: scale(.94); }
+.ctl-main, .ctl-btn { transition: background-color .2s var(--ease), color .2s var(--ease), transform .14s var(--ease-out); }
+.ctl-main:active, .ctl-btn:active { transform: scale(.96); }
 .mini-btn:active, .btn:active, .icon-btn:active, .daynav button:active, .btn-ghost:active,
 .btn-back:active, .weekdays button:active,
 .backup-pill:active { transform: scale(.92); }
@@ -1286,7 +1335,11 @@ button.swatch:hover, .swatch[title]:hover { transform: scale(1.18); }
 /* Petites récompenses */
 .mini-btn.copied { animation: pop .35s var(--ease-spring); }
 #themeToggle .icon { animation: popIn .28s var(--ease-spring); }
-.ctl-main .glyph .icon { animation: popIn .22s var(--ease-spring); }
+/* Démarrer ↔ Pause : l'icône se permute (échelle + flou + opacité) pendant
+   que le fond passe de l'accent à l'encre — un seul geste, pas deux sauts. */
+@keyframes glyphSwap { from { opacity: 0; transform: scale(.25); filter: blur(4px); }
+                       to   { opacity: 1; transform: none; filter: none; } }
+.ctl-main .glyph .icon { animation: glyphSwap .2s var(--ease-swap); }
 
 /* Entrée des écrans & modales */
 #appScreen, .settings-screen, .tools-screen { animation: fade .22s var(--ease); }
@@ -1650,7 +1703,7 @@ select option { background-color: var(--surface); color: var(--text); }
 .tt { display: grid; grid-template-columns: 14px minmax(0, 1fr) 44px 62px;
   align-items: center; gap: var(--sp-3); padding: 10px var(--sp-3); border-radius: var(--radius-sm);
   cursor: pointer; }
-.tt + .tt { border-top: 1px dotted var(--dot); border-top-left-radius: 0; border-top-right-radius: 0; }
+.tt + .tt { border-top: 1px solid var(--hairline); border-top-left-radius: 0; border-top-right-radius: 0; }
 .tt:hover { background: var(--surface-2); }
 .tt-main { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 /* `.stat-bar-track` porte `flex: 1` pour s'étirer en LARGEUR dans une ligne

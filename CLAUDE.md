@@ -137,6 +137,18 @@ déjà à maintenant »).
   total du jour réel (`DayTotalView`) · outils. Le chrono reste visible sur tous
   les onglets et au défilement. Sous 960 px, l'instrument passe sur sa propre
   rangée. Le bandeau du repos des yeux est une fine bande sous l'en-tête.
+- **Le chrono de l'en-tête = le temps de la tâche AUJOURD'HUI** (borné par
+  `startOfDay`/`addDays`, base mémoïsée recalculée passé minuit) ; le cumul tous
+  jours est dans son infobulle. **Le titre du document est tenu par
+  `HeroView.updateTitle()`** (« 1:12 · MOD-140 » en marche, le nom de l'app
+  sinon), appelé par `App.#onTick` **avant** le retour « onglet caché » : c'est
+  onglet caché qu'on le lit. `HeaderView` n'écrit plus `document.title`.
+- **Mouvement** (détail : `DESIGN_SYSTEM.md` §5) : 150-250 ms, une raison par
+  mouvement. `TaskListView` garde la mémoire du rendu précédent (`#prevDay`,
+  `#prevShare`) pour n'animer que la ligne qui APPARAÎT (`.enter`) et la part
+  qui CHANGE — la liste est reconstruite à chaque rendu, sans cette mémoire
+  tout entrerait toutes les 15 s. Le changement de jour (`App.#daySwap`) est un
+  fondu WAAPI d'opacité .4 → 1, jamais depuis 0 : ← → se répète au clavier.
 - Écrans : `#appScreen` (onglets Journée/Segments/Saisie/Tâches/Stats) vs `#settingsScreen` /
   `#guideScreen` / `#toolsScreen` (pages pleines, ouvertes via le header). `showScreen()`.
 - Onglets gérés par `TabsView` ; le sélecteur de jour (`#dayHead`) est masqué sur
@@ -799,8 +811,10 @@ depuis la modale, qui ne fait que le corriger.
   manque) et **sans couleur de tâche** (ce n'est pas de l'acquis) : `--off-fill`,
   un jeton dérivé de l'encre comme `--ctl`, sous `--gap-ring`. Aucune pastille de
   couleur (`.o-dot.off`, `.seg-swatch.off` = carré vide à anneau), `data-color`
-  vide pour l'infobulle, barres de part en `--text-soft`. La couverture a
-  **deux parts** (accent = tracé, encre = justifié). CSV : `type` = `hors`,
+  vide pour l'infobulle, barres de part en `--text-soft`. Dans Totaux, la barre
+  de couverture **est** la composition du jour : une part par type, puis le hors
+  tâche en encre, sur la piste de l'horaire planifié (une seule barre : la
+  barre de composition séparée a été retirée). CSV : `type` = `hors`,
   `jira` vide, colonne `kind` (`task|off`).
 - Testé dans `checks/domaine.mjs` §12.
 

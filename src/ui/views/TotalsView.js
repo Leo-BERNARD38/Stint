@@ -4,13 +4,15 @@ import { fmtClock } from "../../utils/datetime.js";
 import { icon } from "../icons.js";
 
 /**
- * Aside « Totaux » de l'onglet Journée : ventilation par type, total du jour +
- * copie Déc./Jira, bloc « Temps non tracé » (liste des trous avec bouton
- * Combler, ou état zéro) et **couverture** du jour. La carte « Total du jour »
- * avec la scène day-glyph vit dans le héros, toujours visible (DayTotalView).
- *
- * La couverture est posée ici, sous le temps non tracé, parce que les deux sont
- * les deux faces d'une même mesure : ce qui est tracé, ce qui ne l'est pas.
+ * Aside « Totaux » de l'onglet Journée, lu de haut en bas comme une réponse :
+ *   1. combien — le total du jour, en grand, « sur » l'horaire planifié ;
+ *   2. est-ce assez — la part de la journée couverte, en phrase puis en barre ;
+ *   3. de quoi — la légende de la barre (un type par ligne, puis le hors tâche) ;
+ *   4. ce qui manque — les trous, chacun avec « Combler ».
+ * La barre de couverture EST la composition du jour : une part par type, plus
+ * le hors tâche, sur la piste de l'horaire. Avant, deux barres (composition en
+ * tête, couverture en pied) disaient la même journée à deux échelles, et le
+ * pourcentage — la réponse à « où j'en suis » — tombait en bas du rail.
  */
 export class TotalsView {
   constructor(app) {
@@ -21,162 +23,132 @@ export class TotalsView {
 
   render(viewDay) {
     const fmt = this.app.formatter;
+    const calc = this.app.calc;
     // Suit l'interrupteur « Arrondi » des Tâches du jour : les totaux affichés
     // restent la somme exacte des lignes lues juste à côté.
     const s = this.app.store.settings;
-    const { total, byType, segments, rounded, off } =
-      this.app.calc.totalsForDay(viewDay, !!s.roundedDay);
+    const { total, byType, rounded, off } = calc.totalsForDay(viewDay, !!s.roundedDay);
+    const plannedMs = calc.plannedMsForDay(viewDay);
     this.root.innerHTML = "";
     this.root.classList.toggle("is-rounded", !!rounded);
 
-    if (segments.length === 0) {
-      this.root.appendChild(createEl("div", { className: "empty", text: "Rien de tracé ce jour." }));
-    } else {
-      // La composition du jour en une barre, avant les chiffres : trois lignes
-      // de durées ne disent pas la PART de chacune ; une barre empilée, si.
-      this.#renderSplit(byType, total);
-      // ventilation par type
-      for (const type of TASK_TYPES.filter((t) => byType[t] > 0)) {
+    // 1-2. Le chiffre, et sa mesure.
+    const covered = total + off.total;
+    const pct = plannedMs > 0 ? Math.round((covered / plannedMs) * 100) : null;
+    this.root.appendChild(createEl("div", {
+      className: "tot-head",
+      html:
+        `<span class="tot-big tamt">${fmt.clock(total / 60000)}</span>` +
+        (plannedMs > 0 ? `<span class="tot-of">sur ${fmt.clock(plannedMs / 60000)}</span>` : ""),
+    }));
+    this.root.appendChild(createEl("div", {
+      className: "tot-pct",
+      html: pct == null
+        ? "Jour non planifié"
+        : `<b>${pct}&nbsp;%</b> de la journée ${off.total > 0 ? "tracée ou justifiée" : "tracée"}`,
+    }));
+    this.#renderBar(byType, off.total, plannedMs, pct);
+
+    // 3. La légende : une ligne par type présent, puis le hors tâche.
+    const legend = createEl("div", { className: "tot-legend" });
+    for (const type of TASK_TYPES.filter((t) => byType[t] > 0)) {
+      legend.appendChild(createEl("div", {
+        className: "total-line",
+        html:
+          `<span class="tdot ${type}"></span>` +
+          `<span class="tname">${escapeHtml(type)}</span>` +
+          `<span class="tamt">${fmt.clock(byType[type] / 60000)}</span>`,
+      }));
+    }
+    if (off.total > 0) legend.appendChild(this.#offLine(fmt, off));
+    if (legend.childElementCount) this.root.appendChild(legend);
+
+    // 4. Ce qui manque.
+    this.#renderUntracked(viewDay, fmt, plannedMs);
+  }
+
+  /**
+   * La barre : une part par type (dans l'ordre stable de TASK_TYPES) puis le
+   * hors tâche, sur la piste de l'horaire planifié. Au-delà de 100 %, elle se
+   * normalise sur ce qui est couvert (elle ne peut pas déborder de sa piste) —
+   * le pourcentage, lui, dit la vérité. Un jour non planifié n'a pas de piste :
+   * la barre devient la seule composition du pointé.
+   */
+  #renderBar(byType, offMs, plannedMs, pct) {
+    const covered = TASK_TYPES.reduce((a, t) => a + (byType[t] || 0), 0) + offMs;
+    if (plannedMs <= 0 && covered <= 0) return;
+    const base = Math.max(plannedMs, covered);
+    const parts = TASK_TYPES.filter((t) => byType[t] > 0)
+      .map((t) => `<i class="${t}" style="width:${(byType[t] / base) * 100}%"></i>`);
+    if (offMs > 0) parts.push(`<i class="off" style="width:${(offMs / base) * 100}%"></i>`);
+    this.root.appendChild(createEl("div", {
+      className: "cov-track tot-bar",
+      attrs: pct == null ? { "aria-hidden": "true" }
+        : { role: "img", "aria-label": `${pct} % de la journée planifiée est tracée ou justifiée` },
+      html: parts.join(""),
+    }));
+  }
+
+  /**
+   * Hors tâche : les vides JUSTIFIÉS du jour (pause, réunion…). Une ligne de
+   * légende comme les types — c'est une part de la barre —, ses motifs en
+   * dessous, en petit : on les lit si on les cherche.
+   */
+  #offLine(fmt, off) {
+    const rows = [...off.byReason.values()].sort((a, b) => b.ms - a.ms);
+    const line = createEl("div", {
+      className: "total-line off",
+      html:
+        `<span class="tdot off"></span>` +
+        `<span class="tname">Hors tâche</span>` +
+        `<span class="tamt">${fmt.clock(off.total / 60000)}</span>`,
+    });
+    line.appendChild(createEl("div", {
+      className: "tot-reasons",
+      html: rows.map(({ label, ms }) =>
+        `<span>${escapeHtml(label)} <b>${fmt.clock(ms / 60000)}</b></span>`).join(""),
+    }));
+    return line;
+  }
+
+  /** Temps non tracé : les trous restants, chacun avec « Combler » — ou l'état zéro. */
+  #renderUntracked(viewDay, fmt, plannedMs) {
+    const gaps = this.app.calc.gapsForDay(viewDay);
+    if (!gaps.length) {
+      // « Rien ne manque » n'a de sens que pour une journée travaillée et entamée.
+      if (plannedMs > 0 && viewDay.getTime() <= Date.now()) {
         this.root.appendChild(createEl("div", {
-          className: "total-line",
-          html:
-            `<span class="tdot ${type}"></span>` +
-            `<span class="tname">${escapeHtml(type)}</span>` +
-            `<span class="tamt">${fmt.clock(byType[type] / 60000)}</span>`,
+          className: "untracked-zero",
+          html: icon("check", { size: 15 }) + "<span>Journée entièrement tracée</span>",
         }));
       }
-      // total du jour
-      this.root.appendChild(createEl("div", {
-        className: "total-sum",
-        html: `<span class="tname">Total</span><span class="tamt">${fmt.clock(total / 60000)}</span>`,
-      }));
+      return;
     }
-
-    this.#renderUntracked(viewDay, fmt);
-    this.#renderOff(viewDay, fmt, off);
-    this.#renderCoverage(viewDay, fmt, total, off.total);
-  }
-
-  /**
-   * Hors tâche : les vides JUSTIFIÉS du jour (pause, réunion…), une ligne par
-   * motif. Entre « non tracé » et la couverture, parce que c'est ce qui fait
-   * passer de l'un à l'autre : un trou expliqué n'est plus un manque. Une
-   * journée est courte, on liste tout — le regroupement « exceptionnels » n'a
-   * de sens que sur une période (Stats).
-   */
-  #renderOff(viewDay, fmt, off) {
-    if (!off || off.total <= 0) return;
-    const plannedMs = this.app.calc.plannedMsForDay(viewDay);
-    const block = createEl("div", { className: "offblock" });
-    block.appendChild(createEl("div", {
-      className: "untracked-head",
-      html:
-        `<span class="k">Hors tâche</span>` +
-        `<span class="untracked-total has">${fmt.clock(off.total / 60000)}</span>`,
-    }));
-    const list = createEl("div", { className: "untracked-list" });
-    const rows = [...off.byReason.values()].sort((a, b) => b.ms - a.ms);
-    for (const { label, ms } of rows) {
-      list.appendChild(createEl("div", {
-        className: "untracked-row off-row",
-        html:
-          `<span class="ut-dot off"></span>` +
-          `<span class="off-label">${escapeHtml(label)}</span>` +
-          `<span class="ut-dur">${fmt.clock(ms / 60000)}</span>`,
-      }));
-    }
-    block.appendChild(list);
-    if (plannedMs > 0) {
-      block.appendChild(createEl("div", {
-        className: "off-share",
-        text: `${Math.round((off.total / plannedMs) * 100)} % de la journée planifiée`,
-      }));
-    }
-    this.root.appendChild(block);
-  }
-
-  /** Barre empilée : une part par type, dans l'ordre stable de TASK_TYPES. */
-  #renderSplit(byType, total) {
-    if (total <= 0) return;
-    const parts = TASK_TYPES.filter((t) => byType[t] > 0)
-      .map((t) => `<i class="${t}" style="width:${(byType[t] / total) * 100}%"></i>`)
-      .join("");
-    this.root.appendChild(createEl("div", { className: "totals-split", html: parts }));
-  }
-
-  /**
-   * Couverture : la part de la journée PLANIFIÉE qui est effectivement tracée.
-   * Rien à afficher un jour non travaillé — il n'y a alors pas de dénominateur,
-   * et une barre vide y raconterait un retard imaginaire.
-   */
-  #renderCoverage(viewDay, fmt, totalMs, offMs = 0) {
-    const plannedMs = this.app.calc.plannedMsForDay(viewDay);
-    if (plannedMs <= 0) return;
-    // Un vide justifié compte dans la couverture (la journée est expliquée)
-    // sans compter dans le travaillé : la barre a donc DEUX parts, l'accent
-    // pour le tracé, l'encre pour le hors tâche.
-    const ratio = (totalMs + offMs) / plannedMs;
-    const pct = Math.round(ratio * 100);
-    // La barre plafonne à 100 % (elle ne peut pas déborder de sa piste) mais le
-    // pourcentage, lui, dit la vérité : une journée à 118 % s'affiche à 118 %.
-    const scale = ratio > 1 ? 1 / ratio : 1;
-    const wWork = Math.max(0, (totalMs / plannedMs) * 100 * scale);
-    const wOff = Math.max(0, (offMs / plannedMs) * 100 * scale);
-    const done = ratio >= 1;
-
-    this.root.appendChild(createEl("div", {
-      className: "coverage" + (done ? " is-done" : ""),
-      html:
-        `<div class="cov-top">` +
-          `<span class="cov-pct">${pct} %</span>` +
-          `<span class="cov-k">de la journée planifiée</span>` +
-        `</div>` +
-        `<div class="cov-track" role="img" aria-label="${pct} % de la journée planifiée est tracée ou justifiée">` +
-          `<i style="width:${wWork}%"></i>` +
-          (offMs > 0 ? `<i class="off" style="width:${wOff}%"></i>` : "") +
-        `</div>` +
-        `<div class="cov-lab">` +
-          `<span>${fmt.clock(totalMs / 60000)} tracées${offMs > 0 ? ` · ${fmt.clock(offMs / 60000)} hors tâche` : ""}</span>` +
-          `<span>${fmt.clock(plannedMs / 60000)} planifiées</span>` +
-        `</div>`,
-    }));
-  }
-
-  /** Bloc « Temps non tracé » : trous restants + bouton Combler, ou état zéro. */
-  #renderUntracked(viewDay, fmt) {
-    const gaps = this.app.calc.gapsForDay(viewDay);
     const totalMs = gaps.reduce((a, [s, e]) => a + (e - s), 0);
     const block = createEl("div", { className: "untracked" });
     block.appendChild(createEl("div", {
       className: "untracked-head",
       html:
-        `<span class="k">Temps non tracé</span>` +
-        `<span class="untracked-total ${gaps.length ? "has" : "clear"}">${gaps.length ? fmt.clock(totalMs / 60000) : "0:00"}</span>`,
+        `<span class="ut-dot"></span>` +
+        `<span class="k">Non tracé</span>` +
+        `<span class="untracked-total">${fmt.clock(totalMs / 60000)}</span>`,
     }));
-
-    if (gaps.length) {
-      const list = createEl("div", { className: "untracked-list" });
-      for (const [gs, ge] of gaps) {
-        const row = createEl("div", {
-          className: "untracked-row",
-          html:
-            `<span class="ut-dot"></span>` +
-            `<span class="ut-range">${fmtClock(new Date(gs))} → ${fmtClock(new Date(ge))}</span>` +
-            `<span class="ut-dur">${fmt.clock((ge - gs) / 60000)}</span>`,
-        });
-        row.appendChild(createEl("button", {
-          className: "mini-btn ut-fill", text: "Combler",
-          on: { click: () => this.app.openFillForGap(gs, ge) },
-        }));
-        list.appendChild(row);
-      }
-      block.appendChild(list);
-    } else {
-      block.appendChild(createEl("div", {
-        className: "untracked-zero",
-        html: icon("check", { size: 15 }) + "<span>Journée entièrement tracée</span>",
+    const list = createEl("div", { className: "untracked-list" });
+    for (const [gs, ge] of gaps) {
+      const row = createEl("div", {
+        className: "untracked-row",
+        html:
+          `<span class="ut-range">${fmtClock(new Date(gs))} – ${fmtClock(new Date(ge))}</span>` +
+          `<span class="ut-dur">${fmt.clock((ge - gs) / 60000)}</span>`,
+      });
+      row.appendChild(createEl("button", {
+        className: "mini-btn ut-fill", text: "Combler",
+        attrs: { title: `Combler ${fmtClock(new Date(gs))} – ${fmtClock(new Date(ge))} : une tâche ou un motif` },
+        on: { click: () => this.app.openFillForGap(gs, ge) },
       }));
+      list.appendChild(row);
     }
+    block.appendChild(list);
     this.root.appendChild(block);
   }
 }

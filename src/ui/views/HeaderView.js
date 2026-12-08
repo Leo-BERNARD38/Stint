@@ -16,7 +16,7 @@ export class HeaderView {
     this.wordmark.addEventListener("input", (e) => {
       const name = e.target.value.trim();
       this.app.store.setAppName(name);
-      document.title = name || "Stint";
+      this.app.hero.updateTitle();
     });
     this.wordmark.addEventListener("blur", () => {
       if (!this.wordmark.value.trim()) this.app.store.setAppName("Stint");
@@ -29,7 +29,7 @@ export class HeaderView {
   render() {
     const { settings, segments, meta } = this.app.store;
     const name = settings.appName || "Stint";
-    document.title = name;
+    // Le titre du document est tenu par HeroView (il porte le chrono qui tourne).
     if (document.activeElement !== this.wordmark) this.wordmark.value = name;
 
     // Mémos ouverts : un compteur en lavis (N3, « ça se clique »), jamais en

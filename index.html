@@ -132,11 +132,11 @@
 
     <!-- ============================ NAVIGATION PAR ONGLETS ============================ -->
     <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="journee" role="tab">Journée</button>
-      <button class="tab" data-tab="segments" role="tab">Segments</button>
-      <button class="tab" data-tab="saisie" role="tab">Saisie</button>
-      <button class="tab" data-tab="taches" role="tab">Tâches</button>
-      <button class="tab" data-tab="stats" role="tab">Stats</button>
+      <button class="tab active" data-tab="journee" data-text="Journée" role="tab" aria-selected="true">Journée</button>
+      <button class="tab" data-tab="segments" data-text="Segments" role="tab" aria-selected="false">Segments</button>
+      <button class="tab" data-tab="saisie" data-text="Saisie" role="tab" aria-selected="false">Saisie</button>
+      <button class="tab" data-tab="taches" data-text="Tâches" role="tab" aria-selected="false">Tâches</button>
+      <button class="tab" data-tab="stats" data-text="Stats" role="tab" aria-selected="false">Stats</button>
     </nav>
 
     <!-- Sélecteur de jour : commun à Journée et Segments (masqué sur Tâches) -->
@@ -166,8 +166,8 @@
             Tâches du jour
             <span class="grow"></span>
             <label class="switch-row switch-mini" id="roundedDayRow">
-              <input type="checkbox" id="roundedDay">
               <span id="roundedDayLabel">Arrondi</span>
+              <input type="checkbox" id="roundedDay" class="sw sw-sm">
             </label>
           </div>
           <div class="task-list" id="taskList"></div>
@@ -534,7 +534,7 @@
           <!-- ---------------------------- 04 · Segments ---------------------------- -->
           <section class="set-group" id="set-segments">
             <h3>Segments</h3>
-            <p class="muted">Deux garde-fous du chrono (Play, Pause, Reprendre, Terminer) pour une
+            <p class="muted">Deux garde-fous du chrono (Démarrer, Pause, Reprendre, Terminer) pour une
               timeline qui ne s'émiette pas. Une saisie à la main n'est jamais concernée.</p>
             <div class="set-row">
               <span class="set-lab">
@@ -798,7 +798,7 @@
           <ul class="guide-actions">
             <li>
               <span class="ga-icon play" data-icon="play" data-icon-size="22"></span>
-              <div><b>Play / Pause</b> <kbd>Espace</kbd><p>Démarre ou met en pause le chrono de la tâche active.</p></div>
+              <div><b>Démarrer / Pause</b> <kbd>Espace</kbd><p>Démarre ou met en pause le chrono de la tâche active. Le chrono de l'en-tête compte le temps de la tâche <b>aujourd'hui</b> (le cumul de tous les jours est dans son infobulle), et le titre de l'onglet le reprend quand ça tourne.</p></div>
             </li>
             <li>
               <span class="ga-icon new" data-icon="plus" data-icon-size="22"></span>
@@ -901,7 +901,7 @@
           <p>
             Et deux garde-fous du chrono, réglables (Réglages › Segments) : reprendre la
             <b>même tâche</b> dans les 2 minutes rouvre le segment plutôt que d'en créer un ; un
-            segment arrêté avant <b>1 minute</b> est jeté, pas conservé — un double-clic sur Play
+            segment arrêté avant <b>1 minute</b> est jeté, pas conservé — un double-clic sur Démarrer
             ou une reprise sur la mauvaise tâche ne laissent pas de confetti dans la timeline.
             Rien de tout cela ne touche à un segment saisi à la main.
           </p>

@@ -1,5 +1,5 @@
 import { el, escapeHtml } from "../../utils/dom.js";
-import { fmtClock } from "../../utils/datetime.js";
+import { fmtClock, startOfDay, addDays } from "../../utils/datetime.js";
 import { icon } from "../icons.js";
 
 /** Décompte court : mm:ss sous l'heure, H:mm:ss au-delà. Le repos des yeux se
@@ -18,7 +18,9 @@ function mmss(ms) {
 export class HeroView {
   #playMode = null; // évite de ré-injecter (et ré-animer) le glyphe à chaque rendu
   #liveTaskId = null; // tâche dont le total vif est mémoïsé (cf. tick)
-  #liveBaseMs = 0;    // somme des segments TERMINÉS de cette tâche, rafraîchie à chaque render (= chaque "change")
+  #liveBaseMs = 0;    // segments TERMINÉS de cette tâche AUJOURD'HUI, rafraîchi à chaque render (= chaque "change")
+  #liveDay = 0;       // minuit du jour de #liveBaseMs : passé minuit, le chrono repart de la journée neuve
+  #title = "";        // dernier titre de document posé (on ne réécrit pas à l'identique)
   #shownTaskId = null; // tâche affichée (en cours OU en pause) → clic sur la pastille = édition
   #eyeState = null;    // dernier état du bandeau repos : off | idle | wait | rest
 
@@ -98,15 +100,21 @@ export class HeroView {
         `<span class="type-badge type-${task.type}">${escapeHtml(task.type)}</span>` +
         (running ? `<span class="active-started">depuis ${fmtClock(new Date(seg.startMs()))}</span>` : "");
       this.timer.classList.remove("idle");
+      // Le chrono dit le temps de la tâche AUJOURD'HUI — c'est ce qu'on reporte
+      // le soir. Le cumul de tous les jours (qui faisait lire « 14:32:10 » à
+      // 9 h du matin) passe dans l'infobulle.
+      const fmt = this.app.formatter;
+      this.timer.title = `Aujourd'hui sur cette tâche · ${fmt.clock(this.app.calc.taskTotalMs(task.id) / 60000)} au total`;
       if (running) {
-        // Mémoïse le total des segments terminés ; le segment en cours est ajouté
+        // Mémoïse les segments terminés du jour ; le segment en cours est ajouté
         // à chaque tick (cf. tick) → pas de balayage complet/seconde.
         this.#liveTaskId = task.id;
-        this.#liveBaseMs = this.#completedMsFor(task.id);
+        this.#liveBaseMs = this.#completedTodayMs(task.id);
       } else {
-        // En pause : total figé (aucun tick ne l'écrase, pas de segment actif).
+        // En pause : total du jour figé (aucun tick ne l'écrase, pas de segment actif).
         this.#liveTaskId = null;
-        this.timer.textContent = this.app.formatter.hms(this.app.calc.taskTotalMs(task.id));
+        const [ds, de] = this.#today();
+        this.timer.textContent = fmt.hms(this.app.calc.taskTotalMs(task.id, ds, de));
       }
     } else {
       this.label.textContent = "Tâche active";
@@ -117,6 +125,7 @@ export class HeroView {
       this.extra.innerHTML = "";
       this.timer.classList.add("idle");
       this.timer.textContent = "0:00:00";
+      this.timer.title = "";
       this.#liveTaskId = null;
     }
     this.tick();
@@ -126,6 +135,27 @@ export class HeroView {
   tick() {
     this.#tickTimer();
     this.#renderEye();
+    this.updateTitle();
+  }
+
+  /**
+   * Titre du document (onglet, barre de la fenêtre PWA, barre des tâches) :
+   * « 1:12 · MOD-140 » quand un chrono tourne, le nom de l'app sinon. C'est
+   * souvent le seul endroit où l'on voit Stint en travaillant ailleurs — d'où
+   * son appel même onglet caché (cf. `App.#onTick`). À la minute : la seconde
+   * ferait clignoter la barre des tâches pour rien.
+   */
+  updateTitle() {
+    const app = this.app.store.settings.appName || "Stint";
+    const seg = this.app.store.activeSegment();
+    const task = seg ? this.app.store.activeTask() : null;
+    let title = app;
+    if (task) {
+      const [ds, de] = this.#today();
+      const ms = this.app.calc.taskTotalMs(task.id, ds, de);
+      title = `${this.app.formatter.clock(ms / 60000)} · ${task.displayName}`;
+    }
+    if (title !== this.#title) document.title = this.#title = title;
   }
 
   /** N'actualise que le chrono de la tâche réellement en cours (laisse figé
@@ -133,10 +163,13 @@ export class HeroView {
   #tickTimer() {
     const seg = this.app.store.activeSegment();
     if (!seg || seg.taskId !== this.#liveTaskId) return;
+    const [ds, de] = this.#today();
+    // Minuit passé chrono en marche : la base mémoïsée est celle d'hier.
+    if (ds !== this.#liveDay) this.#liveBaseMs = this.#completedTodayMs(seg.taskId);
     // Segments terminés mémoïsés (au dernier « change ») + part vive du segment en
     // cours : strictement égal à calc.taskTotalMs(seg.taskId), sans reparcourir
     // tout l'historique chaque seconde.
-    this.timer.textContent = this.app.formatter.hms(this.#liveBaseMs + this.app.calc.segmentMs(seg));
+    this.timer.textContent = this.app.formatter.hms(this.#liveBaseMs + this.app.calc.segmentMs(seg, ds, de));
   }
 
   /**
@@ -206,12 +239,20 @@ export class HeroView {
     this.eyeSweep.style.width = state === "rest" ? ((1 - frac) * 100).toFixed(1) + "%" : "0%";
   }
 
-  /** Somme des segments TERMINÉS d'une tâche (le segment en cours est ajouté au tick). */
-  #completedMsFor(taskId) {
+  /** Bornes [minuit, minuit suivant] d'aujourd'hui, en ms (par `addDays` : juste aux changements d'heure). */
+  #today() {
+    const d = startOfDay(new Date());
+    return [d.getTime(), addDays(d, 1).getTime()];
+  }
+
+  /** Segments TERMINÉS d'une tâche, bornés à aujourd'hui (le segment en cours est ajouté au tick). */
+  #completedTodayMs(taskId) {
     const { calc, store } = this.app;
+    const [ds, de] = this.#today();
+    this.#liveDay = ds;
     let ms = 0;
     for (const s of store.segments) {
-      if (s.taskId === taskId && !s.isRunning) ms += calc.segmentMs(s);
+      if (s.taskId === taskId && !s.isRunning) ms += calc.segmentMs(s, ds, de);
     }
     return ms;
   }

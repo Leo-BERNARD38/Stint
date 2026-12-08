@@ -1,5 +1,5 @@
 import { el, createEl, escapeHtml } from "../../utils/dom.js";
-import { sameDay } from "../../utils/datetime.js";
+import { sameDay, fmtDateInput } from "../../utils/datetime.js";
 import { taskActions, taskBadgesHtml } from "../components/TaskActions.js";
 import { memoBadge } from "../components/MemoList.js";
 
@@ -9,6 +9,13 @@ import { memoBadge } from "../components/MemoList.js";
  * les totaux arrondis au bloc du type de chaque tâche (les blocs de la Saisie).
  */
 export class TaskListView {
+  // Ce que la liste montrait au rendu précédent, pour n'animer QUE ce qui a
+  // changé : une ligne qui apparaît (tâche démarrée), une part qui bouge. La
+  // liste est reconstruite à chaque rendu — sans mémoire, tout « entrerait »
+  // toutes les 15 s, ou rien ne bougerait jamais.
+  #prevDay = null;
+  #prevShare = new Map();
+
   constructor(app) {
     this.app = app;
     this.list = el("taskList");
@@ -28,6 +35,15 @@ export class TaskListView {
       this.app.highlightTask(row ? row.getAttribute("data-task") : null);
     });
     this.list.addEventListener("mouseleave", () => this.app.highlightTask(null));
+    // État vide : les raccourcis sont aussi des boutons.
+    this.list.addEventListener("click", (e) => {
+      const b = e.target.closest?.("[data-empty]");
+      if (!b) return;
+      const act = b.getAttribute("data-empty");
+      if (act === "play") this.app.togglePlayStop();
+      else if (act === "new") this.app.openNewTask();
+      else if (act === "resume") this.app.openResume();
+    });
   }
 
   render(viewDay) {
@@ -40,10 +56,16 @@ export class TaskListView {
     const { byTask } = calc.totalsForDay(viewDay, rounded);
     const taskIds = [...byTask.keys()];
 
+    const dayKey = fmtDateInput(viewDay);
+    const sameList = dayKey === this.#prevDay;
+    const prevShare = sameList ? this.#prevShare : new Map();
+    this.#prevDay = dayKey;
+    this.#prevShare = new Map();
+
     if (taskIds.length === 0) {
       this.list.innerHTML = sameDay(viewDay, new Date())
-        ? '<div class="empty">Aucune tâche. Appuyez sur « Play » ou « Nouvelle tâche ».</div>'
-        : '<div class="empty">Rien de tracé ce jour.</div>';
+        ? this.#emptyToday()
+        : '<div class="empty">Rien de pointé ce jour.</div>';
       return;
     }
 
@@ -57,15 +79,46 @@ export class TaskListView {
     const activeSeg = store.activeSegment();
     const maxMs = Math.max(1, ...[...byTask.values()]);
     let prevDone = false; // pour aérer/séparer le groupe des terminées (en bas)
+    const moving = [];    // parts à faire glisser de leur ancienne largeur à la nouvelle
     for (const id of taskIds) {
       const t = store.taskById(id);
       if (!t) continue;
       const ms = byTask.get(id) ?? 0;
-      const row = this.#row(t, ms / 60000, activeSeg?.taskId === id, (ms / maxMs) * 100);
+      const share = (ms / maxMs) * 100;
+      const row = this.#row(t, ms / 60000, activeSeg?.taskId === id, share);
       if (t.done && !prevDone) row.classList.add("done-sep"); // 1ʳᵉ terminée : séparateur
       prevDone = !!t.done;
+      this.#prevShare.set(id, share);
+      // Une tâche qui n'était pas là au rendu précédent du MÊME jour vient
+      // d'être démarrée ou saisie : elle glisse en place. Au changement de jour,
+      // rien n'entre — c'est toute la liste qui change, pas une ligne.
+      if (sameList && !prevShare.has(id)) row.classList.add("enter");
+      else if (prevShare.has(id) && Math.abs(prevShare.get(id) - share) >= 1) {
+        const bar = row.querySelector(".task-share span");
+        bar.style.width = prevShare.get(id) + "%";
+        moving.push([bar, share]);
+      }
       this.list.appendChild(row);
     }
+    // La part part de son ancienne largeur (posée ci-dessus) et la transition
+    // CSS la mène à la nouvelle : une durée qui change se VOIT changer.
+    if (moving.length) requestAnimationFrame(() => {
+      for (const [bar, share] of moving) bar.style.width = share + "%";
+    });
+  }
+
+  /** État vide d'aujourd'hui : ce qu'on peut faire, avec ses touches — et cliquable. */
+  #emptyToday() {
+    const last = this.app.store.lastUsedTask();
+    const key = (k, label, act) =>
+      `<button type="button" class="empty-act" data-empty="${act}"><kbd>${k}</kbd><span>${label}</span></button>`;
+    return '<div class="empty empty-start">' +
+      '<p class="empty-lead">Rien de pointé aujourd\'hui</p>' +
+      '<div class="empty-acts">' +
+        (last ? key("Espace", `Reprendre ${escapeHtml(last.displayName)}`, "play") : "") +
+        key("N", "Nouvelle tâche", "new") +
+        key("R", "Reprendre une tâche", "resume") +
+      '</div></div>';
   }
 
   /**
@@ -79,8 +132,11 @@ export class TaskListView {
     const active = !!s.roundedDay;
     this.toggle.checked = active;
     this.toggleRow.classList.toggle("on", active);
-    this.toggleRow.title = `Arrondir chaque tâche au bloc de son type, au plus proche : ` +
-      `dev ${st.dev} min · support ${st.support} min · autre ${st.autre} min`;
+    // L'interrupteur seul ne dit pas ce qu'il change : l'infobulle le dit, avec
+    // les blocs en vigueur — c'est exactement ce que la Saisie déclarera.
+    this.toggleRow.title = `Arrondi : chaque tâche au bloc le plus proche de son type ` +
+      `(dev ${st.dev} min · support ${st.support} min · autre ${st.autre} min), ` +
+      `comme dans la Saisie. Le temps pointé n'est pas modifié.`;
     this.toggleLabel.textContent = "Arrondi";
     return active;
   }
