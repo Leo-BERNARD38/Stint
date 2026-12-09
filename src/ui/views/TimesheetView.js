@@ -358,7 +358,8 @@ export class TimesheetView {
     this.pop.classList.add("show");
     this.backdrop.classList.add("show");
     this.#position(anchor);
-    if (!window.matchMedia("(max-width: 760px)").matches) reveal(this.pop); // depuis le point cliqué
+    // Elle sort de la case : par le haut si elle est posée dessous, et inversement.
+    if (!window.matchMedia("(max-width: 760px)").matches) reveal(this.pop, { y: this.popBelow ? -6 : 6 });
     this.render(); // marque l'ouvreur
     const input = this.pop.querySelector("[data-ts-min]");
     input?.focus();
@@ -407,8 +408,7 @@ export class TimesheetView {
     const roomAbove = a.top - 6 - MARGIN;
     const isBelow = ph <= roomBelow || roomBelow >= roomAbove;
     pop.style.top = (isBelow ? a.bottom - h.top + 6 : a.top - h.top - ph - 6) + "px";
-    // La carte se déploie depuis le bord tourné vers ce qu'on a cliqué.
-    pop.style.transformOrigin = isBelow ? "top center" : "bottom center";
+    this.popBelow = isBelow; // le sens de son entrée (cf. #openPop)
   }
 
   #renderPop() {

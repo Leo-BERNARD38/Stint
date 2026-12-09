@@ -77,7 +77,7 @@ Héritent de `Modal` (ouverture, `[data-close]`, clic hors carte).
 | Fichier | Rôle | Exporte |
 |---|---|---|
 | `ui/modals/EditTaskModal.js` | Édition d'une tâche : nom (qui porte la clé Jira), type (chips), couleur (color picker libre), lien externe (une URL Jira, par exemple), archiver, … | `EditTaskModal` |
-| `ui/modals/Modal.js` | Base des modales : ouverture/fermeture du fond, et leur MOUVEMENT, en 2D | `Modal` |
+| `ui/modals/Modal.js` | Base des modales : ouverture/fermeture du fond, et leur MOUVEMENT, simple : le voile prend sa teinte, la carte monte de 8 px en prenant son encre … | `Modal` |
 | `ui/modals/NewTaskModal.js` | « Nouvelle tâche » : crée et démarre immédiatement | `NewTaskModal` |
 | `ui/modals/ResumeModal.js` | « Reprise » : choisir une tâche et la relancer | `ResumeModal` |
 | `ui/modals/SegmentModal.js` | Création / édition d'un segment (tâche, début, fin, brut) | `SegmentModal` |
@@ -92,7 +92,7 @@ Héritent de `Modal` (ouverture, `[data-close]`, clic hors carte).
 | `ui/Reminders.js` | Rappels de la journée : pause déjeuner, fin de journée, et les pauses qu'on pose soi-même (« 10:00 pause café », « 14:00 réunion » le 8 septembre) | `Reminders` |
 | `ui/Timer.js` | Horloge applicative : émet `tick` chaque seconde (§7 réactivité 1 s) | `Timer` |
 | `ui/icons.js` | Pack d'icônes — silhouettes Lucide (https://lucide.dev, licence ISC/MIT), embarquées localement en SVG inline : aucun appel réseau, fonctionne … | `icon()`, `renderStaticIcons()` |
-| `ui/motion.js` | Mouvement : les quelques gestes animés que toute l'app partage, pour qu'une même intention bouge partout de la même façon (règles : DESIGN_SYSTEM §5) | `reduced()`, `EASE`, `clickPoint()`, `reveal()`, `dismiss()`, `veil()`, `fade()`, `expand()`, `collapse()`, `viewTransition()`, `pressRipples()`, `slidingIndicator()` |
+| `ui/motion.js` | Mouvement : les quelques gestes animés que toute l'app partage, pour qu'une même intention bouge partout de la même façon (règles : DESIGN_SYSTEM §5) | `reduced()`, `EASE`, `reveal()`, `dismiss()`, `veil()`, `fade()`, `expand()`, `collapse()`, `viewTransition()`, `pressRipples()`, `slidingIndicator()` |
 
 ## Modèles (domaine)
 
@@ -177,21 +177,21 @@ Sections de chaque feuille (titres `/* ---------- … ---------- */`). Chercher 
   - l. 1104 — Jauge de stockage
   - l. 1113 — Exceptions d'horaires (jour de semaine / date)
   - l. 1168 — Modales (surfaces flottantes : ombre autorisée)
-  - l. 1214 — Icônes
-  - l. 1256 — Toast
-  - l. 1277 — Page Guide
-  - l. 1372 — Convertisseur
-  - l. 1405 — Calcul brut / net
-  - l. 1516 — Navigation : la pilule ‹ période ›, puis le grain à droite
-  - l. 1598 — Curseur glissant des choix uniques (ui/motion.js, slidingIndicator)
-  - l. 1610 — Évolution · Volume : 12 périodes de contexte
-  - l. 1659 — Évolution · Continuité : une ligne par jour
-  - l. 1678 — Détail : répartitions, hors tâche, découpage
-  - l. 1716 — Détail · Par tâche
-  - l. 1758 — Détail · Découpage (jours, semaines ou mois de la période)
-  - l. 1833 — Détail · Arrondi (l'écart que fait l'arrondi de Journée)
-  - l. 1976 — La feuille : tâches × jours
-  - l. 2106 — Popover d'une case / d'un manque
+  - l. 1217 — Icônes
+  - l. 1259 — Toast
+  - l. 1280 — Page Guide
+  - l. 1375 — Convertisseur
+  - l. 1408 — Calcul brut / net
+  - l. 1519 — Navigation : la pilule ‹ période ›, puis le grain à droite
+  - l. 1601 — Curseur glissant des choix uniques (ui/motion.js, slidingIndicator)
+  - l. 1613 — Évolution · Volume : 12 périodes de contexte
+  - l. 1662 — Évolution · Continuité : une ligne par jour
+  - l. 1681 — Détail : répartitions, hors tâche, découpage
+  - l. 1719 — Détail · Par tâche
+  - l. 1761 — Détail · Découpage (jours, semaines ou mois de la période)
+  - l. 1836 — Détail · Arrondi (l'écart que fait l'arrondi de Journée)
+  - l. 1979 — La feuille : tâches × jours
+  - l. 2109 — Popover d'une case / d'un manque
 - `assets/styles/fonts.css` — sans sections
 - `assets/styles/layout.css`
   - l. 5 — En-tête collant : marque · instrument · total · outils

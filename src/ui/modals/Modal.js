@@ -2,9 +2,9 @@ import { el, qsa } from "../../utils/dom.js";
 import { reveal, dismiss, veil } from "../motion.js";
 
 /**
- * Base des modales : ouverture/fermeture du fond, et leur MOUVEMENT, en 2D.
- * Ouverte d'un clic, la carte se dévoile en cercle depuis le point cliqué
- * (`reveal`) ; au clavier, elle monte de 6 px. Elle part en 120 ms.
+ * Base des modales : ouverture/fermeture du fond, et leur MOUVEMENT, simple :
+ * le voile prend sa teinte, la carte monte de 8 px en prenant son encre
+ * (`reveal`) ; elle part en 120 ms.
  * Toute fermeture passe par `close()` — Échap compris (cf. `App`) — pour
  * qu'aucune ne disparaisse d'un coup.
  */

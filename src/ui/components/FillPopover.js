@@ -45,9 +45,9 @@ export function createFillPopover({ parent }) {
     pop.classList.add("show");
     backdrop.classList.add("show");
     position(opts);
-    // Sur bureau, la carte se dévoile depuis le point cliqué ; la feuille
-    // basse du téléphone, elle, monte de son bord (CSS).
-    if (!SHEET.matches) reveal(pop);
+    // Sur bureau, la carte sort du trou par le haut ; la feuille basse du
+    // téléphone, elle, monte de son bord (CSS).
+    if (!SHEET.matches) reveal(pop, { y: -6 });
     pop.focus({ preventScroll: true });
     // Clic hors du popover → fermeture (posé au tick suivant pour ne pas
     // capter le clic d'ouverture lui-même).

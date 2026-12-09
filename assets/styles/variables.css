@@ -60,16 +60,28 @@
   --font-head: var(--font-body);
   --font-data: var(--font-body);
 
-  /* Ombre réservée aux surfaces flottantes (modale, toast, menus). */
   /* Voile sous une modale ou une feuille basse : du noir, dosé à l'emploi. */
   --scrim: #000;
-  --shadow-pop: 0 12px 40px light-dark(rgba(19, 26, 32, .16), rgba(0, 0, 0, .6)),
-                0 2px 8px light-dark(rgba(19, 26, 32, .08), rgba(0, 0, 0, .45));
-  /* Ombre de carte : un cheveu, juste de quoi décoller la carte du papier. */
-  /* Un liseré d'un pixel plutôt qu'une grande ombre floue : la carte a un bord
-     net, comme une fiche posée sur la table, et rien ne bave autour. */
-  --shadow-card: 0 0 0 1px light-dark(rgba(19, 26, 32, .07), rgba(255, 255, 255, .06)),
-                 0 1px 2px light-dark(rgba(19, 26, 32, .05), rgba(0, 0, 0, .3));
+  /* ÉLÉVATION — trois niveaux, jamais une ombre inventée sur place. Chaque
+     niveau CUMULE des couches : un liseré d'un pixel (le bord net, seul visible
+     en sombre, où une ombre noire ne se voit pas sur l'ardoise), une ombre de
+     contact serrée (la surface touche) et une ou deux ombres larges et
+     pâles (la hauteur). Une ombre unique et floue bave ; des couches
+     dessinent. Les teintes viennent de trois jetons, pour que tous les niveaux
+     parlent la même lumière. */
+  --edge: light-dark(rgba(19, 26, 32, .07), rgba(255, 255, 255, .08));
+  --shade-1: light-dark(rgba(19, 26, 32, .05), rgba(0, 0, 0, .28));
+  --shade-2: light-dark(rgba(19, 26, 32, .06), rgba(0, 0, 0, .32));
+  --shade-3: light-dark(rgba(19, 26, 32, .09), rgba(0, 0, 0, .44));
+  /* 1 · Posé : cartes, pilules papier, bulle de l'œil. */
+  --shadow-card: 0 0 0 1px var(--edge), 0 1px 2px var(--shade-1), 0 2px 6px var(--shade-1);
+  /* 2 · Flottant, ancré à ce qu'on a cliqué : popovers, infobulles, toast. */
+  --shadow-pop: 0 0 0 1px var(--edge), 0 1px 2px var(--shade-1), 0 4px 10px var(--shade-2),
+                0 14px 28px var(--shade-2);
+  /* 3 · Au-dessus de la page : modales et panneau des mémos — le même niveau,
+     ce sont les deux surfaces qui recouvrent l'app. */
+  --shadow-modal: 0 0 0 1px var(--edge), 0 2px 4px var(--shade-1), 0 10px 20px var(--shade-2),
+                  0 28px 56px var(--shade-3);
 
   /* Filet entre deux lignes d'une liste : plein, à peine là. Le pointillé
      était un ornement de l'ancienne direction. */
@@ -78,7 +90,7 @@
      encre claire, sinon il disparaît dans sa piste. */
   --knob: light-dark(var(--surface), var(--text-soft));
   /* Le bouton d'un interrupteur : posé sur sa piste, pas peint dessus. */
-  --shadow-knob: 0 1px 2px light-dark(rgba(19, 26, 32, .18), rgba(0, 0, 0, .4));
+  --shadow-knob: 0 0 0 .5px var(--edge), 0 1px 2px var(--shade-3);
 
   /* Courbes d'animation (cf. ui/motion.js, DESIGN_SYSTEM §5). Pas de ressort :
      2D, court, une arrivée franche. `--ease-out` est la même courbe qu'`EASE.out`. */

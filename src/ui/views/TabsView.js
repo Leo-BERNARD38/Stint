@@ -1,3 +1,4 @@
+import { EASE, reduced } from "../motion.js";
 import { qsa, el } from "../../utils/dom.js";
 
 /**
@@ -37,11 +38,14 @@ export class TabsView {
   }
 
   /**
-   * Change d'onglet, SUR PLACE : seul le trait d'accent glisse. On change
-   * d'onglet des dizaines de fois par jour ; un fondu du panneau, à chaque
-   * fois, faisait clignoter la page.
+   * Change d'onglet : le trait d'accent glisse, et le contenu du nouveau
+   * panneau monte de 6 px en reprenant son encre (.4 → 1, 220 ms). Jamais
+   * depuis 0, et un seul mouvement : l'ancienne View Transition plus un fondu
+   * depuis le vide faisaient clignoter la page ; rien du tout, c'était sec.
+   * La timeline, commune à Journée et Segments, ne bouge pas.
    */
   select(name) {
+    const changed = name !== this.active && this.app.started;
     this.active = name;
     this.app.closeFill?.(); // ferme un éventuel popover de trou en quittant l'onglet
     this.tabs.forEach((t) => {
@@ -55,6 +59,14 @@ export class TabsView {
     // pas de sélecteur de jour.
     el("dayHead").hidden = name === "taches" || name === "stats" || name === "saisie";
     this.app.render(); // rend les vues du panneau qui vient d'être révélé
+    if (changed && !reduced()) {
+      const panel = this.panels.find((p) => !p.hidden);
+      for (const node of panel?.children ?? []) {
+        if (node.classList.contains("timeline-wrap")) continue;
+        node.animate([{ opacity: 0.4, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }],
+          { duration: 220, easing: EASE.out });
+      }
+    }
   }
 
   render() { /* déclaratif : rien à re-rendre sur changement de données */ }

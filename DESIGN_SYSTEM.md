@@ -311,15 +311,26 @@ mesure**, pas comme un widget. Les pilules restent pour ce qui se clique.
 
 | Jeton | px | Usage |
 |---|---|---|
-| `--radius-lg` | 16 | cartes héros |
+| `--radius-lg` | 16 | cartes héros, modales, panneau des mémos |
 | `--radius` | 12 | cartes, blocs, gros boutons |
 | `--radius-sm` | 9 | sous-blocs, segments de timeline, champs |
 | `--radius-xs` | 7 | éléments fins |
 | `--radius-pill` | 999 | onglets, chips, nav de jour, boutons ronds |
 
-**Élévation —** plat par défaut. `--shadow-card` est un cheveu, réservé aux cartes qui
-doivent décoller du papier ; `--shadow-pop` à ce qui **flotte** : modales, toasts,
-infobulles, popover de remplissage.
+**Élévation — trois niveaux, en couches, jamais une ombre écrite sur place.** Chaque niveau
+cumule un **liseré** d'un pixel (`--edge` : le bord net, et le seul repère en sombre, où une
+ombre noire ne se voit pas sur l'ardoise), une ombre de **contact** serrée et une ou deux
+ombres **larges et pâles** (la hauteur). Une ombre unique et floue bave ; des couches
+dessinent. Toutes les teintes viennent de `--edge` et `--shade-1..3`.
+
+| Niveau | Jeton | Couches | Emplois |
+|---|---|---|---|
+| 1 · posé | `--shadow-card` | liseré · 1/2 · 2/6 | cartes, pilules papier, bulle de l'œil |
+| 2 · flottant | `--shadow-pop` | liseré · 1/2 · 4/10 · 14/28 | popovers, infobulles, toast |
+| 3 · recouvrant | `--shadow-modal` | liseré · 2/4 · 10/20 · 28/56 | modales **et** panneau des mémos |
+
+La modale et le panneau des mémos sont la même espèce (ils recouvrent l'app) : même
+ombre, même rayon (`--radius-lg`), même titre (18 px / 600), même bouton de fermeture.
 
 ---
 
@@ -338,7 +349,7 @@ dot-matrix et scène « moment de la journée » ont été retirés à la refont
   souris décore, il ne mesure rien.
 
 ### Mouvement
-**2D, court, et le clic est une source.** Rien ne grossit ni ne rétrécit : on glisse de
+**2D, court, et le clic est une source — pour les boutons.** Rien ne grossit ni ne rétrécit : on glisse de
 quelques pixels, on fond, on se colore. Les ressorts et les zooms (déc. 2026) ont été
 retirés : jugés lents et mous. Une valeur qui change toute seule (le chrono) ne s'anime
 pas. Tout le JS d'animation est dans `ui/motion.js` (WAAPI).
@@ -346,10 +357,10 @@ pas. Tout le JS d'animation est dans `ui/motion.js` (WAAPI).
 | Où | Ce qui bouge | Durée | Pourquoi |
 |---|---|---|---|
 | Appui sur un bouton | **point de clic** : une tache de l'encre du bouton (`currentColor`, 16 %) s'étale depuis le doigt, s'efface au relâché | .32 s + .2 s | la couleur répond là où l'on touche ; plus d'enfoncement |
-| Modale | voile : sa teinte monte ; carte : **dévoilée en cercle** depuis le point de la carte le plus proche du clic. Au clavier : monte de 6 px | .26 s · sortie .12 s | elle sort de ce qu'on a cliqué, sans zoom |
-| Popover (timeline, Saisie) | même cercle depuis le clic ; feuille basse sur téléphone | .26 s · sortie .12 s | même geste que la modale |
+| Modale | voile : sa teinte monte ; carte : 8 px de glissé, l'encre en 120 ms | .2 s · sortie .12 s | simple : le cercle depuis le clic faisait effet |
+| Popover (timeline, Saisie) | 6 px de glissé depuis ce qu'on a cliqué ; feuille basse sur téléphone | .2 s · sortie .12 s | même geste que la modale |
 | Thème | cercle depuis le bouton (View Transition) | .36 s | le seul changement qui touche toute la page |
-| Onglets | **rien** que le trait d'accent qui glisse | .22 s | on change d'onglet des dizaines de fois : un fondu de panneau faisait clignoter |
+| Onglets | le trait glisse ; le contenu monte de 6 px en reprenant son encre (.4 → 1), la timeline commune ne bouge pas | .22 s | jamais depuis 0 (ça clignotait), jamais rien (c'était sec) |
 | Écrans (réglages, guide, outils) | opacité .5 → 1 | .14 s | jamais depuis 0 : repartir du fond clignote |
 | Changement de jour | opacité .6 → 1 | .14 s | l'œil voit que la page a changé, sans attendre |
 | Plis (terminées, « Créer un segment », champ Tâche, faits) | hauteur + opacité | .18 s · repli .13 s | le contenu pousse, il ne saute pas |
@@ -362,8 +373,8 @@ pas. Tout le JS d'animation est dans `ui/motion.js` (WAAPI).
 
 Courbes : `--ease` (couleurs, survols), `--ease-out` = `EASE.out` (`cubic-bezier(.23, 1, .32, 1)` :
 toute arrivée), `EASE.exit` (départs), `--ease-swap` (permutation d'icône). Une sortie est
-toujours plus courte que l'entrée. **Jamais d'opacité sur une carte qui s'ouvre** : une
-carte translucide laisse lire ce qu'elle couvre — c'est le cercle qui découvre.
+toujours plus courte que l'entrée. Sur une carte qui s'ouvre, l'opacité arrive **avant** le
+glissé (120 contre 200 ms) : translucide un instant seulement.
 
 `prefers-reduced-motion` neutralise l'ensemble.
 

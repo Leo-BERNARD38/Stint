@@ -5,14 +5,14 @@
  * La règle : **2D, court, et le clic est une source.**
  * - Rien ne grossit ni ne rétrécit : on glisse de quelques pixels, on fond,
  *   on se colore. Pas de ressort, pas de zoom — ils faisaient lent et mou.
- * - Le POINT DE CLIC compte : une tache de l'encre du bouton s'étale depuis le
- *   doigt (`pressRipples`), et une carte ouverte d'un clic se dévoile en
- *   cercle depuis ce point (`reveal`) — le même geste que le changement de
- *   thème. Au clavier, sans point, elle monte simplement de 6 px.
- * - Durées : 120 ms (sortie), 180-260 ms (cartes, plis), 360 ms (thème).
- *   Une sortie est toujours plus courte qu'une entrée.
- * - Ce qui se répète des dizaines de fois par jour (onglets, jour) ne s'anime
- *   pas, ou presque : un onglet change sur place, seul son trait glisse.
+ * - Le POINT DE CLIC est pour les boutons : une tache de l'encre du bouton
+ *   s'étale depuis le doigt (`pressRipples`). Le thème aussi s'ouvre en
+ *   cercle depuis son bouton. Les CARTES, elles, restent simples (`reveal`) :
+ *   8 px de glissé et l'encre — le cercle sur une modale faisait effet.
+ * - Durées : 120 ms (sortie), 180-220 ms (cartes, plis, onglets), 360 ms
+ *   (thème). Une sortie est toujours plus courte qu'une entrée.
+ * - Ce qui se répète des dizaines de fois par jour (onglets, jour) ne part
+ *   jamais de 0 : on reprend l'encre depuis .4-.6, sinon la page clignote.
  * - `prefers-reduced-motion` : tout se résout sur place.
  */
 
@@ -24,40 +24,21 @@ export function reduced() { return !!RM?.matches; }
 /** Les deux courbes de l'app : une arrivée franche (`out`) et un départ sec (`exit`). */
 export const EASE = { out: "cubic-bezier(.23, 1, .32, 1)", exit: "cubic-bezier(.3, 0, .8, .15)" };
 
-/* Le dernier pointeur posé : c'est de là que se dévoile ce qu'il a ouvert. */
-let lastDown = { x: 0, y: 0, t: -1e9 };
-document.addEventListener("pointerdown", (e) => { lastDown = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
-
-/** Le point du dernier clic s'il date de moins de 800 ms, sinon `null` (ouverture au clavier). */
-export function clickPoint() {
-  return performance.now() - lastDown.t < 800 ? { x: lastDown.x, y: lastDown.y } : null;
-}
-
 const done = (a) => a.finished.catch(() => {});
 
 /**
- * Fait APPARAÎTRE `el` (déjà visible, à sa place). Ouvert d'un clic : un cercle
- * part du point de `el` le plus proche du clic et le découvre tout entier.
- * Sans point (clavier) : il monte de 6 px en fondu. `composite: "add"` : le
- * décalage s'ajoute au `transform` propre de l'élément (un popover centré).
+ * Fait APPARAÎTRE une carte (modale, popover), déjà visible à sa place :
+ * elle glisse de 8 px vers sa place en prenant son encre — rien d'autre.
+ * `y` donne le sens : positif, elle monte ; négatif, elle descend (un popover
+ * posé SOUS ce qu'on a cliqué en sort par le haut). L'opacité arrive plus vite
+ * que le glissé : la carte n'est translucide qu'un instant. `composite: "add"`
+ * : le décalage s'ajoute au `transform` propre de l'élément (popover centré).
  */
-export function reveal(el, from = clickPoint(), { duration = 260 } = {}) {
+export function reveal(el, { y = 8 } = {}) {
   if (reduced()) return done(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 100 }));
-  if (!from) {
-    return done(el.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "translateY(0)" }],
-      { duration: 180, easing: EASE.out, composite: "add" }));
-  }
-  const r = el.getBoundingClientRect();
-  // Le cercle naît SUR la carte (le point le plus proche du clic) : il se voit
-  // dès la première image, au lieu de croître dans le vide jusqu'à elle.
-  const x = Math.min(Math.max(from.x, r.left), r.right) - r.left;
-  const y = Math.min(Math.max(from.y, r.top), r.bottom) - r.top;
-  const end = Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y)) + 48; // + l'ombre
-  // Pas de fondu en plus : une carte translucide laisse lire ce qu'elle couvre
-  // pendant qu'elle s'ouvre. Le cercle est net, la carte est opaque.
-  return done(el.animate(
-    { clipPath: [`circle(12px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
-    { duration, easing: EASE.out }));
+  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: "ease-out" });
+  return done(el.animate([{ transform: `translateY(${y}px)` }, { transform: "translateY(0)" }],
+    { duration: 200, easing: EASE.out, composite: "add" }));
 }
 
 /** Fait partir `el` : fondu et 4 px vers le bas, en 120 ms. Il reste figé invisible (`fill`). */
@@ -128,7 +109,7 @@ export function viewTransition(update) {
 /** Ce qui réagit au doigt : tout ce qui a une forme (fond ou pilule) et se clique. */
 const PRESSABLE = ".btn, .mini-btn, .ctl-btn, .ctl-main, .chip, .icon-btn, .fill-opt, .fill-reason, " +
   ".daynav button, .btn-ghost, .eye-btn, .empty-act, .tf-trigger, .backup-pill, .seg-control button, " +
-  ".modal-close, .fill-x, .weekdays button";
+  ".modal-close, .memo-close, .fill-x, .weekdays button";
 
 /**
  * Le POINT DE CLIC : une tache de l'encre du bouton (`currentColor`, à 16 %)

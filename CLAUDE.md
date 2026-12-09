@@ -162,15 +162,15 @@ déjà à maintenant » des trois navigateurs a une seule règle (`.btn-ghost.is
   qui CHANGE — la liste est reconstruite à chaque rendu, sans cette mémoire
   tout entrerait toutes les 15 s. Le changement de jour (`App.#daySwap`) est un
   fondu WAAPI d'opacité .4 → 1, jamais depuis 0 : ← → se répète au clavier.
-  **2D, court, et le clic est une source** (`ui/motion.js`, seul endroit qui
-  anime en JS) : le point de clic des boutons (`pressRipples`, une tache de
-  `currentColor`), les cartes dévoilées en cercle depuis le clic (`reveal`,
-  modales et popovers — au clavier, 6 px de montée), `expand`/`collapse` pour
-  tout pli, `slidingIndicator` pour les `.chip-group`. **Ni ressort ni zoom** :
-  essayés, jugés lents et mous. **Les onglets ne s'animent pas** (seul le trait
-  glisse) : une View Transition plus le fondu du panneau les faisaient
-  clignoter ; les View Transitions ne servent plus qu'au thème. Tout passe par
-  `reduced()` (JS) ou l'interrupteur de `base.css`.
+  **2D et court** (`ui/motion.js`, seul endroit qui anime en JS) : le point de
+  clic des boutons (`pressRipples`, une tache de `currentColor`), les cartes
+  (modales, popovers) qui glissent de 6-8 px (`reveal`), `expand`/`collapse`
+  pour tout pli, `slidingIndicator` pour les `.chip-group`. **Ni ressort, ni
+  zoom, ni cercle sur une carte** : essayés, jugés lents, mous ou voyants.
+  **Onglets** (`TabsView.select`) : le contenu reprend son encre de .4 à 1 en
+  montant de 6 px — une View Transition plus un fondu depuis 0 clignotait,
+  rien du tout était sec. Les View Transitions ne servent qu'au thème. Tout
+  passe par `reduced()` (JS) ou l'interrupteur de `base.css`.
 - Écrans : `#appScreen` (onglets Journée/Segments/Saisie/Tâches/Stats) vs `#settingsScreen` /
   `#guideScreen` / `#toolsScreen` (pages pleines, ouvertes via le header). `showScreen()`.
 - Onglets gérés par `TabsView` ; le sélecteur de jour (`#dayHead`) est masqué sur
@@ -398,8 +398,10 @@ Notes :
 - **Design flat** : pas de bordures structurelles ; on distingue par **surfaces**
   (`--surface`, `--surface-2`) et **espace**. Échelle `--sp-1..7`.
 - **Papier clair le jour, Ardoise la nuit** — jamais de blanc ni de noir purs,
-  fond uni (plus de grain). Les cartes ont un **liseré d'un pixel**
-  (`--shadow-card`), pas une grande ombre floue.
+  fond uni (plus de grain). **Trois niveaux d'ombre, en couches**
+  (`--shadow-card` posé, `--shadow-pop` flottant, `--shadow-modal` pour modales
+  et panneau des mémos), chacun = liseré `--edge` + ombre de contact + ombres
+  larges pâles (`--shade-1..3`). Jamais d'ombre écrite sur place.
 - **Hiérarchie par la taille et la graisse.** Titres de bloc en **phrase**
   (15 px / 600), aides en phrase 12,5 px `--text-faint`. Les **capitales
   espacées** (11 px, `.06em`) sont réservées à de rares micro-libellés (en-têtes
