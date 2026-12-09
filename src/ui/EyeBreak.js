@@ -25,7 +25,7 @@
  * sa tête. D'où `#checkRestEnd()`, et d'où le bip (`ui/Chime.js`), qui est le
  * seul canal utilisable les yeux ailleurs.
  *
- * Le module tient aussi l'ÉTAT que l'interface affiche (bouton à anneau de l'en-tête, cf.
+ * Le module tient aussi l'ÉTAT que l'interface affiche (bulle à anneau de l'en-tête, cf.
  * `HeroView`) : temps restant avant le prochain repos, durée d'écran continu, et
  * le repos lui-même, décompté dans la page. Les deux durées (période et repos)
  * portent le nom de la règle — 20 min, 20 s — mais sont RÉGLABLES : une règle

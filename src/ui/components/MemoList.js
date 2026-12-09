@@ -1,5 +1,6 @@
-import { createEl, escapeHtml } from "../../utils/dom.js";
+import { createEl, escapeHtml, autoGrow } from "../../utils/dom.js";
 import { icon } from "../icons.js";
+import { expand, collapse } from "../motion.js";
 
 /**
  * Liste de mémos (factory, comme `FillPopover`) : une case ronde « fait », le
@@ -8,7 +9,8 @@ import { icon } from "../icons.js";
  * `render(memos)` reconstruit. Servie par le panneau ET par la modale de
  * tâche — une seule grammaire.
  *
- * Le texte se corrige SUR PLACE : un clic le change en champ, Entrée ou la
+ * Le texte se corrige SUR PLACE : un clic le change en champ (qui passe à la
+ * ligne, Maj+Entrée pour un saut), Entrée ou la
  * sortie du champ enregistrent (`Store.updateMemo`), Échap annule. Tant que le
  * champ a le focus, `render` ne reconstruit pas la liste (le chrono re-rend
  * toute l'app) — même garde que la table des Segments.
@@ -19,6 +21,9 @@ import { icon } from "../icons.js";
  */
 export function createMemoList({ app, root, showTask = true }) {
   let doneOpen = false;
+  // Les mémos du rendu précédent : seul celui qui APPARAÎT entre (la liste est
+  // reconstruite à chaque rendu — sans cette mémoire, tout entrerait toujours).
+  let seen = null;
 
   root.addEventListener("click", (e) => {
     const toggle = e.target.closest("[data-toggle-memo]");
@@ -29,7 +34,8 @@ export function createMemoList({ app, root, showTask = true }) {
     if (fold) {
       doneOpen = !doneOpen;
       fold.setAttribute("aria-expanded", String(doneOpen));
-      root.querySelector(".memo-done").hidden = !doneOpen;
+      const box = root.querySelector(".memo-done");
+      doneOpen ? expand(box) : collapse(box);
       return;
     }
     const task = e.target.closest("[data-memo-task]");
@@ -43,9 +49,9 @@ export function createMemoList({ app, root, showTask = true }) {
     const id = textEl.dataset.editMemo;
     const memo = app.store.allMemos().find((m) => m.id === id);
     if (!memo) return;
-    const input = createEl("input", {
+    const input = createEl("textarea", {
       className: "memo-edit",
-      attrs: { type: "text", maxlength: "200", "aria-label": "Modifier le mémo", spellcheck: "true" },
+      attrs: { rows: "1", maxlength: "200", "aria-label": "Modifier le mémo", spellcheck: "true" },
     });
     input.value = memo.text;
     let done = false;
@@ -60,19 +66,21 @@ export function createMemoList({ app, root, showTask = true }) {
     };
     input.addEventListener("keydown", (e) => {
       // Ni Échap (fermerait le panneau ou la modale) ni Entrée ne remontent.
-      if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); finish(true); }
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.stopPropagation(); finish(true); }
       else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); finish(false); }
     });
     input.addEventListener("blur", () => finish(true));
     textEl.replaceWith(input);
+    autoGrow(input);
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
   }
 
   function item(m) {
     const task = showTask && m.taskId ? app.store.taskById(m.taskId) : null;
+    const fresh = seen && !seen.has(m.id);
     return createEl("div", {
-      className: "memo-item" + (m.done ? " done" : ""),
+      className: "memo-item" + (m.done ? " done" : "") + (fresh ? " enter" : ""),
       html:
         `<input type="checkbox" class="check memo-check" data-toggle-memo="${escapeHtml(m.id)}"${m.done ? " checked" : ""} ` +
           `aria-label="${m.done ? "Rouvrir" : "Marquer fait"}" title="${m.done ? "Rouvrir" : "Fait"}">` +
@@ -89,6 +97,11 @@ export function createMemoList({ app, root, showTask = true }) {
   function render(memos, { empty = "Aucun mémo." } = {}) {
     if (root.contains(document.activeElement) && document.activeElement.classList.contains("memo-edit")) return;
     root.innerHTML = "";
+    const ids = new Set(memos.map((m) => m.id));
+    try { renderInto(memos, empty); } finally { seen = ids; }
+  }
+
+  function renderInto(memos, empty) {
     if (!memos.length) {
       root.appendChild(createEl("div", { className: "memo-empty", text: empty }));
       return;

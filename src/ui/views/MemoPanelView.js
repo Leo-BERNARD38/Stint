@@ -1,4 +1,5 @@
-import { el } from "../../utils/dom.js";
+import { el, autoGrow } from "../../utils/dom.js";
+import { curve, reduced } from "../motion.js";
 import { createMemoList } from "../components/MemoList.js";
 import { createTaskField } from "../components/TaskField.js";
 
@@ -23,30 +24,56 @@ export class MemoPanelView {
 
   bind() {
     el("memoClose").addEventListener("click", () => this.app.closeMemos());
-    // Entrée ajoute et garde le focus : on enchaîne trois mémos sans la souris.
+    // Le texte passe à la ligne au lieu de défiler (textarea qui grandit).
+    // Entrée ajoute et garde le focus : on enchaîne trois mémos sans la souris ;
+    // Maj+Entrée insère un vrai saut de ligne.
+    const fit = autoGrow(this.text);
     this.text.addEventListener("keydown", (e) => {
-      if (e.key !== "Enter") return;
+      if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
       e.preventDefault();
       const res = this.app.store.addMemo({ text: this.text.value, taskId: this.task.value });
       if (res === "invalid") return;
       this.text.value = "";
+      fit();
       this.text.focus();
     });
   }
 
-  get isOpen() { return !this.panel.hidden; }
+  get isOpen() { return !this.panel.hidden && !this.#closing; }
+
+  #closing = false;
 
   open(taskId = null) {
     // Sous l'en-tête, quelle que soit sa hauteur du moment (mobile, wordmark long).
     this.panel.style.top = (document.querySelector("header")?.offsetHeight ?? 64) + "px";
+    this.#closing = false;
+    this.panel.getAnimations().forEach((a) => a.cancel());
+    const wasHidden = this.panel.hidden;
     this.panel.hidden = false;
+    // Il glisse depuis le bord droit sur le ressort de l'app ; refermé, il y
+    // repart plus vite (cf. ui/motion.js).
+    if (wasHidden && !reduced()) {
+      this.panel.animate([{ transform: "translateX(40px)", opacity: 0 }, { transform: "none", opacity: 1 }],
+        { duration: 460, easing: curve("spring") });
+    }
     this.render();
     if (taskId && this.app.store.taskById(taskId)) this.task.value = taskId;
     else this.task.close();
     setTimeout(() => this.text.focus(), 50);
   }
 
-  close() { this.panel.hidden = true; }
+  close() {
+    if (this.panel.hidden || this.#closing) return;
+    this.#closing = true;
+    const a = this.panel.animate([{ transform: "none", opacity: 1 }, { transform: "translateX(32px)", opacity: 0 }],
+      { duration: reduced() ? 1 : 170, easing: curve("exit"), fill: "forwards" });
+    a.finished.catch(() => {}).then(() => {
+      if (!this.#closing) return;   // rouvert entre-temps
+      this.#closing = false;
+      this.panel.hidden = true;
+      a.cancel();
+    });
+  }
 
   render() {
     const { store } = this.app;
@@ -56,6 +83,6 @@ export class MemoPanelView {
     else this.task.refresh();
     const open = store.openMemos().length;
     this.count.textContent = open ? String(open) : "";
-    this.list.render(store.allMemos(), { empty: "Aucun mémo. Note ici ce que tu veux retrouver demain." });
+    this.list.render(store.allMemos(), { empty: "Aucun mémo. Notez ici ce que vous voulez retrouver demain." });
   }
 }

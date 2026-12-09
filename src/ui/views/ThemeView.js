@@ -1,6 +1,7 @@
 import { el } from "../../utils/dom.js";
 import { THEMES } from "../../core/constants.js";
 import { icon } from "../icons.js";
+import { viewTransition, curve } from "../motion.js";
 
 const ICON_NAMES = { system: "sun-moon", light: "sun", dark: "moon" };
 const LABELS = { system: "Système", light: "Clair", dark: "Sombre" };
@@ -25,15 +26,38 @@ export class ThemeView {
   bind() {
     this.toggle.addEventListener("click", () => {
       const i = THEMES.indexOf(this.app.store.settings.theme);
-      this.app.setTheme(THEMES[(i + 1) % THEMES.length]);
+      this.#switch(THEMES[(i + 1) % THEMES.length], this.toggle);
     });
     this.seg.addEventListener("click", (e) => {
       const b = e.target.closest("[data-theme-opt]");
-      if (b) this.app.setTheme(b.dataset.themeOpt);
+      if (b) this.#switch(b.dataset.themeOpt, b);
     });
     this.media.addEventListener("change", () => {
       if (this.app.store.settings.theme === "system") this.#updateMeta("system");
     });
+  }
+
+  /**
+   * Change de thème en le FAISANT NAÎTRE du bouton : le nouveau thème s'étend
+   * en cercle depuis le point cliqué (View Transition). Les transitions de
+   * couleur sont coupées le temps de la bascule — sinon chaque bouton
+   * interpolait sa teinte à son rythme et le changement « bavait ».
+   */
+  #switch(theme, from) {
+    if (theme === this.app.store.settings.theme) return;
+    const root = document.documentElement;
+    root.classList.add("theme-swap");
+    const release = () => requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-swap")));
+    const vt = viewTransition(() => this.app.setTheme(theme), { type: "theme" });
+    if (!vt) { release(); return; }
+    vt.ready.then(() => {
+      const r = from.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
+        { duration: 560, easing: curve("out"), pseudoElement: "::view-transition-new(root)" });
+    }).catch(() => {});
+    vt.finished.finally(release);
   }
 
   render() {

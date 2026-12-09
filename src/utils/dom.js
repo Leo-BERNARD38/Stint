@@ -22,3 +22,20 @@ export function createEl(tag, { className, html, text, attrs, on } = {}) {
   if (on) for (const [evt, fn] of Object.entries(on)) node.addEventListener(evt, fn);
   return node;
 }
+
+/**
+ * Fait grandir un `<textarea>` avec son texte (une ligne au repos, jamais de
+ * défilement horizontal ni d'ascenseur) : la hauteur suit `scrollHeight` à
+ * chaque frappe. Renvoie la fonction de recalcul, à rappeler après avoir vidé
+ * le champ par programme.
+ */
+export function autoGrow(area) {
+  const fit = () => {
+    area.style.height = "auto";
+    // Masqué (panneau fermé), scrollHeight vaut 0 : on rend la main à `rows`.
+    area.style.height = area.scrollHeight ? area.scrollHeight + "px" : "";
+  };
+  area.addEventListener("input", fit);
+  fit();
+  return fit;
+}

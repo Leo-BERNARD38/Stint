@@ -1,5 +1,6 @@
 import { el, escapeHtml } from "../../utils/dom.js";
 import { icon } from "../icons.js";
+import { curve, reduced } from "../motion.js";
 
 /* Le pictogramme dit la nature du message, le texte dit le reste. Une coche
    devant « Import impossible » affirmait le contraire de la phrase. */
@@ -28,6 +29,11 @@ export class Toast {
       (action ? `<button type="button" class="toast-act">${escapeHtml(action.label)}</button>` : "");
     this.node.setAttribute("role", kind === "error" ? "alert" : "status");
     this.node.classList.toggle("has-action", !!action);
+    // Déjà à l'écran : il ne repart pas d'en bas, il ACCUSE le nouveau message
+    // d'une petite impulsion (le contenu a changé, pas l'objet).
+    if (this.node.classList.contains("show") && !reduced()) {
+      this.node.animate([{ scale: "1" }, { scale: "1.04" }, { scale: "1" }], { duration: 320, easing: curve("pop") });
+    }
     this.node.classList.add("show");
     if (action) {
       this.node.querySelector(".toast-act").addEventListener("click", () => { this.hide(); action.run(); }, { once: true });

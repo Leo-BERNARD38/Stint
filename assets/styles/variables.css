@@ -83,11 +83,18 @@
   /* Courbes d'animation. */
   --ease: cubic-bezier(.4, 0, .2, 1);
   --ease-out: cubic-bezier(.16, 1, .3, 1);
-  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
   /* Ce qui se DÉPLACE à l'écran (le trait des onglets) : départ et arrivée doux. */
   --ease-in-out: cubic-bezier(.77, 0, .175, 1);
   /* Permutation d'icône (Démarrer ↔ Pause) : la courbe des fondus enchaînés. */
   --ease-swap: cubic-bezier(.2, 0, 0, 1);
+  /* RESSORTS amortis, calculés (x(t) d'un oscillateur amorti, échantillonné) :
+     le mouvement arrive vite, dépasse à peine et se pose. `--spring`
+     (amortissement .75, ≈ 3 % de dépassement, ~.45 s) pour ce qui apparaît ou
+     glisse ; `--spring-pop` (.6, ≈ 9 %) pour les petites choses qui naissent
+     (pastilles, compteurs). Remplace l'ancien `--ease-spring` (une Bézier ne
+     sait pas osciller : elle « rebondissait » en une seule bosse raide). */
+  --spring: linear(0, 0.044, 0.148, 0.281, 0.421, 0.555, 0.673, 0.773, 0.853, 0.914, 0.959, 0.990, 1.010, 1.022, 1.027, 1.028, 1.027, 1.024, 1.020, 1.016, 1.012, 1.009, 1);
+  --spring-pop: linear(0, 0.045, 0.158, 0.306, 0.465, 0.620, 0.757, 0.871, 0.959, 1.023, 1.064, 1.087, 1.095, 1.092, 1.082, 1.069, 1.054, 1.039, 1.025, 1.014, 1.005, 0.999, 0.995, 0.992, 0.991, 0.991, 1);
 
   /* Filets pointillés et trames. Résolus au point d'usage → suivent le thème.
      `--grain` (le fond de page) est nettement plus faible que `--dot-grid` (les
@@ -155,6 +162,10 @@
   --inverse-fg: light-dark(#f4f3ef, #121212);
 
   --ring: color-mix(in srgb, var(--stop) 45%, transparent); /* focus = minium, jamais discret */
+  /* Focus d'un CHAMP de saisie : un liseré d'accent intérieur. L'anneau minium
+     reste celui du focus clavier des boutons ; posé sur un champ où l'on tape,
+     il se lisait comme une erreur (et chaque champ avait sa variante). */
+  --field-focus: inset 0 0 0 1.5px var(--accent);
 
   /* Texte posé SUR une couleur de tâche (choisie librement, donc inconnue du
      CSS) : la vue calcule la luminance et pose `on-dark` / `on-light`.

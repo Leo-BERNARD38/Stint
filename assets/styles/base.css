@@ -29,12 +29,26 @@ h1, h2, h3 {
 }
 
 button { font-family: inherit; cursor: pointer; color: inherit; }
+/* Une seule cadence pour tout ce qui réagit au survol, au focus et à la
+   pression, faute de mieux : `:where` (spécificité nulle) laisse chaque
+   composant poser la sienne. Sans elle, une moitié des boutons changeait de
+   fond en douceur et l'autre d'un coup. */
+:where(button, a, input, select, textarea, [role="button"]) {
+  transition-property: background-color, color, box-shadow, border-color, transform;
+  transition-duration: .16s;
+  transition-timing-function: cubic-bezier(.4, 0, .2, 1);
+}
 input, select { font-family: inherit; font-size: 14px; }
 a { color: inherit; }
 
 /* Garde-fou : l'attribut `hidden` doit toujours masquer, même si un composant
    définit `display` (sinon un élément en flex/grid resterait visible). */
 [hidden] { display: none !important; }
+
+/* Un conteneur qui reçoit le focus par programme (popover, panneau : tabindex
+   -1) n'est pas une cible : sans cette règle, le navigateur l'encadrait d'un
+   contour noir de 2 px à l'ouverture. */
+[tabindex="-1"]:focus { outline: none; }
 
 ::selection { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 

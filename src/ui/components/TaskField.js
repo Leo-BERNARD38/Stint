@@ -1,3 +1,4 @@
+import { expand, collapse } from "../motion.js";
 import { escapeHtml } from "../../utils/dom.js";
 import { icon } from "../icons.js";
 import { taskPickerHtml, bindTaskPicker, pickerTasks } from "./TaskPicker.js";
@@ -42,7 +43,9 @@ export function createTaskField({ app, root, none = null, label = "Tâche", onCh
     name.classList.toggle("is-empty", !t);
   }
 
-  const isOpen = () => !pick.hidden;
+  // L'état est tenu à part : la liste reste à l'écran le temps de son repli.
+  let opened = false;
+  const isOpen = () => opened;
 
   function open() {
     const { open: cur, done } = pickerTasks(app.store);
@@ -52,15 +55,16 @@ export function createTaskField({ app, root, none = null, label = "Tâche", onCh
       none,
       selected: value ?? (none != null ? "" : null),
     });
-    pick.hidden = false;
+    opened = true;
+    expand(pick);
     trigger.setAttribute("aria-expanded", "true");
     pick.querySelector(".tp-search")?.focus();
   }
 
   function close(refocus = false) {
     if (!isOpen()) return;
-    pick.hidden = true;
-    pick.innerHTML = "";
+    opened = false;
+    collapse(pick).then(() => { if (!opened) pick.innerHTML = ""; });
     trigger.setAttribute("aria-expanded", "false");
     if (refocus) trigger.focus();
   }

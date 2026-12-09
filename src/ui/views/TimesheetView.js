@@ -398,10 +398,15 @@ export class TimesheetView {
     const half = pop.offsetWidth / 2; // le CSS centre la carte via translateX(-50%)
     const center = a.left + a.width / 2 - h.left;
     pop.style.left = Math.max(half + MARGIN, Math.min(host.clientWidth - half - MARGIN, center)) + "px";
-    const below = a.bottom - h.top + 6;
-    const above = a.top - h.top - pop.offsetHeight - 6;
-    const fits = a.bottom + 6 + pop.offsetHeight <= window.innerHeight;
-    pop.style.top = (fits || above < 0 ? below : above) + "px";
+    // L'écran décide, pas la feuille : la carte déborde de la feuille sans
+    // être rognée. En dessous si elle y tient, sinon du côté le plus large.
+    const ph = pop.offsetHeight;
+    const roomBelow = window.innerHeight - a.bottom - 6 - MARGIN;
+    const roomAbove = a.top - 6 - MARGIN;
+    const isBelow = ph <= roomBelow || roomBelow >= roomAbove;
+    pop.style.top = (isBelow ? a.bottom - h.top + 6 : a.top - h.top - ph - 6) + "px";
+    // La carte se déploie depuis le bord tourné vers ce qu'on a cliqué.
+    pop.style.transformOrigin = isBelow ? "top center" : "bottom center";
   }
 
   #renderPop() {

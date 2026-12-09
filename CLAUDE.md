@@ -103,6 +103,8 @@ widget, chercher ici (et dans `INVENTAIRE.md`) ; s'il manque une variante,
 | Lire une durée tapée | `app.formatter.parse(text)` (`parseDuration` : « 1:30 », « 1h30 », « 1.5 » = heures, « 2d 3h ») | un parseur local |
 | Actions d'une ligne de tâche | `TaskActions` : `taskActions()` (cycle de vie, copie, lien, édition), `taskBadgesHtml()`, `linkButtonHtml()`, `editButtonHtml()` | des boutons recopiés dans la vue |
 | Oui / non | `input.sw` (interrupteur), dans `.switch-row` s'il porte son libellé ; `sw-sm` en petit | une case native |
+| Animer une ouverture, un pli, un changement de vue | `ui/motion.js` : `emerge`/`recede`, `expand`/`collapse`, `viewTransition`, `slidingIndicator` | une `@keyframes` maison, `max-height` en CSS |
+| Bouton indisponible | `:disabled` commun (components.css) : encre pâle, même fond, même place | l'opacité, un contour, un fond retiré |
 | Cocher un élément d'une liste (mémo fait, case saisie dans Jira) | `input.check` : case ronde, disque d'accent coché | la case native carrée |
 | Étiquette (type, « terminé », « brut », « hors tâche ») | `.type-badge` / `.raw-tag` : même pilule, capitales 11 px | un second style d'étiquette |
 | Choix unique parmi 2-5 vues (grain, mode, regroupement) | `.chip-group` segmenté (piste teintée, actif en lavis + anneau) | des pilules séparées |
@@ -143,7 +145,9 @@ déjà à maintenant » des trois navigateurs a une seule règle (`.btn-ghost.is
   les onglets et au défilement. Sous 960 px, l'instrument passe sur sa propre
   rangée. Dès 1500 px la colonne de gauche réserve la largeur du bord droit et
   l'instrument est centré sur la page (layout.css, `.header-inner`). Le repos
-  des yeux est un **outil de l'en-tête** (bouton à anneau, §13), plus une bande.
+  des yeux est une **bulle à anneau à gauche de l'instrument** (§13) : les deux
+  sont enveloppés dans `.instrument` ; sous 960 px l'enveloppe se dissout
+  (`display: contents`) et la bulle remonte sur la rangée de la marque.
   Instrument étroit, « depuis 13:34 » puis le type s'effacent (container
   query sur `.control`) : le nom, qui porte la clé Jira, garde la place.
 - **Le chrono de l'en-tête = le temps de la tâche AUJOURD'HUI** (borné par
@@ -158,6 +162,17 @@ déjà à maintenant » des trois navigateurs a une seule règle (`.btn-ghost.is
   qui CHANGE — la liste est reconstruite à chaque rendu, sans cette mémoire
   tout entrerait toutes les 15 s. Le changement de jour (`App.#daySwap`) est un
   fondu WAAPI d'opacité .4 → 1, jamais depuis 0 : ← → se répète au clavier.
+  **Tout ce qui s'ouvre éclot d'où on l'a appelé** : `ui/motion.js` est le seul
+  endroit qui sait animer (WAAPI) — `emerge`/`recede` (modales : la carte part
+  du dernier clic, ressort à l'entrée, sortie plus courte), `expand`/`collapse`
+  (tout pli : terminées du sélecteur, « Créer un segment », champ Tâche, faits
+  des mémos ; jeton `_fold` contre les replis croisés), `viewTransition`
+  (onglets, écrans, thème — l'en-tête et les onglets ne bougent pas, la tête de
+  chaque onglet se morphe), `slidingIndicator` (la pastille active des
+  `.chip-group` glisse d'un choix à l'autre). Ressorts en CSS : `--spring`
+  (ζ .75, ~3 % de dépassement) et `--spring-pop` (ζ .6), des `linear()` tirés
+  d'un oscillateur amorti. Une **sortie** n'a jamais de ressort. Tout passe
+  par `reduced()` (JS) ou l'interrupteur de `base.css`.
 - Écrans : `#appScreen` (onglets Journée/Segments/Saisie/Tâches/Stats) vs `#settingsScreen` /
   `#guideScreen` / `#toolsScreen` (pages pleines, ouvertes via le header). `showScreen()`.
 - Onglets gérés par `TabsView` ; le sélecteur de jour (`#dayHead`) est masqué sur
@@ -649,7 +664,8 @@ qui est à l'écran.
 ## 13. Repos des yeux (20-20-20)
 
 `ui/EyeBreak.js` porte **l'état**, `HeroView` le **rend** (`#eyeBtn`, un
-bouton à anneau parmi les outils de l'en-tête), `SettingsView` le **règle**.
+bulle à anneau à gauche de l'instrument — ce n'est pas un réglage ni un outil
+de fichier, il ne vit donc pas avec eux), `SettingsView` le **règle**.
 C'était une bande pleine largeur sous l'en-tête : l'utilisateur l'a jugée trop
 grosse pour une fonction d'appoint, et son « 1:08 d'écran continu » doublait le
 chrono. Le détail (temps restant, écran continu) est dans l'infobulle. Rien n'est persisté : tout se
@@ -698,7 +714,7 @@ déduit des segments et de l'horloge murale.
 - **Le bouton ne disparaît jamais tant que le rappel est activé** : chrono à
   l'arrêt, il reste en place, **pâle et inerte** (`.idle` + `disabled`) — ce qui
   est déjà à l'écran ne bouge pas. Il n'existe pas quand le rappel est coupé ;
-  il élargit alors le bord droit d'un outil, et la réserve de la colonne de
+  il élargit alors la colonne centrale, et la réserve de la colonne de
   gauche suit (`:has(#eyeBtn:not([hidden]))`, layout.css) pour que
   l'instrument reste centré.
 - C'est un **bouton unique à deux sens** : on **prend** le repos tout de
@@ -844,6 +860,9 @@ haut — départagés par ordre d'insertion à la même milliseconde.
   `App.render()` le saute fermé. Échap le ferme **après** les modales et
   **avant** le retour à l'écran app ; changer d'écran le ferme. Le select des
   tâches n'est jamais réécrit sous le focus (patron `setIf`).
+- **Multiligne** : la saisie et la correction sont des `<textarea>` qui
+  grandissent avec le texte (`autoGrow`, utils/dom) ; Entrée enregistre,
+  Maj+Entrée va à la ligne, le texte s'affiche en `pre-wrap`.
 - **Rendu** (détail : `DESIGN_SYSTEM.md` §6) : une liste de lignes, pas de
   cartes ; la case ronde commune `input.check` (cf. table des composants) ;
   **le texte se corrige sur place** (clic → champ, Entrée ou sortie du champ =

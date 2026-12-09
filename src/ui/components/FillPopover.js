@@ -1,5 +1,6 @@
 import { createEl, escapeHtml } from "../../utils/dom.js";
 import { icon } from "../icons.js";
+import { expand, collapse } from "../motion.js";
 import { taskPickerHtml, bindTaskPicker } from "./TaskPicker.js";
 
 /**
@@ -151,16 +152,17 @@ export function createFillPopover({ parent }) {
     if (act === "close") { close(); }
     else if (act === "off") {
       const box = pop.querySelector(".fill-off");
-      const open2 = box.hasAttribute("hidden");
-      box.toggleAttribute("hidden", !open2);
+      // L'état est celui du bouton : la boîte reste visible pendant son repli.
+      const open2 = !pop.querySelector(".fill-off-btn").classList.contains("open");
+      open2 ? expand(box) : collapse(box);
       pop.querySelector(".fill-off-btn").classList.toggle("open", open2);
     }
     else if (act === "left") { close(); cbs.onExtendLeft?.(); }
     else if (act === "right") { close(); cbs.onExtendRight?.(); }
     else if (act === "create") {
       const box = pop.querySelector(".fill-create");
-      const open2 = box.hasAttribute("hidden");
-      box.toggleAttribute("hidden", !open2);
+      const open2 = !pop.querySelector(".fill-create-btn").classList.contains("open");
+      open2 ? expand(box) : collapse(box);
       pop.querySelector(".fill-create-btn").classList.toggle("open", open2);
       if (open2) pop.querySelector(".tp-search")?.focus();
     }

@@ -72,22 +72,39 @@
                spellcheck="false" autocomplete="off" />
       </div>
 
-      <!-- L'instrument : tâche en cours (ou en pause), son chrono, ses actions. -->
-      <div class="control" id="activeCard">
-        <button type="button" class="active-dot" id="activeDot" aria-label="Modifier la tâche" style="background: var(--text-faint)"></button>
-        <div class="active-meta">
-          <span class="active-label" id="activeLabel">Tâche active</span>
-          <span class="active-name idle" id="activeName">Aucune tâche en cours</span>
-          <span class="active-extra" id="activeExtra"></span>
-        </div>
-        <div class="active-timer idle" id="activeTimer">0:00:00</div>
-        <div class="control-buttons">
-          <button id="btnPlay" class="ctl-main is-stopped" aria-label="Démarrer ou mettre en pause" title="Démarrer / pause (Espace)">
-            <span class="glyph" id="playGlyph"></span><span class="label" id="playLabel">Démarrer</span>
-          </button>
-          <button id="btnEnd" class="ctl-btn btn-end" data-icon="check" aria-label="Terminer la tâche active" title="Terminer (T)"></button>
-          <button id="btnNew" class="ctl-btn" data-icon="plus" aria-label="Nouvelle tâche" title="Nouvelle tâche (N)"></button>
-          <button id="btnResume" class="ctl-btn" data-icon="history" aria-label="Reprendre une tâche" title="Reprendre une tâche (R)"></button>
+      <!-- L'instrument et, à sa gauche, le repos des yeux : une bulle satellite.
+           Ce n'est pas un outil (réglages, guide…) mais un état du chrono — il
+           vit donc contre lui. Présent tant que le rappel est activé (inerte
+           chrono à l'arrêt). L'anneau dit ce qui reste avant le repos ; pendant
+           le repos, le décompte remplace l'œil. Cliquer PREND le repos tout de
+           suite ; pendant, l'achève. -->
+      <div class="instrument">
+        <button type="button" id="eyeBtn" class="eye-btn" hidden aria-label="Repos des yeux">
+          <svg class="eye-ring" viewBox="0 0 36 36" aria-hidden="true">
+            <circle class="eye-ring-track" cx="18" cy="18" r="16" pathLength="100" />
+            <circle class="eye-ring-fill" id="eyeRing" cx="18" cy="18" r="16" pathLength="100" />
+          </svg>
+          <span class="eye-ic" data-icon="eye" data-icon-size="17"></span>
+          <span class="eye-count" id="eyeCount" aria-hidden="true"></span>
+          <span class="sr-only" id="eyeLabel" aria-live="polite"></span>
+        </button>
+        <!-- L'instrument : tâche en cours (ou en pause), son chrono, ses actions. -->
+        <div class="control" id="activeCard">
+          <button type="button" class="active-dot" id="activeDot" aria-label="Modifier la tâche" style="background: var(--text-faint)"></button>
+          <div class="active-meta">
+            <span class="active-label" id="activeLabel">Tâche active</span>
+            <span class="active-name idle" id="activeName">Aucune tâche en cours</span>
+            <span class="active-extra" id="activeExtra"></span>
+          </div>
+          <div class="active-timer idle" id="activeTimer">0:00:00</div>
+          <div class="control-buttons">
+            <button id="btnPlay" class="ctl-main is-stopped" aria-label="Démarrer ou mettre en pause" title="Démarrer / pause (Espace)">
+              <span class="glyph" id="playGlyph"></span><span class="label" id="playLabel">Démarrer</span>
+            </button>
+            <button id="btnEnd" class="ctl-btn btn-end" data-icon="check" aria-label="Terminer la tâche active" title="Terminer (T)"></button>
+            <button id="btnNew" class="ctl-btn" data-icon="plus" aria-label="Nouvelle tâche" title="Nouvelle tâche (N)"></button>
+            <button id="btnResume" class="ctl-btn" data-icon="history" aria-label="Reprendre une tâche" title="Reprendre une tâche (R)"></button>
+          </div>
         </div>
       </div>
 
@@ -96,19 +113,6 @@
         <div class="day-total" id="dayTotalCard"></div>
 
         <div class="header-tools">
-          <!-- Repos des yeux (20-20-20) : un outil comme les autres, présent tant
-               que le rappel est activé (inerte chrono à l'arrêt). L'anneau dit ce
-               qui reste avant le repos ; pendant le repos, le décompte remplace
-               l'œil. Cliquer PREND le repos tout de suite ; pendant, l'achève. -->
-          <button type="button" id="eyeBtn" class="icon-btn eye-btn" hidden aria-label="Repos des yeux">
-            <svg class="eye-ring" viewBox="0 0 36 36" aria-hidden="true">
-              <circle class="eye-ring-track" cx="18" cy="18" r="16" pathLength="100" />
-              <circle class="eye-ring-fill" id="eyeRing" cx="18" cy="18" r="16" pathLength="100" />
-            </svg>
-            <span class="eye-ic" data-icon="eye" data-icon-size="15"></span>
-            <span class="eye-count" id="eyeCount" aria-hidden="true"></span>
-            <span class="sr-only" id="eyeLabel" aria-live="polite"></span>
-          </button>
           <button id="backupPill" class="icon-btn backup-pill" title="Cliquer pour exporter une sauvegarde" aria-label="Exporter une sauvegarde">
             <span data-icon="download" data-icon-size="17"></span><span class="dot"></span><span id="backupText" class="sr-only">Jamais sauvegardé</span>
           </button>
@@ -589,7 +593,7 @@
                 <b>Me rappeler de regarder au loin</b>
                 <span>Règle 20-20-20 : toutes les 20 minutes, regarder à 6 mètres pendant
                   20 secondes. Ne compte que chrono en marche ; une pause remet à zéro, un
-                  changement de tâche non. Un bouton à anneau dans l'en-tête montre le
+                  changement de tâche non. Une bulle à anneau, à gauche de l'instrument, montre le
                   temps restant ; un clic lance le repos, un second l'achève.</span>
               </span>
               <span class="set-ctl"><input type="checkbox" id="setEyeBreak" class="sw"></span>
@@ -1032,8 +1036,8 @@
             <b>Repos des yeux</b> applique la règle <b>20-20-20</b> : toutes les 20 minutes,
             regarder 20 secondes quelque chose à ~6 mètres. Il ne tourne que
             <b>chrono en marche</b> — changer de tâche ne coupe rien, c'est le même temps
-            d'écran ; une pause, si. Un <b>bouton à anneau</b> (l'œil, parmi les outils de
-            l'en-tête) montre alors le temps restant : l'anneau se vide jusqu'au repos, puis
+            d'écran ; une pause, si. Une <b>bulle à anneau</b> (l'œil, à gauche de
+            l'instrument) montre alors le temps restant : l'anneau se vide jusqu'au repos, puis
             le décompte des secondes remplace l'œil. Son infobulle donne le détail. Une baisse
             de régime avant l'heure ? Un clic sur l'œil prend le repos tout de suite, un
             second l'achève. Les deux durées sont réglables.
@@ -1173,10 +1177,10 @@
     </div>
     <!-- Un seul bloc de saisie : le texte, puis à quoi il se rattache. -->
     <div class="memo-compose">
-      <input type="text" id="memoText" class="memo-input" maxlength="200" placeholder="Noter pour demain…" autocomplete="off" spellcheck="false" aria-label="Nouveau mémo">
+      <textarea id="memoText" class="memo-input" rows="1" maxlength="200" placeholder="Noter pour demain…" autocomplete="off" spellcheck="false" aria-label="Nouveau mémo"></textarea>
       <div class="memo-compose-foot">
         <div id="memoTask"></div>
-        <kbd class="memo-enter" title="Entrée ajoute le mémo">Entrée</kbd>
+        <kbd class="memo-enter" title="Entrée ajoute le mémo · Maj+Entrée passe à la ligne">Entrée</kbd>
       </div>
     </div>
     <div class="memo-list" id="memoList"></div>
@@ -1252,7 +1256,7 @@
       <div class="field et-memos">
         <label>Mémos</label>
         <div class="memo-list" id="etMemos"></div>
-        <input type="text" id="etMemoText" class="memo-input" maxlength="200" placeholder="Noter sur cette tâche… (Entrée)" autocomplete="off" spellcheck="false" aria-label="Nouveau mémo sur la tâche">
+        <textarea id="etMemoText" class="memo-input" rows="1" maxlength="200" placeholder="Noter sur cette tâche… (Entrée)" autocomplete="off" spellcheck="false" aria-label="Nouveau mémo sur la tâche"></textarea>
       </div>
       <div class="modal-actions">
         <button class="btn danger" id="etDelete">Supprimer</button>
@@ -1268,7 +1272,7 @@
     <div class="modal">
       <button class="modal-close" data-close data-icon="x" aria-label="Fermer" title="Fermer"></button>
       <h3 id="segmentModalTitle">Segment manuel</h3>
-      <p class="modal-sub" id="segmentModalSub">Choisis la tâche et les horaires. Laisse la fin vide pour un segment « en cours ».</p>
+      <p class="modal-sub" id="segmentModalSub">Choisissez la tâche et les horaires. Laissez la fin vide pour un segment « en cours ».</p>
       <div class="field" id="smTaskField">
         <label>Tâche</label>
         <div id="smTask"></div>

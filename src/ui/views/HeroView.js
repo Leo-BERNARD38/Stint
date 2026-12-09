@@ -175,7 +175,7 @@ export class HeroView {
   }
 
   /**
-   * Le bouton « repos des yeux », dans les outils de l'en-tête. Quatre états,
+   * La bulle « repos des yeux », à gauche de l'instrument. Quatre états,
    * dont un seul le fait disparaître :
    *   - `off`  — le rappel est coupé dans les réglages : pas de bouton ;
    *   - `idle` — le rappel est actif mais aucun chrono ne tourne : le bouton

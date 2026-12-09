@@ -30,17 +30,20 @@ header {
 .header-inner .brand { grid-area: brand; justify-self: start; }
 /* Le composant se centrait lui-même (marge auto, 700 px max) : dans la grille,
    c'est la colonne qui décide. */
-.header-inner .control { grid-area: control; margin-inline: 0; max-width: none; }
+.header-inner .instrument { grid-area: control; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.header-inner .control { margin-inline: 0; max-width: none; }
 .header-end { grid-area: end; justify-self: end; display: flex; align-items: center; gap: var(--sp-4); }
 /* Large fenêtre : la colonne de gauche réserve la largeur du bord droit
-   (total + six outils, mesuré : 304 px ; 340 avec le repos des yeux), et l'instrument tombe pile au centre
+   (total + six outils, mesuré : 304 px), et l'instrument tombe pile au centre
    de la page. En dessous, la place manque : il cède. */
 @media (min-width: 1500px) {
   .header-inner { max-width: 1320px;
     grid-template-columns: minmax(310px, 1fr) minmax(0, 680px) minmax(max-content, 1fr); }
-  /* Le bouton du repos des yeux (rappel activé) élargit le bord droit d'un outil. */
+  /* La bulle du repos des yeux (46 px + 10) est à gauche de l'instrument, dans
+     sa colonne : la réserve de gauche lui cède sa largeur, et c'est toujours
+     l'instrument lui-même qui tombe au centre de la page. */
   .header-inner:has(#eyeBtn:not([hidden])) {
-    grid-template-columns: minmax(346px, 1fr) minmax(0, 680px) minmax(max-content, 1fr); }
+    grid-template-columns: minmax(254px, 1fr) minmax(0, 736px) minmax(max-content, 1fr); }
 }
 
 /* ---------- Onglets : une rangée de texte sur un filet ----------
@@ -105,8 +108,13 @@ header {
    doit l'emporter sur un composant passe donc par un sélecteur plus précis
    (`.header-inner .x`, `.task-list .task-row`), jamais par l'ordre. */
 @media (max-width: 960px) {
-  .header-inner { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "brand end" "control control"; row-gap: var(--sp-2); }
-  .header-inner .control { max-width: none; }
+  .header-inner { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "brand eye end" "control control control"; row-gap: var(--sp-2); }
+  /* L'instrument occupe toute sa rangée : la bulle du repos remonte sur la
+     rangée du haut, contre le total (`display: contents` fait de ses deux
+     enfants des cases de la grille). */
+  .header-inner .instrument { display: contents; }
+  .header-inner .control { grid-area: control; max-width: none; }
+  .header-inner .eye-btn { grid-area: eye; justify-self: end; width: 38px; height: 38px; }
   .header-inner .day-total { padding-left: 0; box-shadow: none; }
   .header-inner .active-extra { display: none; }
 }
@@ -139,4 +147,5 @@ header {
   .header-inner .control-buttons { gap: 2px; }
   .header-inner .ctl-btn { width: 34px; height: 34px; }
   .header-tools .icon-btn { width: 32px; height: 32px; }
+  .header-inner .eye-btn { width: 34px; height: 34px; }
 }

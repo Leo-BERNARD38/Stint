@@ -39,6 +39,7 @@ import { Reminders } from "./Reminders.js";
 
 import { el, qsa } from "../utils/dom.js";
 import { renderStaticIcons } from "./icons.js";
+import { slidingIndicator, viewTransition } from "./motion.js";
 import { copyText } from "../utils/clipboard.js";
 import { startOfDay, addDays, sameDay, parseDateInput, toLocalISO } from "../utils/datetime.js";
 
@@ -135,6 +136,8 @@ export class App {
     this.#bindIO();
     this.#bindNav();
     this.#bindKeyboard();
+    // Choix uniques : la pastille active glisse d'un bouton à l'autre.
+    qsa(".stat-block .chip-group, .at-groupby .chip-group, #stGrain, #ntTypeChips, #etTypeChips").forEach(slidingIndicator);
     this.#bindLifecycle();
     this.store.on("change", () => this.render());
     this.timer.on("tick", () => this.#onTick());
@@ -142,6 +145,7 @@ export class App {
     this.timer.start();
     this.eyeBreak.start();         // surveille le chrono (inactif tant que le rappel est coupé)
     this.reminders.start();        // boucle propre : les rappels du jour tombent chrono à l'arrêt
+    this.started = true;           // dès lors, changer d'écran ou d'onglet se fait en transition de vue
   }
 
   /**
@@ -173,7 +177,13 @@ export class App {
   toggleMemos() { this.memoPanel.isOpen ? this.closeMemos() : this.openMemos(); }
 
   /* ----------------- écrans (app / réglages / guide / outils) ----------------- */
+  /** Change d'écran ; d'un écran à l'autre, l'ancien et le nouveau se fondent (View Transition). */
   showScreen(name) {
+    if (name === this.screen || !this.started) { this.#applyScreen(name); return; }
+    viewTransition(() => this.#applyScreen(name), { type: "screen" });
+  }
+
+  #applyScreen(name) {
     this.screen = name;
     this.closeFill(); // ferme un éventuel popover de trou resté ouvert
     this.memoPanel?.close(); // le panneau ne suit pas d'un écran à l'autre
@@ -486,8 +496,8 @@ export class App {
   #bindKeyboard() {
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
-        const open = qsa(".modal-backdrop.open");
-        if (open.length) open.forEach((m) => m.classList.remove("open"));
+        const open = Object.values(this.modals).filter((m) => m.isOpen);
+        if (open.length) open.forEach((m) => m.close());   // avec leur mouvement de sortie
         else if (this.memoPanel.isOpen) this.closeMemos();
         else if (this.screen !== "app") this.backToApp();
         return;

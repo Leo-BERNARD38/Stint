@@ -338,23 +338,35 @@ dot-matrix et scène « moment de la journée » ont été retirés à la refont
   souris décore, il ne mesure rien.
 
 ### Mouvement
-Chaque mouvement a une **raison** (retour, continuité, état) et dure **150 à 250 ms**.
-Rien ne bouge pour décorer ; une valeur qui change toute seule (le chrono) ne s'anime pas.
+Chaque mouvement a une **raison** (retour, continuité, état). Rien ne bouge pour décorer ;
+une valeur qui change toute seule (le chrono) ne s'anime pas. **Organique** veut dire :
+ce qui s'ouvre **éclot d'où on l'a appelé** et s'y pose sur un ressort ; ce qui se ferme
+part vite, sans rebond. Tout le JS d'animation est dans `ui/motion.js` (WAAPI).
 
 | Où | Ce qui bouge | Courbe / durée | Pourquoi |
 |---|---|---|---|
-| Pastille de la tâche en cours | `liveWake` (un demi-battement) puis `livePulse` | `ease-out` .9 s, puis 1,9 s infini | « ça tourne » — le seul mouvement permanent, qui démarre en douceur |
-| Démarrer ↔ Pause | fond accent ↔ encre ; icône `glyphSwap` (échelle .25 → 1, flou 4 px → 0, opacité) | .2 s `--ease-swap` | un seul geste au lieu de deux sauts ; la largeur du bouton est fixe (`min-width` sur « Reprendre ») |
-| Appui sur un bouton | `scale(.96)` | .14 s `--ease-out` | retour sous le doigt |
-| Onglets | **un** trait d'accent qui glisse (`.tabs::after`, `transform`) | .24 s `--ease-in-out` | d'où l'on vient, où l'on va ; l'actif passe en 600 sans élargir l'onglet (doublure `data-text`) |
-| Ligne de tâche qui apparaît | `rowIn` (opacité + 6 px) | .24 s `--ease-out` | seule la NOUVELLE ligne entre ; changer de jour n'anime pas la liste |
-| Part d'une tâche qui change | largeur, de l'ancienne à la nouvelle | .24 s `--ease-out` | une durée qui change se voit changer |
-| Changement de jour (‹ ›, ← →) | timeline, listes, totaux : opacité .4 → 1 (WAAPI) | .18 s | l'œil voit que la page a changé, sans attendre : le contenu est là dès la première image |
-| Interrupteur | bouton | .2 s `--ease-out` | — |
+| Modales | la carte part du dernier clic (translation ×.55, échelle .6) ; voile en fondu | entrée `--spring` .48 s · sortie .17 s | d'où elle vient, où elle retourne |
+| Popovers (timeline, Saisie) | échelle .92 → 1 depuis le bord tourné vers l'ancre | `--spring` .46 s · sortie .18 s | la carte sort de la case cliquée |
+| Plis (terminées, « Créer un segment », champ Tâche, faits) | hauteur + opacité (`expand`/`collapse`) | `--spring` à l'ouverture, plus court à la fermeture | le contenu pousse, il ne saute pas |
+| Onglets, écrans | View Transitions : l'en-tête et les onglets fixes, la tête de l'onglet (`lead`) se morphe, le reste monte de 8 px | `--spring` .42-.46 s, ancien en .14 s | on change de vue sans perdre l'instrument des yeux |
+| Thème | cercle qui s'ouvre depuis le bouton (`clip-path` sur la nouvelle vue) | .56 s `ease-out` | un geste, pas cinq cents fondus |
+| Choix d'un `.chip-group` | la pastille active glisse et se redimensionne (`slidingIndicator`) | `--spring` .44 s | la sélection se déplace, elle ne se rallume pas |
+| Panneau des mémos | glisse de 40 px depuis la droite | `--spring` .46 s · sortie .17 s | il vient du bouton |
+| Toast | monte en ressort ; un second message pulse (1 → 1,04) au lieu de rejouer l'entrée | `--spring` .5 s / `--spring-pop` .32 s | interrompre sans clignoter |
+| Pastille de la tâche en cours | `liveWake` puis `livePulse` | `ease-out` .9 s, puis 1,9 s infini | « ça tourne » — le seul mouvement permanent |
+| Démarrer ↔ Pause | fond ; icône `glyphSwap` (échelle .25 → 1, flou 4 px → 0) | .2 s `--ease-swap` | un geste au lieu de deux sauts |
+| Appui sur un bouton | `scale(.92-.96)` | .12-.14 s `--ease-out` | retour sous le doigt |
+| Onglets | **un** trait d'accent qui glisse | .24 s `--ease-in-out` | d'où l'on vient, où l'on va |
+| Ligne qui apparaît (tâche, mémo) | `rowIn` | .42 s `--spring` | seule la NOUVELLE ligne entre |
+| Part d'une tâche qui change | largeur | .24 s `--ease-out` | une durée qui change se voit changer |
+| Changement de jour (‹ ›, ← →) | opacité .4 → 1 (WAAPI) | .18 s | le contenu est là dès la première image |
 
-Courbes : `--ease` (couleurs, survols), `--ease-out` (entrées, appuis), `--ease-in-out`
-(ce qui se déplace), `--ease-swap` (permutation d'icône), `--ease-spring` (éclosions
-rares : icône du thème, copie réussie).
+Courbes : `--ease` (couleurs, survols), `--ease-out` (appuis), `--ease-in-out` (ce qui se
+déplace), `--ease-swap` (permutation d'icône), **`--spring`** (ζ .75, ~3 % de dépassement :
+tout ce qui s'ouvre) et **`--spring-pop`** (ζ .6 : éclosions rares, copie réussie, pulsation
+du toast). Les deux ressorts sont des `linear()` échantillonnés sur un oscillateur amorti ;
+`motion.js` les relit dans le CSS (`curve()`), il n'en a pas de copie. **Jamais de ressort
+en sortie**, jamais depuis `scale(0)`.
 
 `prefers-reduced-motion` neutralise l'ensemble.
 
@@ -389,16 +401,18 @@ query) : le nom, qui porte la clé Jira, garde la place ; son infobulle dit le r
 Sous 960 px, l'instrument passe sur sa propre rangée, pleine largeur ; sous 520 px,
 Démarrer perd son mot et le nom de l'app disparaît.
 
-### Repos des yeux : un outil à anneau
-Un **bouton des outils de l'en-tête**, pas une bande. La bande pleine largeur sous
+### Repos des yeux : une bulle à anneau
+Une **bulle ronde de 46 px à gauche de l'instrument**, à sa hauteur, pas une bande ni
+un outil : elle n'est ni un réglage ni un fichier, elle ne vit donc pas avec eux. Sous
+960 px elle remonte sur la rangée de la marque. La bande pleine largeur sous
 l'en-tête qui l'a précédé a été jugée trop grosse pour une fonction d'appoint, et
 son « 1:08 d'écran continu » faisait doublon avec le chrono. Le détail (temps
 restant, écran continu) vit dans l'infobulle.
 
 | | Fond | Contenu | Anneau |
 |---|---|---|---|
-| Chrono à l'arrêt | aucun | œil pâle, inerte | vide |
-| En attente | aucun (`--ctl` au survol) | œil | `--accent`, ce qui reste avant le repos |
+| Chrono à l'arrêt | `--surface` | œil pâle, inerte | vide |
+| En attente | `--surface` (teinté au survol) | œil | `--accent`, ce qui reste avant le repos |
 | Le repos | `--stop-wash` | le décompte des secondes, à la place de l'œil | `--stop`, ce qui reste du repos |
 
 - **L'anneau se vide**, avant le repos comme pendant : la couleur dit ce qui reste,
@@ -548,6 +562,9 @@ Le texte se corrige sur place : un clic le change en champ creux à liseré d'ac
   comme les autres, plus en capitales espacées.
 - **« sur »** : une cible se dit « / 7:30 », dans Totaux comme dans la Saisie.
 - **« Aujourd'hui »** recule de la même façon sur les trois navigateurs.
+- **Indisponible** : un bouton désactivé s'efface par l'encre (`--text-faint`), garde son
+  fond et sa place. Plus d'opacité, plus de contour.
+- **Le ton** : l'interface **vouvoie** (modales, aides, réglages), le Guide **tutoie**.
 
 ### Barres de part
 Une seule grammaire pour toute proportion, quel que soit l'écran : piste en encre à 8-10 %,
@@ -557,7 +574,9 @@ hors tâche, sur la piste de l'horaire), semaines des Stats, jauge de couverture
 composition de la période, occupation du stockage.
 
 ### Champs de formulaire
-Pas de bordure : le fond enfoncé suffit. Focus = anneau minium. Select au chevron maison.
+Pas de bordure : le fond enfoncé suffit. Focus d'un **champ** = un filet d'accent intérieur
+(`--field-focus`) : on y écrit, ce n'est pas une alerte. L'anneau minium reste celui des
+**boutons** au clavier. Select au chevron maison.
 Saisie de données (`.tinput`). Jours travaillés = pilules.
 
 ---

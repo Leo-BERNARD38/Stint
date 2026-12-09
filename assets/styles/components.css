@@ -18,7 +18,7 @@
   field-sizing: content; width: 7ch; min-width: 3ch; max-width: 160px;
 }
 .wordmark:hover { background: var(--ctl); }
-.wordmark:focus { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+.wordmark:focus { outline: none; box-shadow: var(--field-focus); }
 
 /* L'instrument : une pilule — pastille, tâche, chrono, actions. */
 .control {
@@ -84,7 +84,6 @@
 .ctl-btn { width: 36px; height: 36px; border: none; border-radius: 50%; display: grid; place-items: center;
   background: var(--ctl); color: var(--text-soft); }
 .ctl-btn:hover { background: var(--ctl-hover); color: var(--text); }
-.ctl-btn:disabled { opacity: .4; cursor: not-allowed; }
 .ctl-main:focus-visible, .ctl-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 
 /* Total du jour réel : un libellé, un nombre. */
@@ -137,7 +136,7 @@
    prend le focus à l'ouverture, un anneau minium s'y lirait comme une erreur. */
 .memo-compose { background: var(--surface-2); border-radius: var(--radius); padding: 4px 6px 6px;
   transition: box-shadow .15s var(--ease); }
-.memo-compose:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.memo-compose:focus-within { box-shadow: var(--field-focus); }
 .memo-compose .memo-input { background: transparent; padding: 9px 8px 6px; }
 .memo-compose .memo-input:focus { box-shadow: none; }
 .memo-compose-foot { display: flex; align-items: center; gap: var(--sp-2); }
@@ -151,8 +150,11 @@
 .memo-enter { flex-shrink: 0; align-self: flex-start; margin-top: 4px; padding: 1px 6px; border-radius: 5px;
   background: var(--surface); box-shadow: var(--shadow-card);
   font-family: var(--font-data); font-size: 11px; font-weight: 500; color: var(--text-faint); }
-.memo-input { border: none; background: var(--ctl); color: var(--text); border-radius: var(--radius-sm); padding: 10px 11px; font-size: 14px; width: 100%; }
-.memo-input:focus { outline: none; box-shadow: 0 0 0 2px var(--ring); }
+/* Un textarea qui grandit avec le texte (`autoGrow`) : le mémo passe à la
+   ligne au lieu de défiler à l'horizontale. */
+.memo-input { display: block; border: none; background: var(--ctl); color: var(--text); border-radius: var(--radius-sm); padding: 10px 11px;
+  font: inherit; font-size: 14px; line-height: 1.4; width: 100%; resize: none; overflow: hidden; }
+.memo-input:focus { outline: none; box-shadow: var(--field-focus); }
 .memo-list { display: flex; flex-direction: column; overflow-y: auto; min-height: 0; flex: 1; margin-right: -6px; padding-right: 6px; }
 .memo-empty { padding: var(--sp-3) 0; font-size: 13px; color: var(--text-faint); }
 .memo-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; }
@@ -175,14 +177,14 @@ input.check:not(.sw):checked::after { content: ""; position: absolute; left: 6px
 input.check:not(.sw):focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 .memo-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 /* Le texte est un bouton (clic = le modifier sur place) qui se lit comme du texte. */
-.memo-text { font: inherit; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; padding: 1px 0 0; margin: 0;
+.memo-text { font: inherit; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; padding: 1px 0 0; margin: 0;
   border: none; background: none; color: inherit; text-align: left; cursor: text; border-radius: 4px; }
 .memo-text:hover { text-decoration: underline; text-decoration-color: var(--hairline); text-underline-offset: 3px; }
 .memo-text:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 /* Le champ d'édition prend la place du texte, à la même hauteur de ligne. */
-.memo-item input.memo-edit { font: inherit; font-size: 14px; line-height: 1.4; width: 100%; min-height: 0;
+.memo-item textarea.memo-edit { display: block; resize: none; overflow: hidden; font: inherit; font-size: 14px; line-height: 1.4; width: 100%; min-height: 0;
   margin: -3px 0 -3px -6px; padding: 2px 6px; border: none; border-radius: var(--radius-xs);
-  background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent); outline: none; }
+  background: var(--surface-2); color: var(--text); box-shadow: var(--field-focus); outline: none; }
 /* Un mémo fait se barre et passe en encre douce — jamais en opacité, qui
    ferait tomber le texte sous 4,5:1 (mesuré : 2,9:1). */
 .memo-item.done .memo-text { text-decoration: line-through; text-decoration-color: var(--text-faint); color: var(--text-soft); }
@@ -257,37 +259,46 @@ input.check:not(.sw):focus-visible { outline: none; box-shadow: 0 0 0 3px var(--
 .tabs.ind-ready::after { transition: transform .24s var(--ease-in-out); }
 .tab:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); border-radius: var(--radius-xs); }
 
-/* ---------- Repos des yeux : un outil de l'en-tête, à anneau ----------
+/* ---------- Repos des yeux : une bulle à anneau, à gauche de l'instrument ----------
    C'était une bande pleine largeur sous l'en-tête : une rangée entière, et un
    second temps (« 1:08 d'écran continu ») sous le chrono, pour une fonction
-   d'appoint. C'est désormais un bouton des outils comme les autres ; le détail
-   est dans l'infobulle.
+   d'appoint. C'est une bulle contre l'instrument (un état du chrono, pas un
+   outil comme les réglages) ; le détail est dans l'infobulle.
    Deux registres, rien entre les deux. En attente : l'anneau d'accent dit ce
    qui RESTE avant le repos (il se vide, comme toutes les jauges). Pendant les
    secondes du repos : le tampon — le seul moment où l'app demande quelque chose
    MAINTENANT — et le décompte remplace l'œil, à la même place. */
-.eye-btn { position: relative; }
-.eye-btn:disabled { cursor: default; }
-.eye-btn:disabled:hover { background: transparent; color: var(--text-faint); }
-.eye-btn.idle { color: var(--text-faint); }
-.eye-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+/* Une bulle satellite de l'instrument : même hauteur, même papier, même
+   liseré — un cercle de 46 px collé à sa gauche. */
+.eye-btn { position: relative; flex: none; width: 46px; height: 46px; border: none; border-radius: 50%;
+  display: grid; place-items: center; padding: 0;
+  background: var(--surface); box-shadow: var(--shadow-card); color: var(--text-soft);
+  transition: background-color .2s var(--ease), color .2s var(--ease), transform .16s var(--ease-out); }
+.eye-btn:enabled:hover { color: var(--text); background: color-mix(in srgb, var(--text) 4%, var(--surface)); }
+.eye-btn:enabled:active { transform: scale(.94); }
+.eye-btn:focus-visible { outline: none; box-shadow: var(--shadow-card), 0 0 0 3px var(--ring); }
+.eye-btn:disabled { cursor: default; color: var(--text-faint); }
+.eye-ring { position: absolute; inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px); transform: rotate(-90deg); pointer-events: none; }
 .eye-ring circle { fill: none; stroke-width: 2; }
 .eye-ring-track { stroke: var(--hairline); }
 .eye-ring-fill {
   stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 0 100;
-  transition: stroke-dasharray 1s linear;
+  transition: stroke-dasharray 1s linear, stroke .3s var(--ease);
 }
-.eye-btn .eye-ic, .eye-btn .eye-count { grid-area: 1 / 1; }
-.eye-btn .eye-ic { display: flex; }
+/* L'œil et le décompte occupent la même case : l'un cède la place à l'autre
+   par un fondu flou (le « glyph swap » du bouton Démarrer), sans sauter. */
+.eye-btn .eye-ic, .eye-btn .eye-count { grid-area: 1 / 1; display: flex;
+  transition: opacity .2s var(--ease-swap), transform .2s var(--ease-swap), filter .2s var(--ease-swap); }
 .eye-count {
-  display: none; font-family: var(--font-display); font-size: 12.5px; font-weight: 600;
+  font-family: var(--font-display); font-size: 13px; font-weight: 600;
   font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--stop-ink);
+  opacity: 0; transform: scale(.25); filter: blur(4px);
 }
 .eye-btn.resting { background: var(--stop-wash); }
 .eye-btn.resting:hover { background: color-mix(in srgb, var(--stop) 18%, var(--stop-wash)); }
 .eye-btn.resting .eye-ring-fill { stroke: var(--stop); }
-.eye-btn.resting .eye-ic { display: none; }
-.eye-btn.resting .eye-count { display: block; }
+.eye-btn.resting .eye-ic { opacity: 0; transform: scale(.25); filter: blur(4px); }
+.eye-btn.resting .eye-count { opacity: 1; transform: none; filter: none; }
 
 /* ---------- Navigation jour / semaine / période ----------
    Une pilule de papier : ‹ date ›. Ce qu'on lit, pas une action — pas d'aplat. */
@@ -301,7 +312,6 @@ input.check:not(.sw):focus-visible { outline: none; box-shadow: 0 0 0 3px var(--
   display: grid; place-items: center;
 }
 .daynav button:hover { background: var(--ctl); color: var(--text); }
-.daynav button:disabled { opacity: .35; cursor: default; background: transparent; }
 .daynav .date { min-width: 0; font-weight: 600; font-size: 14px; text-align: center; background: transparent; color: var(--text); padding: 0 var(--sp-2); white-space: nowrap; }
 /* Sur aujourd'hui (jour, semaine ou période en cours) : le bouton n'a plus
    rien à proposer. Il le dit en reculant — UNE règle pour Journée, Saisie et
@@ -463,11 +473,16 @@ input.check:not(.sw):focus-visible { outline: none; box-shadow: 0 0 0 3px var(--
 
 /* ---------- Popover de remplissage d'un trou (flottant) ---------- */
 .fill-backdrop { display: none; }
+/* Il NAÎT de ce qu'on a cliqué : déployé depuis son bord d'ancrage
+   (`transform-origin`, haut par défaut, bas s'il s'ouvre au-dessus) sur le
+   ressort ; il s'y replie plus vite. `visibility` attend la fin du repli. */
 .fill-pop { position: absolute; z-index: 20; left: 50%; top: 0; width: 300px; max-width: calc(100% - 6px);
-  transform: translateX(-50%); background: var(--surface); border-radius: var(--radius);
+  transform: translateX(-50%) translateY(-4px) scale(.92); transform-origin: top center;
+  background: var(--surface); border-radius: var(--radius);
   box-shadow: var(--shadow-pop); padding: 16px 16px 18px; opacity: 0; visibility: hidden;
-  transition: opacity .16s var(--ease-out); }
-.fill-pop.show { opacity: 1; visibility: visible; }
+  transition: opacity .14s var(--ease), transform .18s var(--ease), visibility 0s linear .18s; }
+.fill-pop.show { opacity: 1; visibility: visible; transform: translateX(-50%);
+  transition: opacity .16s var(--ease-out), transform .46s var(--spring), visibility 0s; }
 .fill-head { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
 .fill-head .fill-dot { width: 7px; height: 7px; border-radius: 2px; background: var(--text-faint); flex-shrink: 0; }
 .fill-kicker { font-family: var(--font-data); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-faint); }
@@ -481,16 +496,16 @@ input.check:not(.sw):focus-visible { outline: none; box-shadow: 0 0 0 3px var(--
   transition: background-color .15s var(--ease), transform .1s var(--ease); }
 .fill-opt:hover { background: var(--surface-hover); }
 .fill-opt:active { transform: scale(.985); }
-.fill-opt .o-ic { display: grid; place-items: center; color: var(--text-soft); flex-shrink: 0; }
+.fill-opt .o-ic { display: grid; place-items: center; width: 18px; color: var(--text-soft); flex-shrink: 0; }
 .fill-opt .o-ic-new { color: var(--new); }
 .fill-opt .o-text { flex: 1; min-width: 0; }
 .fill-opt .o-k { font-size: 11px; color: var(--text-faint); font-weight: 600; display: block; }
 .fill-opt .o-name { display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 13.5px; margin-top: 1px; }
 .fill-opt .o-name .o-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
 .fill-opt .o-name span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fill-create-btn .o-create { flex: 1; font-weight: 600; font-size: 13.5px; }
-.fill-create-btn .o-chev { color: var(--text-faint); flex-shrink: 0; transition: transform .2s var(--ease); }
-.fill-create-btn.open .o-chev { transform: rotate(180deg); }
+.fill-opt .o-create { flex: 1; font-weight: 600; font-size: 13.5px; }
+.fill-opt .o-chev { display: grid; place-items: center; color: var(--text-faint); flex-shrink: 0; transition: transform .2s var(--ease); }
+.fill-opt.open .o-chev { transform: rotate(180deg); }
 .fill-create { display: flex; flex-direction: column; gap: 5px; padding: 2px 2px 0; }
 .fill-create-lab { font-size: 11px; color: var(--text-faint); font-weight: 600; padding: 2px 2px 4px; }
 /* ---------- Sélecteur de tâche des popovers (TaskPicker) ----------
@@ -541,18 +556,19 @@ input.check:not(.sw):focus-visible { outline: none; box-shadow: 0 0 0 3px var(--
 .fill-opt .o-dot.off, .o-dot.off { background: transparent; box-shadow: inset 0 0 0 1px var(--gap-ring-hover); }
 .fill-off-btn .o-ic .o-dot { width: 10px; height: 10px; border-radius: 3px; }
 .fill-off-btn .o-k-inline { font-size: 11px; color: var(--text-soft); font-weight: 600; }
-.fill-off-btn.open .o-chev { transform: rotate(180deg); }
 .fill-off { display: flex; flex-direction: column; gap: 8px; padding: 2px 2px 0; }
 .fill-reasons { display: flex; flex-wrap: wrap; gap: 6px; }
 .fill-reason { border: none; background: var(--ctl); color: var(--text); border-radius: var(--radius-pill); padding: 7px 12px; font-weight: 600; font-size: 12.5px; cursor: pointer; }
 .fill-reason:hover { background: var(--ctl-hover); }
 .fill-off-input { border: none; background: var(--ctl); color: var(--text); border-radius: var(--radius-sm); padding: 9px 11px; font-size: 13.5px; width: 100%; }
-.fill-off-input:focus { outline: none; box-shadow: 0 0 0 2px var(--ring); }
+.fill-off-input:focus { outline: none; box-shadow: var(--field-focus); }
 .fill-off-pin { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-soft); cursor: pointer; user-select: none; }
 /* Oui / non : l'interrupteur compact de l'app, jamais une case native. */
 @media (max-width: 760px) {
-  .fill-pop { position: fixed; left: 0; right: 0; bottom: 0; top: auto !important; transform: none; width: 100%; max-width: 100%;
+  /* Feuille basse : elle monte du bord de l'écran (courbe de tiroir). */
+  .fill-pop { position: fixed; left: 0; right: 0; bottom: 0; top: auto !important; transform: translateY(100%); width: 100%; max-width: 100%;
     border-radius: 20px 20px 0 0; padding-bottom: 26px; }
+  .fill-pop.show { transform: none; transition: opacity .16s var(--ease-out), transform .42s cubic-bezier(.32, .72, 0, 1), visibility 0s; }
   .fill-backdrop.show { display: block; position: fixed; inset: 0; background: color-mix(in srgb, var(--scrim) 50%, transparent); z-index: 19; }
 }
 
@@ -747,7 +763,7 @@ button.swatch, .swatch[title], .seg-swatch[data-edit-task] { cursor: pointer; }
 /* Une tâche qui vient d'apparaître dans la journée (démarrée, saisie) glisse
    en place ; les autres ne bougent pas. */
 @keyframes rowIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-.task-row.enter { animation: rowIn .24s var(--ease-out); }
+.task-row.enter, .memo-item.enter { animation: rowIn .42s var(--spring); }
 
 .mini-btn { border: none; background: var(--ctl); color: var(--text-soft); border-radius: var(--radius-pill); padding: 6px 11px; font-family: var(--font-body); font-size: 12.5px; display: inline-flex; align-items: center; gap: 5px; }
 .mini-btn:hover { background: var(--ctl-hover); color: var(--text); }
@@ -788,7 +804,7 @@ button.swatch, .swatch[title], .seg-swatch[data-edit-task] { cursor: pointer; }
   border-radius: var(--radius-sm); transition: background-color .15s var(--ease); }
 .at-head:hover { background: var(--surface-2); }
 .at-head:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
-.at-chev { display: grid; place-items: center; color: var(--text-faint); flex-shrink: 0; transition: transform .3s var(--ease-spring); }
+.at-chev { display: grid; place-items: center; color: var(--text-faint); flex-shrink: 0; transition: transform .3s var(--spring); }
 .at-task.open .at-chev { transform: rotate(90deg); }
 .at-main { flex: 1; min-width: 0; }
 .at-name { font-weight: 600; display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
@@ -956,7 +972,7 @@ label.set-row { cursor: pointer; }
   background: var(--ctl); border: none; border-radius: var(--radius-sm);
   padding: 8px 11px; color: var(--text); min-width: 76px;
 }
-.tinput:focus { outline: none; box-shadow: 0 0 0 2px var(--ring); }
+.tinput:focus { outline: none; box-shadow: var(--field-focus); }
 .prec-sep { font-family: var(--font-data); font-size: 11px; color: var(--text-faint); }
 .hours-ctl .se-dash { color: var(--text-faint); }
 
@@ -1048,7 +1064,7 @@ input.sw:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 .field label { font-size: 13px; font-weight: 500; color: var(--text-soft); }
 .field-optional { font-weight: 400; color: var(--text-faint); }
 .field input, .field select { border: none; background: var(--ctl); border-radius: var(--radius-sm); padding: 9px 12px; color: var(--text); font-size: 14px; min-height: 38px; }
-.field input:focus, .field select:focus { outline: none; box-shadow: 0 0 0 2px var(--ring); }
+.field input:focus, .field select:focus { outline: none; box-shadow: var(--field-focus); }
 /* Jours travaillés : sept touches de même largeur, comme un clavier de
    semaine, plutôt que sept pilules de largeurs inégales. */
 .weekdays { display: flex; gap: var(--sp-1); flex-wrap: wrap; }
@@ -1065,7 +1081,7 @@ input.sw:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 .seg-control::before { content: ""; position: absolute; top: 4px; left: 4px; z-index: 0;
   width: calc((100% - 8px) / 3); height: calc(100% - 8px); border-radius: var(--radius-pill);
   background: var(--accent-wash); box-shadow: inset 0 0 0 1.5px var(--accent);
-  transform: translateX(calc(var(--seg-i) * 100%)); transition: transform .34s var(--ease-spring); }
+  transform: translateX(calc(var(--seg-i) * 100%)); transition: transform .34s var(--spring); }
 .seg-control button { position: relative; z-index: 1; border: none; background: transparent; cursor: pointer;
   padding: 8px 14px; font-family: var(--font-body); font-weight: 600; font-size: 13px; color: var(--text-soft);
   border-radius: var(--radius-pill); text-align: center; transition: color .22s var(--ease) .04s; }
@@ -1128,7 +1144,7 @@ input.sw:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 .ov-editor .field select, .ov-editor .field input, .ov-editor .sched input[type="time"] {
   background: var(--surface); box-shadow: inset 0 0 0 1px var(--ctl); }
 .ov-editor .field select:focus, .ov-editor .field input:focus, .ov-editor .sched input[type="time"]:focus {
-  box-shadow: 0 0 0 2px var(--ring); }
+  box-shadow: var(--field-focus); }
 /* Une ligne qui suit un formulaire : l'air suffit, pas de filet collé au creux. */
 .ov-editor + .set-row { border-top: none; margin-top: var(--sp-2); }
 /* Les deux bornes d'une période, côte à côte comme les champs d'un rappel. */
@@ -1150,7 +1166,7 @@ input.sw:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
    minium — le tampon ne dit que l'irréversible, le « maintenant » et le focus. */
 .se-warn { font-size: 12.5px; color: var(--text-soft); margin: 2px 0 0; }
 .sched input[type="time"] { border: none; background: var(--ctl); border-radius: var(--radius-sm); padding: 8px 10px; color: var(--text); font-family: var(--font-data); font-variant-numeric: tabular-nums; }
-.sched input[type="time"]:focus { outline: none; box-shadow: 0 0 0 2px var(--ring); }
+.sched input[type="time"]:focus { outline: none; box-shadow: var(--field-focus); }
 
 /* ---------- Modales (surfaces flottantes : ombre autorisée) ---------- */
 .modal-backdrop { position: fixed; inset: 0; background: color-mix(in srgb, var(--scrim) 42%, transparent); z-index: 100; display: none; align-items: center; justify-content: center; padding: var(--sp-5); backdrop-filter: blur(2px); }
@@ -1179,8 +1195,6 @@ input.sw:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 .sm-tool .tinput { width: 124px; }
 /* Désactivé : en encre pâle sur fond vide, jamais en opacité (2,3:1 mesuré).
    Le title dit pourquoi. */
-.sm-tool .mini-btn[disabled] { color: var(--text-faint); background: transparent; box-shadow: inset 0 0 0 1px var(--gap-ring); cursor: not-allowed; }
-.sm-tool .mini-btn[disabled]:hover { background: transparent; color: var(--text-faint); }
 /* Reprise : le sélecteur commun (TaskPicker), sur une liste plus haute. */
 .resume-list .tp-list { max-height: 50vh; }
 
@@ -1244,8 +1258,12 @@ input.sw.sw-sm:checked::after { transform: translateX(12px); }
 .task-row.done .swatch, .task-row.done .task-share span { opacity: .62; }
 
 /* ---------- Toast ---------- */
-.toast { position: fixed; bottom: var(--sp-5); left: 50%; transform: translateX(-50%) translateY(20px) scale(.96); background: var(--inverse-bg); color: var(--inverse-fg); padding: 11px 20px; border-radius: 999px; font-weight: 600; font-size: 14px; box-shadow: var(--shadow-pop); opacity: 0; pointer-events: none; transition: opacity .22s var(--ease), transform .3s var(--ease-spring); z-index: 200; display: inline-flex; align-items: center; gap: 9px; max-width: 90vw; }
-.toast.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+.toast { position: fixed; bottom: var(--sp-5); left: 50%; transform: translateX(-50%) translateY(20px) scale(.96); background: var(--inverse-bg); color: var(--inverse-fg); padding: 11px 20px; border-radius: 999px; font-weight: 600; font-size: 14px; box-shadow: var(--shadow-pop); opacity: 0; pointer-events: none; z-index: 200; display: inline-flex; align-items: center; gap: 9px; max-width: 90vw;
+  /* Sortie : par où il est venu, plus vite et sans ressort. */
+  transition: opacity .16s var(--ease), transform .2s var(--ease); }
+/* Entrée : il monte sur le ressort de l'app. */
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1);
+  transition: opacity .2s var(--ease-out), transform .5s var(--spring); }
 /* Le toast est toujours en contraste inversé : une teinte calibrée pour le
    fond de page y devient illisible. Le pictogramme reprend donc l'encre. */
 .toast .icon { color: inherit; opacity: .75; flex-shrink: 0; }
@@ -1303,8 +1321,6 @@ input.sw.sw-sm:checked::after { transform: translateX(12px); }
    ============================================================================ */
 @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.14); } 100% { transform: scale(1); } }
 @keyframes popIn { from { opacity: 0; transform: scale(.55); } to { opacity: 1; transform: scale(1); } }
-@keyframes backdropIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes modalIn { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
 
 /* Transitions douces sur tout ce qui réagit */
 .mini-btn, .btn, .icon-btn, .daynav button, .btn-ghost, .btn-back, .weekdays button,
@@ -1320,12 +1336,19 @@ input.sw.sw-sm:checked::after { transform: translateX(12px); }
 .mini-btn:active, .btn:active, .icon-btn:active, .daynav button:active, .btn-ghost:active,
 .btn-back:active, .weekdays button:active,
 .backup-pill:active { transform: scale(.92); }
+/* Indisponible : un bouton s'efface par l'ENCRE et garde sa forme — même fond,
+   même place, ni contour ni opacité (§7). Il y avait quatre manières de le
+   dire (opacité .4, .35, contour, fond retiré) ; il n'en reste qu'une. */
+.mini-btn:disabled, .btn:disabled, .ctl-btn:disabled, .icon-btn:disabled,
+.daynav button:disabled { color: var(--text-faint); cursor: default; transform: none; }
+.mini-btn:disabled:hover, .ctl-btn:disabled:hover { background: var(--ctl); color: var(--text-faint); }
+.daynav button:disabled, .daynav button:disabled:hover { background: transparent; color: var(--text-faint); }
 .task-row { transition: background-color .15s var(--ease); }
 button.swatch:hover, .swatch[title]:hover { transform: scale(1.18); }
 
 /* Petites récompenses */
-.mini-btn.copied { animation: pop .35s var(--ease-spring); }
-#themeToggle .icon { animation: popIn .28s var(--ease-spring); }
+.mini-btn.copied { animation: pop .35s var(--spring); }
+#themeToggle .icon { animation: popIn .28s var(--spring); }
 /* Démarrer ↔ Pause : l'icône se permute (échelle + flou + opacité) pendant
    que le fond passe de l'accent à l'encre — un seul geste, pas deux sauts. */
 @keyframes glyphSwap { from { opacity: 0; transform: scale(.25); filter: blur(4px); }
@@ -1334,8 +1357,6 @@ button.swatch:hover, .swatch[title]:hover { transform: scale(1.18); }
 
 /* Entrée des écrans & modales */
 #appScreen, .settings-screen, .tools-screen { animation: fade .22s var(--ease); }
-.modal-backdrop.open { animation: backdropIn .18s var(--ease); }
-.modal-backdrop.open .modal { animation: modalIn .26s var(--ease-spring); }
 
 /* ============================ Écran Outils ============================
    La page souffrait d'une hiérarchie inversée : une calculette dont la saisie
@@ -1369,7 +1390,7 @@ button.swatch:hover, .swatch[title]:hover { transform: scale(1.18); }
   box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow .16s var(--ease);
 }
 .conv-in::placeholder { color: var(--text-faint); }
-.conv-in:focus { outline: none; box-shadow: inset 0 0 0 1.5px var(--accent); }
+.conv-in:focus { outline: none; box-shadow: var(--field-focus); }
 
 .conv-out { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
   gap: var(--sp-2); margin-top: var(--sp-4); }
@@ -1445,7 +1466,7 @@ button.swatch:hover, .swatch[title]:hover { transform: scale(1.18); }
 
 .at-search { flex: 1; min-width: 180px; border: none; background: var(--ctl); color: var(--text);
   font-family: var(--font-body); border-radius: var(--radius-pill); padding: 9px 14px; font-size: 13.5px; }
-.at-search:focus { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+.at-search:focus { outline: none; box-shadow: var(--field-focus); }
 
 /* Select stylé maison : pilule + chevron en superposition (flèche native masquée). */
 .select-wrap { position: relative; display: inline-flex; }
@@ -1453,7 +1474,7 @@ button.swatch:hover, .swatch[title]:hover { transform: scale(1.18); }
   color: var(--text); font-family: var(--font-body); font-size: 13.5px; font-weight: 600;
   border-radius: var(--radius-pill); padding: 9px 38px 9px 16px; cursor: pointer; }
 .select-wrap select:hover { background: var(--ctl-hover); }
-.select-wrap select:focus { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+.select-wrap select:focus { outline: none; box-shadow: var(--field-focus); }
 /* Le popup natif (la liste déroulée) ne suit pas --ctl : sans ces deux lignes,
    il s'ouvre en clair même en thème sombre, quel que soit `color-scheme` posé
    sur la racine. Filet de sécurité pour les navigateurs qui n'ont pas le
@@ -1577,6 +1598,18 @@ select option { background-color: var(--surface); color: var(--text); }
 .stat-block .chip:hover, .at-groupby .chip:hover { background: var(--ctl); }
 .stat-block .chip.active, .at-groupby .chip.active { background: var(--accent-wash); color: var(--accent);
   box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+/* ---------- Curseur glissant des choix uniques (ui/motion.js, slidingIndicator) ----------
+   La pastille active ne saute pas d'un bouton à l'autre : elle GLISSE sur le
+   ressort et prend la largeur de sa nouvelle place (comme le trait des
+   onglets et le curseur des réglages). Avant que le JS l'ait posée, chaque
+   pilule active porte sa propre pastille : rien ne manque au premier rendu. */
+.has-slide { position: relative; isolation: isolate; }
+.has-slide::before { content: ""; position: absolute; left: 0; top: 0; z-index: -1; pointer-events: none;
+  width: var(--sl-w); height: var(--sl-h); transform: translate(var(--sl-x), var(--sl-y));
+  border-radius: var(--radius-pill); background: var(--accent-wash); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.has-slide.slide-ready::before { transition: transform .44s var(--spring), width .44s var(--spring), height .44s var(--spring); }
+.has-slide > .chip.active, .has-slide > .chip.active:hover { background: transparent; box-shadow: none; }
 
 /* ---------- Évolution · Volume : 12 périodes de contexte ----------
    Des barres, pas une courbe : douze valeurs discrètes et nommées ne forment
@@ -2100,3 +2133,29 @@ thead .ts-tk, thead .ts-rcol { line-height: 28px; }
 /* Réglages : un sélecteur de bloc par type. */
 .ts-steps { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); justify-content: flex-end; }
 .ts-step { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ============================ Transitions de vue ============================
+   (ui/motion.js, `viewTransition`) — l'ancien état et le nouveau se MORPHENT.
+   Les éléments nommés glissent d'une géométrie à l'autre sur le ressort :
+   la pilule de navigation (jour → semaine → période) change de largeur, la
+   carte de tête de hauteur. L'en-tête et la barre d'onglets ne se fondent
+   pas (le chrono tourne, le trait glisse) : on ne garde que leur état vivant. */
+header { view-transition-name: site-header; }
+.tabs { view-transition-name: tabs; }
+.daynav { view-transition-name: daynav; }
+.tab-panel > .timeline-wrap, #tsLead, .stats-top, .at-controls { view-transition-name: lead; }
+::view-transition-group(*) { animation-duration: .46s; animation-timing-function: var(--spring); }
+::view-transition-old(root) { animation: vt-out .14s var(--ease) both; }
+::view-transition-new(root) { animation: vt-in .42s var(--spring) both; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(8px); } }
+::view-transition-old(site-header), ::view-transition-old(tabs) { display: none; }
+::view-transition-new(site-header), ::view-transition-new(tabs) { animation: none; }
+/* Sous transition de vue, les fondus CSS d'entrée d'onglet et d'écran (le
+   repli sans l'API) feraient doublon. */
+html[data-vt] :is(.tab-panel > *, #appScreen, .settings-screen, .tools-screen, .guide-screen) { animation: none !important; }
+/* Thème : un seul plan qui s'étend en cercle depuis le bouton (clip-path posé
+   en JS) — rien de nommé, pas de fondu. */
+html[data-vt="theme"] * { view-transition-name: none !important; }
+html[data-vt="theme"]::view-transition-old(root), html[data-vt="theme"]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.theme-swap *, html.theme-swap *::before, html.theme-swap *::after { transition: none !important; }

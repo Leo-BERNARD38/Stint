@@ -58,7 +58,7 @@ export class SegmentModal extends Modal {
         el("segmentModalTitle").textContent = "Modifier le vide justifié";
       } else {
         this.taskField.value = seg.taskId;
-        el("segmentModalSub").textContent = "Choisis la tâche et les horaires. Laisse la fin vide pour un segment « en cours ».";
+        el("segmentModalSub").textContent = "Choisissez la tâche et les horaires. Laissez la fin vide pour un segment « en cours ».";
         el("segmentModalTitle").textContent = "Modifier le segment";
       }
       el("smStart").value = fmtDateTimeLocal(new Date(seg.start));
@@ -76,7 +76,7 @@ export class SegmentModal extends Modal {
       el("smStart").value = fmtDateTimeLocal(base);
       el("smEnd").value = fmtDateTimeLocal(new Date(base.getTime() + 3_600_000));
       el("smRaw").checked = false;
-      el("segmentModalSub").textContent = "Choisis la tâche et les horaires. Laisse la fin vide pour un segment « en cours ».";
+      el("segmentModalSub").textContent = "Choisissez la tâche et les horaires. Laissez la fin vide pour un segment « en cours ».";
       el("segmentModalTitle").textContent = "Segment manuel";
       el("smDelete").hidden = true;
       el("smTools").hidden = true;

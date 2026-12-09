@@ -1,5 +1,5 @@
 import { Modal } from "./Modal.js";
-import { el } from "../../utils/dom.js";
+import { el, autoGrow } from "../../utils/dom.js";
 import { createMemoList } from "../components/MemoList.js";
 
 /** Édition d'une tâche : nom (qui porte la clé Jira), type (chips), couleur
@@ -24,11 +24,13 @@ export class EditTaskModal extends Modal {
     el("etColor").addEventListener("input", () => this.#reflectColor());
     // Mémos de la tâche : la liste partagée, sans puce de tâche (on est dedans).
     this.memoList = createMemoList({ app: this.app, root: el("etMemos"), showTask: false });
+    const fitMemo = autoGrow(el("etMemoText"));
     el("etMemoText").addEventListener("keydown", (e) => {
-      if (e.key !== "Enter") return;
+      if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
       e.preventDefault();
       if (this.app.store.addMemo({ text: e.target.value, taskId: this.taskId }) === "invalid") return;
       e.target.value = "";
+      fitMemo();
     });
     // La modale n'est pas dans `App.views` : elle suit le store elle-même, tant
     // qu'elle est ouverte (cocher, supprimer, ajouter re-rendent la liste).
@@ -62,6 +64,7 @@ export class EditTaskModal extends Modal {
     this.#reflectColor();
     el("etArchive").textContent = t.archived ? "Désarchiver" : "Archiver";
     el("etMemoText").value = "";
+    el("etMemoText").style.height = "";
     this.#renderMemos();
     super.open();
     setTimeout(() => el("etName").focus(), 50);

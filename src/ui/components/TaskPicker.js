@@ -1,3 +1,4 @@
+import { expand, collapse } from "../motion.js";
 import { escapeHtml } from "../../utils/dom.js";
 import { searchKey, queryTerms } from "../../utils/search.js";
 import { icon } from "../icons.js";
@@ -101,7 +102,7 @@ export function bindTaskPicker(root, { onSelect, onSubmit } = {}) {
     const box = root.querySelector(".tp-more-list");
     const btn = root.querySelector("[data-tp-more]");
     if (!box || !btn) return;
-    box.toggleAttribute("hidden", !open);
+    open ? expand(box) : collapse(box);
     btn.classList.toggle("open", open);
     btn.setAttribute("aria-expanded", String(open));
     btn.querySelector(".tp-more-lab").textContent = moreLabel(open, btn.dataset.count);
