@@ -22,8 +22,9 @@ export class StorageView {
 
   #paint(s) {
     if (!s) { this.text.textContent = "…"; this.bar.style.width = "2%"; return; }
-    const pct = s.percent < 1 ? s.percent.toFixed(1) : String(Math.round(s.percent));
-    this.text.textContent = `${formatBytes(s.used)} · ${pct}% de ${formatBytes(s.quota)}`;
+    // « moins de 1 % » plutôt que « 0,0 % » : un zéro affiché fait croire à une jauge cassée.
+    const pct = s.percent < 1 ? "moins de 1 %" : `${Math.round(s.percent)} %`;
+    this.text.textContent = `${formatBytes(s.used)} · ${pct} de ${formatBytes(s.quota)}`;
     this.bar.style.width = Math.max(2, s.percent) + "%";
     this.bar.classList.toggle("warn", s.percent >= 70 && s.percent < 90);
     this.bar.classList.toggle("crit", s.percent >= 90);

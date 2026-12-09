@@ -365,7 +365,7 @@
       </div>
 
       <div class="set">
-        <nav class="set-nav" id="setNav" aria-label="Sections des réglages">
+        <nav class="page-nav set-nav" id="setNav" aria-label="Sections des réglages">
           <a href="#set-apparence">Apparence</a>
           <a href="#set-horaires">Horaires</a>
           <a href="#set-jira">Jira &amp; arrondi</a>
@@ -571,17 +571,11 @@
                   l'historique.</span>
               </span>
             </div>
-            <div class="ov-list" id="offList"></div>
-            <div class="ov-editor">
-              <div class="off-add">
-                <div class="field">
-                  <label for="offLabel">Nouveau motif</label>
-                  <input type="text" id="offLabel" maxlength="40" placeholder="Réunion d'équipe" autocomplete="off" spellcheck="false">
-                </div>
-                <div class="ov-actions">
-                  <button class="btn primary" id="offAdd">Épingler</button>
-                </div>
-              </div>
+            <div class="off-chips" id="offList"></div>
+            <div class="off-add">
+              <input type="text" id="offLabel" class="tinput" maxlength="40" placeholder="Nouveau motif, ex. Réunion d'équipe"
+                     aria-label="Nouveau motif" autocomplete="off" spellcheck="false">
+              <button class="btn" id="offAdd">Épingler</button>
             </div>
           </section>
 
@@ -769,8 +763,7 @@
           et te donne le temps prêt à coller dans Jira. Tout reste en local dans ton navigateur.
         </p>
 
-        <aside class="guide-toc">
-          <div class="guide-toc-title">Sommaire</div>
+        <nav class="page-nav guide-toc" id="guideToc" aria-label="Sommaire du guide">
           <a href="#g-1">Les 4 boutons</a>
           <a href="#g-2">Pause ou Terminer&nbsp;?</a>
           <a href="#g-3">Temps ouvré &amp; brut</a>
@@ -785,7 +778,7 @@
           <a href="#g-12">Copier pour Jira</a>
           <a href="#g-13">Sauvegarde</a>
           <a href="#g-14">Installer l'app</a>
-        </aside>
+        </nav>
 
         <div class="guide-content">
         <div class="guide-block" id="g-1">
@@ -1131,8 +1124,11 @@
           <div class="conv">
             <div class="conv-field">
               <label for="convInput">Durée</label>
-              <input type="text" id="convInput" class="conv-in" placeholder="1:30"
-                     autocomplete="off" spellcheck="false" inputmode="text">
+              <div class="conv-in-wrap">
+                <input type="text" id="convInput" class="conv-in" placeholder="1:30"
+                       autocomplete="off" spellcheck="false" inputmode="text" aria-describedby="convState">
+                <span class="conv-state" id="convState" aria-live="polite"></span>
+              </div>
             </div>
           </div>
           <div class="conv-out" id="convOut"></div>

@@ -1,4 +1,5 @@
 import { Store } from "../models/Store.js";
+import { bindPageNav } from "./components/PageNav.js";
 import { Persistence } from "../services/Persistence.js";
 import { TimeCalculator } from "../services/TimeCalculator.js";
 import { Formatter } from "../services/Formatter.js";
@@ -48,6 +49,9 @@ import { startOfDay, addDays, sameDay, parseDateInput, toLocalISO } from "../uti
  * vues et modales. Détient l'état d'UI (jour affiché), orchestre les flux
  * de haut niveau et relaie les évènements du Store vers le rendu.
  */
+/** Élément racine de chaque écran. */
+const SCREEN_IDS = { app: "appScreen", settings: "settingsScreen", guide: "guideScreen", tools: "toolsScreen" };
+
 export class App {
   #ticksSinceRefresh = 0;
   /** L'annulation de la dernière suppression (`undoable`), ou null. */
@@ -139,6 +143,7 @@ export class App {
     // Choix uniques : la pastille active glisse d'un bouton à l'autre.
     qsa(".stat-block .chip-group, .at-groupby .chip-group, #stGrain, #ntTypeChips, #etTypeChips").forEach(slidingIndicator);
     pressRipples();
+    bindPageNav(el("guideToc"));
     this.#bindLifecycle();
     this.store.on("change", () => this.render());
     this.timer.on("tick", () => this.#onTick());
@@ -178,8 +183,13 @@ export class App {
   toggleMemos() { this.memoPanel.isOpen ? this.closeMemos() : this.openMemos(); }
 
   /* ----------------- écrans (app / réglages / guide / outils) ----------------- */
-  /** Change d'écran ; le nouveau monte de 4 px en fondu (CSS), l'ancien disparaît sans attendre. */
+  /**
+   * Change d'écran. Le nouveau arrive à pleine encre et glisse de 8 px : depuis
+   * la droite quand on ouvre une page, depuis la gauche quand on revient à
+   * l'app — la grammaire des onglets. Un fondu partiel se lisait comme une latence.
+   */
   showScreen(name) {
+    const from = this.screen;
     this.screen = name;
     this.closeFill(); // ferme un éventuel popover de trou resté ouvert
     this.memoPanel?.close(); // le panneau ne suit pas d'un écran à l'autre
@@ -190,8 +200,9 @@ export class App {
     el("settingsBtn").classList.toggle("active", name === "settings");
     el("helpBtn").classList.toggle("active", name === "guide");
     el("toolsBtn").classList.toggle("active", name === "tools");
-    window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0, behavior: "instant" });
     this.render(); // rend les vues de l'écran qui vient d'être révélé
+    if (from && from !== name) nudge([el(SCREEN_IDS[name])], name === "app" ? -1 : 1);
   }
   backToApp() { this.showScreen("app"); }
   toggleSettings() { this.showScreen(this.screen === "settings" ? "app" : "settings"); }

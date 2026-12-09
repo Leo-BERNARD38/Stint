@@ -885,22 +885,24 @@ button.swatch, .swatch[title], .seg-swatch[data-edit-task] { cursor: pointer; }
    lisible, pas la décoration. La sous-navigation collante remplace le long
    déroulé où l'on ne savait jamais ce qui restait plus bas.
    ============================================================================ */
-.set { display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
-@media (max-width: 860px) { .set { grid-template-columns: 1fr; gap: var(--sp-4); } }
-
-/* Sommaire : une simple liste de liens, sans numéros ni anneau. La section en
-   cours se dit par l'encre et un fond teinté, comme une barre latérale de
-   réglages système — le sommaire accompagne la page, il ne lui dispute rien. */
-.set-nav { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 84px; align-self: start; }
-@media (max-width: 860px) { .set-nav { position: static; flex-direction: row; flex-wrap: wrap; } }
-.set-nav a {
+/* Sommaire d'une page (Réglages, Guide — components/PageNav.js) : une liste
+   de liens, sans numéros ni carte. La section lue se dit par l'encre et un
+   TRAIT D'ACCENT à gauche qui glisse d'un lien à l'autre : le trait des
+   onglets, posé à la verticale. Le fond teinté reste au survol seulement. */
+/* `.page-nav.has-slide` : le curseur glissant pose `position: relative`, qui
+   décollait le sommaire — d'où la spécificité, et `relative` sur téléphone
+   pour que le trait garde son repère. */
+.page-nav, .page-nav.has-slide { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 84px; align-self: start; }
+@media (max-width: 860px) { .page-nav, .page-nav.has-slide { position: relative; top: 0; flex-direction: row; flex-wrap: wrap; } }
+.page-nav a {
   display: flex; align-items: center; padding: 6px 12px; border-radius: var(--radius-xs);
-  font-size: 13.5px; font-weight: 500; color: var(--text-soft); text-decoration: none;
-  transition: background-color .16s var(--ease), color .16s var(--ease);
+  font-size: 13.5px; font-weight: 500; line-height: 1.35; color: var(--text-soft); text-decoration: none;
+  transition: background-color .15s var(--ease), color .15s var(--ease);
 }
-.set-nav a:hover { background: var(--ctl); color: var(--text); }
-/* Section en cours de lecture (posée par SettingsView via IntersectionObserver). */
-.set-nav a.on { background: var(--ctl); color: var(--text); font-weight: 600; }
+.page-nav a:hover { background: var(--ctl); color: var(--text); }
+.page-nav a.active { color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
+.page-nav.has-slide > a.active { box-shadow: none; }
+.page-nav.has-slide::before { width: 2px; border-radius: 2px; background: var(--accent); box-shadow: none; }
 
 .set-body { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
 /* Un groupe = une carte. Le bas est plus court que le haut : la dernière ligne
@@ -1125,7 +1127,17 @@ input.sw:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
    « Pause café », qu'elle rendrait en « Pause Café ». */
 .ov-item.brk .ov-name { text-transform: none; }
 .ov-item.off-item { cursor: default; }
-.off-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3); align-items: end; }
+/* Motifs épinglés : des pilules qu'on retire par leur croix — ce sont des
+   raccourcis, pas des lignes à éditer. Trois barres pleine largeur se lisaient
+   comme trois champs. L'ajout tient sur une ligne, sans encart en creux. */
+.off-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-1) 0 var(--sp-3); }
+.off-chips > .ov-empty { margin: 0; }
+.off-chip { display: inline-flex; align-items: center; gap: 2px; padding: 3px 3px 3px 12px;
+  border-radius: var(--radius-pill); background: var(--ctl); font-size: 13.5px; font-weight: 500; }
+.off-chip .ov-rm { margin: 0; width: 26px; height: 26px; border-radius: 50%; }
+.off-chip .ov-rm:hover { background: var(--ctl-hover); }
+.off-add { display: flex; gap: var(--sp-2); align-items: center; max-width: 420px; margin-bottom: var(--sp-4); }
+.off-add .tinput { flex: 1; font-family: var(--font-body); font-size: 14px; padding: 9px 12px; }
 /* Idem pour une période : `capitalize` frappe CHAQUE mot et rendrait
    « du lun. 10 au ven. 21 août » en « Du Lun. 10 Au Ven. 21 Août ». La capitale
    initiale est posée en JS. Et le libellé étant long, il cède avant le résumé. */
@@ -1283,14 +1295,6 @@ input.sw.sw-sm:checked::after { transform: translateX(12px); }
 /* ---------- Page Guide ---------- */
 .guide { max-width: none; }
 .guide-intro { font-size: 15px; color: var(--text-soft); line-height: 1.6; margin: 0; max-width: 64ch; }
-/* Sommaire collant (gauche) : la même liste de liens que celui des Réglages —
-   pas de carte, pas de numéros, pas de filets. */
-.guide-toc { position: sticky; top: 84px; align-self: start; display: flex; flex-direction: column; gap: 2px; }
-.guide-toc-title { font-size: 13px; font-weight: 600; color: var(--text); padding: 0 12px; margin-bottom: var(--sp-2); }
-.guide-toc a { display: flex; align-items: center; padding: 6px 12px; border-radius: var(--radius-xs);
-  font-size: 13.5px; font-weight: 500; line-height: 1.35; text-decoration: none; color: var(--text-soft);
-  transition: background-color .16s var(--ease), color .16s var(--ease); }
-.guide-toc a:hover { background: var(--ctl); color: var(--text); }
 /* Contenu (droite) : des cartes, comme les groupes de réglages. */
 .guide-content { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
 .guide-block { background: var(--surface); border-radius: var(--radius); padding: var(--sp-5); scroll-margin-top: 84px;
@@ -1355,18 +1359,14 @@ button.swatch:hover, .swatch[title]:hover { box-shadow: 0 0 0 2px var(--surface)
                        to   { opacity: 1; transform: none; filter: none; } }
 .ctl-main .glyph .icon { animation: glyphSwap .2s var(--ease-swap); }
 
-/* Entrée des écrans (réglages, guide, outils, retour à l'app) : un fondu de
-   .5 à 1 en 140 ms, jamais depuis 0 — repartir du fond faisait clignoter. */
-#appScreen, .settings-screen, .tools-screen, .guide-screen { animation: screenIn .14s var(--ease-out); }
-@keyframes screenIn { from { opacity: .5; } }
+/* Entrée des écrans : aucune animation CSS. `App.showScreen` fait glisser la
+   page de 8 px (ui/motion.js, nudge), à pleine encre dès la première image. */
 
 /* ============================ Écran Outils ============================
    La page souffrait d'une hiérarchie inversée : une calculette dont la saisie
    faisait 200 px et l'explication trois lignes. La saisie devient l'afficheur,
    les résultats des cartes copiables, et le calcul brut/net se DESSINE.
    ====================================================================== */
-/* Même cadre que les Réglages et le Guide : marge haute et largeur de lecture. */
-.tools-screen { padding-top: var(--sp-6); max-width: 1000px; margin-inline: auto; }
 .tools-grid { display: flex; flex-direction: column; gap: var(--sp-4); }
 /* Un outil = une carte, comme un groupe de réglages ou un bloc de stats. */
 .tool-block { display: flex; flex-direction: column;
@@ -1392,6 +1392,13 @@ button.swatch:hover, .swatch[title]:hover { box-shadow: 0 0 0 2px var(--surface)
   box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow .16s var(--ease);
 }
 .conv-in::placeholder { color: var(--text-faint); }
+/* L'état de la saisie vit DANS l'afficheur, à droite : une ligne de message
+   sous le champ apparaissait et disparaissait à chaque frappe. */
+.conv-in-wrap { position: relative; }
+.conv-in-wrap .conv-in { padding-right: 140px; }
+.conv-state { position: absolute; right: 18px; top: 50%; transform: translateY(-50%);
+  font-size: 13px; color: var(--text-faint); pointer-events: none; }
+.conv-card.is-empty .v { color: var(--text-faint); }
 .conv-in:focus { outline: none; box-shadow: var(--field-focus); }
 
 .conv-out { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
@@ -1406,7 +1413,6 @@ button.swatch:hover, .swatch[title]:hover { box-shadow: 0 0 0 2px var(--surface)
 .conv-card.is-main .v { color: var(--accent); }
 .conv-card .cp { position: absolute; top: 8px; right: 8px; background: transparent; }
 .conv-card:hover .cp { background: var(--ctl-hover); }
-.conv-empty { padding: 0; font-size: 13px; color: var(--text-faint); grid-column: 1 / -1; }
 
 /* ---------- Calcul brut / net ---------- */
 .bn-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));

@@ -103,6 +103,7 @@ widget, chercher ici (et dans `INVENTAIRE.md`) ; s'il manque une variante,
 | Lire une durée tapée | `app.formatter.parse(text)` (`parseDuration` : « 1:30 », « 1h30 », « 1.5 » = heures, « 2d 3h ») | un parseur local |
 | Actions d'une ligne de tâche | `TaskActions` : `taskActions()` (cycle de vie, copie, lien, édition), `taskBadgesHtml()`, `linkButtonHtml()`, `editButtonHtml()` | des boutons recopiés dans la vue |
 | Oui / non | `input.sw` (interrupteur), dans `.switch-row` s'il porte son libellé ; `sw-sm` en petit | une case native |
+| Sommaire collant d'une page (Réglages, Guide) | `bindPageNav` (`components/PageNav.js`, classe `.page-nav`) : section lue au trait d'accent glissant, clic = défilement doux | un second scroll-spy, un style de lien à part |
 | Animer une ouverture, un pli, un appui | `ui/motion.js` : `reveal`/`dismiss`/`veil`, `expand`/`collapse`, `pressRipples`, `slidingIndicator` | une `@keyframes` maison, un `scale()`, `max-height` en CSS |
 | Bouton indisponible | `:disabled` commun (components.css) : encre pâle, même fond, même place | l'opacité, un contour, un fond retiré |
 | Cocher un élément d'une liste (mémo fait, case saisie dans Jira) | `input.check` : case ronde, disque d'accent coché | la case native carrée |
@@ -170,6 +171,8 @@ déjà à maintenant » des trois navigateurs a une seule règle (`.btn-ghost.is
   **Onglets et jours** (`nudge`) : le contenu glisse de 8 px dans le sens de la
   navigation, à pleine encre dès la première image — un fondu depuis 0
   clignotait, un fondu partiel se lisait comme de la latence, rien était sec.
+  **Écrans** (Réglages, Guide, Outils) : le même `nudge`, depuis la droite à
+  l'ouverture, depuis la gauche au retour (`App.showScreen`).
   **`ThemeView.render` ne fait rien si le thème n'a pas changé** : il relisait
   le fond calculé à chaque rendu, ce qui forçait un recalcul de styles par clic. Les View Transitions ne servent qu'au thème. Tout
   passe par `reduced()` (JS) ou l'interrupteur de `base.css`.

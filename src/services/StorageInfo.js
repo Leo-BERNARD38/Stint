@@ -42,10 +42,11 @@ function localStorageBytes() {
   }
 }
 
-/** Taille lisible en octets français : « 512 o », « 1.2 Mo ». */
+/** Taille lisible en octets français : « 512 o », « 1,2 Mo » (virgule décimale). */
 export function formatBytes(n) {
+  const dec = (x, d) => x.toFixed(d).replace(".", ",");
   if (n < 1024) return n + " o";
-  if (n < 1024 * 1024) return (n / 1024).toFixed(n < 10 * 1024 ? 1 : 0) + " Ko";
-  if (n < 1024 * 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " Mo";
-  return (n / (1024 * 1024 * 1024)).toFixed(1) + " Go";
+  if (n < 1024 * 1024) return dec(n / 1024, n < 10 * 1024 ? 1 : 0) + " Ko";
+  if (n < 1024 * 1024 * 1024) return dec(n / (1024 * 1024), 1) + " Mo";
+  return dec(n / (1024 * 1024 * 1024), 1) + " Go";
 }

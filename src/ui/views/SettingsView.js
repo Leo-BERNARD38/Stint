@@ -6,6 +6,8 @@ import { Settings, clampEyeMinutes, clampEyeRest, clampVolume, validateDay,
          clampMergeGap, clampMinSegment, normalizeTimesheetStep } from "../../models/Settings.js";
 import { icon } from "../icons.js";
 import { createScheduleEditor, describeBlocks } from "../components/ScheduleEditor.js";
+import { bindPageNav } from "../components/PageNav.js";
+import { nudge } from "../motion.js";
 
 const WEEKDAY_FULL = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
 
@@ -245,36 +247,23 @@ export class SettingsView {
     });
     this.#selectHoursTab("base");
 
-    this.#bindNavSpy();
+    bindPageNav(el("setNav"));
 
     // pré-remplissage initial des éditeurs
     this.#loadWeekday();
     this.#loadDate();
   }
 
-  /**
-   * Sous-navigation collante : la section visible s'allume. Sans ce repère, une
-   * nav collante ne fait qu'occuper la colonne — elle n'indique pas où l'on est.
-   */
-  #bindNavSpy() {
-    const links = [...el("setNav").querySelectorAll("a")];
-    const byId = new Map(links.map((a) => [a.getAttribute("href").slice(1), a]));
-    const seen = new Set();
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) e.isIntersecting ? seen.add(e.target.id) : seen.delete(e.target.id);
-      // La première section visible dans l'ordre du document fait foi.
-      const active = [...byId.keys()].find((id) => seen.has(id));
-      links.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + active));
-    }, { rootMargin: "-90px 0px -55% 0px" });
-    for (const id of byId.keys()) { const n = document.getElementById(id); if (n) io.observe(n); }
-  }
-
   #selectHoursTab(name) {
     const order = ["base", "weekday", "date"];
     const seg = el("hoursSeg");
+    const prev = order.indexOf(seg.querySelector(".active")?.dataset.hours);
     [...seg.children].forEach((b) => b.classList.toggle("active", b.dataset.hours === name));
     seg.style.setProperty("--seg-i", Math.max(0, order.indexOf(name)));
     document.querySelectorAll(".hours-panel").forEach((p) => { p.hidden = p.dataset.hoursPanel !== name; });
+    // Le panneau glisse dans le sens du choix, comme le contenu des onglets.
+    const next = order.indexOf(name);
+    if (prev >= 0 && next !== prev) nudge([document.querySelector(`.hours-panel[data-hours-panel="${name}"]`)], Math.sign(next - prev));
   }
 
   #loadWeekday() {
@@ -516,16 +505,16 @@ export class SettingsView {
     el("offLabel").focus();
   }
 
-  /** La liste des motifs épinglés : un libellé, une croix. Pas d'édition : on retire, on re-épingle. */
+  /** Les motifs épinglés : une pilule par libellé, sa croix dedans. Pas d'édition : on retire, on re-épingle. */
   #renderOffReasons() {
     const list = el("offList");
     const items = this.settings.offReasons;
     list.innerHTML = items.length
       ? items.map((r) =>
-          `<div class="ov-item brk off-item">` +
-            `<span class="ov-name">${escapeHtml(r)}</span>` +
-            `<button class="ov-rm" data-rm-off="${escapeHtml(r)}" title="Retirer" aria-label="Retirer">${icon("x", { size: 14 })}</button>` +
-          `</div>`).join("")
+          `<span class="off-chip">` +
+            `<span>${escapeHtml(r)}</span>` +
+            `<button class="ov-rm" data-rm-off="${escapeHtml(r)}" title="Retirer" aria-label="Retirer ${escapeHtml(r)}">${icon("x", { size: 13 })}</button>` +
+          `</span>`).join("")
       : '<div class="ov-empty">Aucun motif épinglé — chaque vide se justifiera à la volée.</div>';
   }
 

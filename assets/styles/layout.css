@@ -58,17 +58,13 @@ header {
 }
 .tabs::-webkit-scrollbar { display: none; }
 
-/* ---------- Écrans (application / réglages / guide) ---------- */
-.settings-screen, .guide-screen { padding-top: var(--sp-6); margin-inline: auto; }
-.settings-screen { max-width: 1000px; }
-.guide-screen { max-width: 980px; }
-/* Guide : sommaire collant (gauche) + contenu (droite). */
-.guide-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--sp-5); align-items: start; }
+/* ---------- Écrans (réglages / guide / outils) ----------
+   Un seul cadre pour les trois pages : même marge haute, même largeur, et
+   pour les deux qui ont un sommaire, la même colonne et la même gouttière. */
+.settings-screen, .guide-screen, .tools-screen { padding-top: var(--sp-6); max-width: 1000px; margin-inline: auto; }
+.set, .guide-grid { display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
 .guide-grid .guide-intro { grid-column: 1 / -1; }
-@media (max-width: 760px) {
-  .guide-grid { grid-template-columns: 1fr; }
-  .guide-toc { position: static !important; }
-}
+@media (max-width: 860px) { .set, .guide-grid { grid-template-columns: 1fr; gap: var(--sp-4); } }
 .page-head { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-6); }
 /* Entrée d'onglet : AUCUNE animation. On change d'onglet des dizaines de fois
    par jour ; un fondu du panneau à chaque fois faisait clignoter la page. Le

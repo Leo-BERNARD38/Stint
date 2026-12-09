@@ -361,7 +361,8 @@ pas. Tout le JS d'animation est dans `ui/motion.js` (WAAPI).
 | Popover (timeline, Saisie) | 6 px de glissé depuis ce qu'on a cliqué ; feuille basse sur téléphone | .2 s · sortie .12 s | même geste que la modale |
 | Thème | cercle depuis le bouton (View Transition) | .36 s | le seul changement qui touche toute la page |
 | Onglets | le trait glisse ; le contenu glisse de 8 px depuis l'onglet quitté (`nudge`), **sans opacité** ; la timeline commune ne bouge pas | .18 s | lisible dès la première image : un fondu faisait « chargement », donc lent |
-| Écrans (réglages, guide, outils) | opacité .5 → 1 | .14 s | jamais depuis 0 : repartir du fond clignote |
+| Écrans (réglages, guide, outils) | glissé de 8 px (`nudge`) : depuis la droite à l'ouverture, la gauche au retour | .18 s | à pleine encre : un fondu partiel se lisait comme une latence |
+| Sommaire d'une page (`PageNav`) | trait d'accent vertical qui glisse ; clic = défilement doux | .18 s | le trait des onglets, à la verticale |
 | Changement de jour | même `nudge` : la veille arrive de la gauche, le lendemain de la droite | .18 s | l'œil voit que la page a changé, sans attendre |
 | Plis (terminées, « Créer un segment », champ Tâche, faits) | hauteur + opacité | .18 s · repli .13 s | le contenu pousse, il ne saute pas |
 | Choix d'un `.chip-group` | la pastille active glisse | .2 s | la sélection se déplace |

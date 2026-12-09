@@ -63,28 +63,28 @@ export class ToolsView {
     // La grammaire commune (`Formatter.parse`) : aucun format à choisir.
     const min = fmt.parse(this.convInput.value);
     const ms = min == null ? null : Math.round(min * 60_000);
-    this.convOut.innerHTML = "";
-    if (ms == null) {
-      this.convOut.appendChild(createEl("div", {
-        className: "conv-empty",
-        text: this.convInput.value.trim() ? "Valeur non reconnue." : "Saisissez une durée ci-dessus.",
-      }));
-      return;
-    }
-    const mins = ms / 60000;
-    const values = {
+    // Les quatre cartes restent en place, vides ou pleines : rien ne saute sous
+    // les doigts pendant la frappe. L'état se dit dans l'afficheur.
+    const typed = this.convInput.value.trim();
+    el("convState").textContent = typed && ms == null ? "non reconnu" : "";
+    this.convInput.toggleAttribute("aria-invalid", !!typed && ms == null);
+    const mins = ms == null ? null : ms / 60000;
+    const values = mins == null ? null : {
       decimal: fmt.decimal(mins),
       jira: fmt.jira(mins),
       clock: fmt.clock(mins),
       hms: fmt.hms(ms),
     };
+    this.convOut.innerHTML = "";
     for (const [key, label] of CONV_FORMATS) {
+      const v = values?.[key];
       const card = createEl("div", {
-        className: "conv-card" + (key === CONV_MAIN ? " is-main" : ""),
-        html: `<span class="k">${label}</span><span class="v">${values[key]}</span>`,
+        className: "conv-card" + (key === CONV_MAIN ? " is-main" : "") + (v ? "" : " is-empty"),
+        html: `<span class="k">${label}</span><span class="v">${v ?? "–"}</span>`,
       });
-      const copy = createCopyButton(this.app, values[key], "Copier");
+      const copy = createCopyButton(this.app, v ?? "", "Copier");
       copy.classList.add("cp");
+      copy.disabled = !v;
       card.appendChild(copy);
       this.convOut.appendChild(card);
     }
