@@ -2,6 +2,7 @@ import { DAY_MS, TASK_TYPES } from "../core/constants.js";
 import { offKey } from "../models/Settings.js";
 import { unionIntervals, subtractIntervals } from "../utils/intervals.js";
 import {
+  formatSpan,
   startOfDay, addDays, isoWeek, mondayOf, fmtDateInput, cap,
 } from "../utils/datetime.js";
 
@@ -35,8 +36,6 @@ const emptyByType = () => ({ dev: 0, support: 0, autre: 0 });
 const FMT_MONTH_LONG = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" });
 const FMT_MONTH_SHORT = new Intl.DateTimeFormat("fr-FR", { month: "short" });
 const FMT_DAY_LONG = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-const FMT_DM = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
-const FMT_DMY = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
 
 const noDot = (s) => s.replace(/\./g, "");
 
@@ -98,14 +97,8 @@ function tickLabel(grain, start) {
   return String(start.getFullYear());
 }
 
-/** Étendue en clair : « 8 – 14 sept. 2026 ». Bornes **incluses**. */
-function spanLabel(start, lastDay) {
-  if (start.getTime() === lastDay.getTime()) return noDot(FMT_DMY.format(start));
-  const sameMonth = start.getFullYear() === lastDay.getFullYear()
-    && start.getMonth() === lastDay.getMonth();
-  const left = sameMonth ? String(start.getDate()) : noDot(FMT_DM.format(start));
-  return `${left} – ${noDot(FMT_DMY.format(lastDay))}`;
-}
+/** Étendue en clair : « 8 – 14 sept. 2026 ». Bornes **incluses** (cf. `formatSpan`). */
+const spanLabel = formatSpan;
 
 /**
  * Agrégats rétrospectifs de l'onglet Stats : la période choisie, son historique

@@ -8,6 +8,11 @@ import { icon } from "../icons.js";
  * `render(memos)` reconstruit. Servie par le panneau ET par la modale de
  * tâche — une seule grammaire.
  *
+ * Le texte se corrige SUR PLACE : un clic le change en champ, Entrée ou la
+ * sortie du champ enregistrent (`Store.updateMemo`), Échap annule. Tant que le
+ * champ a le focus, `render` ne reconstruit pas la liste (le chrono re-rend
+ * toute l'app) — même garde que la table des Segments.
+ *
  * Les mémos faits se rangent sous un pli « Faits · n », replié par défaut :
  * une liste où six lignes barrées précèdent la seule qui reste à faire se lit
  * à l'envers. Le pli se souvient de son état le temps de la session.
@@ -28,17 +33,50 @@ export function createMemoList({ app, root, showTask = true }) {
       return;
     }
     const task = e.target.closest("[data-memo-task]");
-    if (task) app.openEditTask(task.dataset.memoTask);
+    if (task) { app.openEditTask(task.dataset.memoTask); return; }
+    const text = e.target.closest("[data-edit-memo]");
+    if (text) startEdit(text);
   });
+
+  /** Remplace le texte par un champ, focus et sélection au bout. */
+  function startEdit(textEl) {
+    const id = textEl.dataset.editMemo;
+    const memo = app.store.allMemos().find((m) => m.id === id);
+    if (!memo) return;
+    const input = createEl("input", {
+      className: "memo-edit",
+      attrs: { type: "text", maxlength: "200", "aria-label": "Modifier le mémo", spellcheck: "true" },
+    });
+    input.value = memo.text;
+    let done = false;
+    const finish = (save) => {
+      if (done) return;
+      done = true;
+      const v = input.value.trim();
+      // Le champ sort AVANT le rendu : focalisé, il bloquerait la reconstruction.
+      input.replaceWith(textEl);
+      if (save && v && v !== memo.text) app.store.updateMemo(id, { text: v });   // re-rend
+      else app.render();                                                         // rend le texte
+    };
+    input.addEventListener("keydown", (e) => {
+      // Ni Échap (fermerait le panneau ou la modale) ni Entrée ne remontent.
+      if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); finish(true); }
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); finish(false); }
+    });
+    input.addEventListener("blur", () => finish(true));
+    textEl.replaceWith(input);
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  }
 
   function item(m) {
     const task = showTask && m.taskId ? app.store.taskById(m.taskId) : null;
     return createEl("div", {
       className: "memo-item" + (m.done ? " done" : ""),
       html:
-        `<input type="checkbox" class="memo-check" data-toggle-memo="${escapeHtml(m.id)}"${m.done ? " checked" : ""} ` +
+        `<input type="checkbox" class="check memo-check" data-toggle-memo="${escapeHtml(m.id)}"${m.done ? " checked" : ""} ` +
           `aria-label="${m.done ? "Rouvrir" : "Marquer fait"}" title="${m.done ? "Rouvrir" : "Fait"}">` +
-        `<div class="memo-main"><div class="memo-text">${escapeHtml(m.text)}</div>` +
+        `<div class="memo-main"><button type="button" class="memo-text" data-edit-memo="${escapeHtml(m.id)}" title="Cliquer pour modifier">${escapeHtml(m.text)}</button>` +
           (task
             ? `<button class="memo-task" data-memo-task="${escapeHtml(task.id)}" title="Éditer la tâche">` +
                 `<span class="swatch" style="background:${task.color}"></span><span>${escapeHtml(task.displayName)}</span></button>`
@@ -49,6 +87,7 @@ export function createMemoList({ app, root, showTask = true }) {
   }
 
   function render(memos, { empty = "Aucun mémo." } = {}) {
+    if (root.contains(document.activeElement) && document.activeElement.classList.contains("memo-edit")) return;
     root.innerHTML = "";
     if (!memos.length) {
       root.appendChild(createEl("div", { className: "memo-empty", text: empty }));

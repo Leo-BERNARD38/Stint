@@ -22,7 +22,7 @@ export class HeroView {
   #liveDay = 0;       // minuit du jour de #liveBaseMs : passé minuit, le chrono repart de la journée neuve
   #title = "";        // dernier titre de document posé (on ne réécrit pas à l'identique)
   #shownTaskId = null; // tâche affichée (en cours OU en pause) → clic sur la pastille = édition
-  #eyeState = null;    // dernier état du bandeau repos : off | idle | wait | rest
+  #eyeState = null;    // dernier état du bouton repos : off | idle | wait | rest
 
   constructor(app) {
     this.app = app;
@@ -36,13 +36,11 @@ export class HeroView {
     this.name = el("activeName");
     this.extra = el("activeExtra");
     this.timer = el("activeTimer");
-    // Bandeau « repos des yeux » (cf. EyeBreak) : rendu à chaque battement.
-    this.eye = el("eyeStrip");
+    // Bouton « repos des yeux » des outils (cf. EyeBreak) : rendu à chaque battement.
+    this.eye = el("eyeBtn");
     this.eyeLabel = el("eyeLabel");
-    this.eyeSince = el("eyeSince");
     this.eyeCount = el("eyeCount");
-    this.eyeFill = el("eyeFill");
-    this.eyeSweep = el("eyeSweep");
+    this.eyeRing = el("eyeRing");
     this.#eyeState = null;
   }
 
@@ -96,6 +94,9 @@ export class HeroView {
       this.label.textContent = running ? "Tâche active" : "En pause";
       this.name.classList.remove("idle");
       this.name.textContent = task.displayName;
+      // Instrument étroit, le type et l'heure de départ s'effacent (container
+      // query) : l'infobulle du nom les garde, et le nom entier.
+      this.name.title = `${task.displayName} · ${task.type}` + (running ? ` · depuis ${fmtClock(new Date(seg.startMs()))}` : "");
       this.extra.innerHTML =
         `<span class="type-badge type-${task.type}">${escapeHtml(task.type)}</span>` +
         (running ? `<span class="active-started">depuis ${fmtClock(new Date(seg.startMs()))}</span>` : "");
@@ -122,6 +123,7 @@ export class HeroView {
       this.dot.style.boxShadow = "none";
       this.name.classList.add("idle");
       this.name.textContent = "Aucune tâche en cours";
+      this.name.title = "";
       this.extra.innerHTML = "";
       this.timer.classList.add("idle");
       this.timer.textContent = "0:00:00";
@@ -131,7 +133,7 @@ export class HeroView {
     this.tick();
   }
 
-  /** Un battement (1 s) : le chrono vif et le bandeau du repos des yeux. */
+  /** Un battement (1 s) : le chrono vif et le bouton du repos des yeux. */
   tick() {
     this.#tickTimer();
     this.#renderEye();
@@ -173,16 +175,17 @@ export class HeroView {
   }
 
   /**
-   * Le bandeau « repos des yeux ». Quatre états, dont un seul fait disparaître
-   * la bande :
-   *   - `off`  — le rappel est coupé dans les réglages : rien du tout. On ne
-   *     réserve pas une bande à l'écran pour une fonction qu'on n'a pas activée ;
-   *   - `idle` — le rappel est actif mais aucun chrono ne tourne (pause, ou
-   *     journée pas encore commencée) : la bande RESTE, grisée et inerte. Elle
-   *     disparaissait à la pause, et toute la carte sautait — ce qui est déjà à
-   *     l'écran ne bouge pas ;
-   *   - `wait` — temps d'écran continu à gauche, temps restant à droite ;
-   *   - `rest` — le décompte, en tampon, avec le balayage.
+   * Le bouton « repos des yeux », dans les outils de l'en-tête. Quatre états,
+   * dont un seul le fait disparaître :
+   *   - `off`  — le rappel est coupé dans les réglages : pas de bouton ;
+   *   - `idle` — le rappel est actif mais aucun chrono ne tourne : le bouton
+   *     RESTE, inerte, anneau vide (ce qui est à l'écran ne bouge pas) ;
+   *   - `wait` — l'anneau d'accent dit ce qui reste avant le repos ; le détail
+   *     (« dans 12:40 », l'écran continu) est dans l'infobulle. C'était une bande
+   *     pleine largeur sous l'en-tête : une rangée entière, et un second temps
+   *     affiché sous le chrono, pour une fonction d'appoint ;
+   *   - `rest` — le tampon : le décompte des secondes remplace l'œil, l'anneau
+   *     minium se vide.
    */
   #renderEye() {
     const eb = this.app.eyeBreak;
@@ -195,48 +198,43 @@ export class HeroView {
     }
     this.eye.hidden = false;
 
-    // Libellé, titre et classes ne bougent qu'au CHANGEMENT d'état : les
-    // réécrire chaque seconde ferait bégayer `aria-live`.
+    // Classes et annonce ne bougent qu'au CHANGEMENT d'état : les réécrire
+    // chaque seconde ferait bégayer `aria-live`.
     if (state !== this.#eyeState) {
       this.#eyeState = state;
       this.eye.classList.toggle("resting", state === "rest");
       this.eye.classList.toggle("idle", state === "idle");
       this.eye.disabled = state === "idle";   // rien à prendre tant que rien ne tourne
-      // Bascule d'état : on repose le balayage à zéro sans transition, sinon on
-      // le verrait reculer de 100 % à 0 % pendant une seconde au début du repos.
-      this.eyeSweep.style.transition = "none";
-      this.eyeSweep.style.width = "0%";
-      void this.eyeSweep.offsetWidth;   // force le recalcul avant de rendre la transition
-      this.eyeSweep.style.transition = "";
-      this.eyeLabel.textContent = state === "rest" ? "Regardez au loin, 6 mètres" : "Repos des yeux";
-      this.eye.title = { rest: "Terminer le repos", wait: "Prendre le repos maintenant",
-                         idle: "Le rappel reprendra au prochain chrono" }[state];
+      // Bascule d'état : l'anneau repart sans transition, sinon on le verrait
+      // tourner de 0 à 100 % pendant une seconde au début du repos.
+      this.eyeRing.style.transition = "none";
+      this.eyeRing.style.strokeDasharray = `${(eb.fraction() * 100).toFixed(2)} 100`;
+      void this.eyeRing.getBoundingClientRect();
+      this.eyeRing.style.transition = "";
+      this.eyeLabel.textContent = state === "rest" ? "Regardez au loin, à 6 mètres" : "";
     }
 
     if (state === "idle") {
-      this.eyeSince.textContent = "· chrono à l'arrêt";
-      this.eyeCount.textContent = "—";
-      this.eyeFill.style.width = "0%";
-      this.eyeSweep.style.width = "0%";
+      this.eye.title = "Repos des yeux : reprend avec le chrono";
+      this.eyeCount.textContent = "";
+      this.eyeRing.style.strokeDasharray = "0 100";
       return;
     }
 
+    // L'anneau dit ce qui RESTE, avant le repos comme pendant (la règle de
+    // toutes les jauges de l'app). Pendant le repos il avance d'un pas par
+    // seconde avec une transition d'une seconde : un mouvement continu, et un
+    // pas par seconde sous `prefers-reduced-motion`.
     const frac = eb.fraction();
+    this.eyeRing.style.strokeDasharray = `${(frac * 100).toFixed(2)} 100`;
     if (state === "rest") {
-      this.eyeSince.textContent = "";
       this.eyeCount.textContent = String(Math.ceil(eb.restRemainingMs() / 1000));
+      this.eye.title = "Regardez au loin, à 6 mètres · cliquer pour terminer";
     } else {
-      this.eyeSince.textContent = `· ${this.app.formatter.clock(eb.screenMs() / 60000)} d'écran continu`;
-      this.eyeCount.textContent = `dans ${mmss(eb.remainingMs())}`;
+      this.eyeCount.textContent = "";
+      this.eye.title = `Repos des yeux dans ${mmss(eb.remainingMs())} · `
+        + `${this.app.formatter.clock(eb.screenMs() / 60000)} d'écran continu · cliquer pour le prendre`;
     }
-    this.eyeFill.style.width = (frac * 100).toFixed(1) + "%";
-    // Le balayage recouvre la part ÉCOULÉE du repos. Il avance d'un pas par
-    // seconde, avec une transition d'une seconde exactement : les pas se
-    // raccordent bout à bout, donc le mouvement est continu — et sous
-    // `prefers-reduced-motion`, la transition tombe et il redevient un pas par
-    // seconde, ce qui reste une jauge juste. Aucune image-clé, rien à
-    // synchroniser avec la durée réglée.
-    this.eyeSweep.style.width = state === "rest" ? ((1 - frac) * 100).toFixed(1) + "%" : "0%";
   }
 
   /** Bornes [minuit, minuit suivant] d'aujourd'hui, en ms (par `addDays` : juste aux changements d'heure). */

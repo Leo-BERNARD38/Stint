@@ -118,7 +118,7 @@ export function createFillPopover({ parent }) {
     }
     html +=
       `<input class="fill-off-input" type="text" maxlength="40" placeholder="Autre motif… (Entrée)" aria-label="Autre motif" autocomplete="off" spellcheck="false">` +
-      (o.canPin ? `<label class="fill-off-pin"><input type="checkbox" class="fill-off-pin-box"> Garder dans la liste</label>` : "") +
+      (o.canPin ? `<label class="fill-off-pin"><input type="checkbox" class="sw sw-sm fill-off-pin-box"> Garder dans la liste</label>` : "") +
       `</div></div>`;
     return html;
   }

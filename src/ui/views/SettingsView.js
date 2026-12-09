@@ -455,9 +455,9 @@ export class SettingsView {
     el("eyeBreakAsk").style.display = perm === "default" ? "" : "none";
     el("eyeBreakInfo").textContent = {
       granted: `Un rappel toutes les ${s.eyeBreak.minutes} min chrono en marche, puis ${s.eyeBreak.restSeconds} s de repos.`,
-      default: "Notifications pas encore autorisées : le rappel reste en bandeau dans l'onglet.",
-      denied: "Notifications refusées : le rappel reste en bandeau. Réautorisez-les via le cadenas de la barre d'adresse.",
-      unsupported: "Pas de notifications système dans ce navigateur : le rappel reste en bandeau.",
+      default: "Notifications pas encore autorisées : le rappel reste dans l'en-tête de l'onglet.",
+      denied: "Notifications refusées : le rappel reste dans l'en-tête. Réautorisez-les via le cadenas de la barre d'adresse.",
+      unsupported: "Pas de notifications système dans ce navigateur : le rappel reste dans l'en-tête.",
     }[perm];
   }
 

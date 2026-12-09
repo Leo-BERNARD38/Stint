@@ -96,6 +96,19 @@
         <div class="day-total" id="dayTotalCard"></div>
 
         <div class="header-tools">
+          <!-- Repos des yeux (20-20-20) : un outil comme les autres, présent tant
+               que le rappel est activé (inerte chrono à l'arrêt). L'anneau dit ce
+               qui reste avant le repos ; pendant le repos, le décompte remplace
+               l'œil. Cliquer PREND le repos tout de suite ; pendant, l'achève. -->
+          <button type="button" id="eyeBtn" class="icon-btn eye-btn" hidden aria-label="Repos des yeux">
+            <svg class="eye-ring" viewBox="0 0 36 36" aria-hidden="true">
+              <circle class="eye-ring-track" cx="18" cy="18" r="16" pathLength="100" />
+              <circle class="eye-ring-fill" id="eyeRing" cx="18" cy="18" r="16" pathLength="100" />
+            </svg>
+            <span class="eye-ic" data-icon="eye" data-icon-size="15"></span>
+            <span class="eye-count" id="eyeCount" aria-hidden="true"></span>
+            <span class="sr-only" id="eyeLabel" aria-live="polite"></span>
+          </button>
           <button id="backupPill" class="icon-btn backup-pill" title="Cliquer pour exporter une sauvegarde" aria-label="Exporter une sauvegarde">
             <span data-icon="download" data-icon-size="17"></span><span class="dot"></span><span id="backupText" class="sr-only">Jamais sauvegardé</span>
           </button>
@@ -109,19 +122,6 @@
         </div>
       </div>
 
-      <!-- Repos des yeux (20-20-20) : une bande fine sous l'en-tête, présente tant
-           que le rappel est activé (grisée chrono à l'arrêt). Cliquer PREND le
-           repos tout de suite ; pendant le repos, l'achève. -->
-      <div class="eye-row">
-        <button type="button" class="eye-strip" id="eyeStrip" hidden>
-          <i class="eye-sweep" id="eyeSweep" aria-hidden="true"></i>
-          <span class="eye-ic" data-icon="eye" data-icon-size="14"></span>
-          <span class="eye-lab" id="eyeLabel" aria-live="polite">Repos des yeux</span>
-          <span class="eye-since" id="eyeSince"></span>
-          <span class="eye-count" id="eyeCount"></span>
-          <span class="eye-track"><i id="eyeFill"></i></span>
-        </button>
-      </div>
     </div>
   </header>
 
@@ -260,9 +260,9 @@
         <div class="at-controls-row">
           <input type="search" id="atSearch" class="at-search" placeholder="Rechercher (nom, clé Jira)…" autocomplete="off" spellcheck="false">
           <div class="chip-group" id="atTypes" role="group" aria-label="Type">
-            <button class="chip is-type active" data-type="dev">dev</button>
-            <button class="chip is-type active" data-type="support">support</button>
-            <button class="chip is-type active" data-type="autre">autre</button>
+            <button class="chip is-type active" data-type="dev" aria-pressed="true">Dev</button>
+            <button class="chip is-type active" data-type="support" aria-pressed="true">Support</button>
+            <button class="chip is-type active" data-type="autre" aria-pressed="true">Autre</button>
           </div>
           <div class="select-wrap">
             <select id="atState" class="at-state" aria-label="État">
@@ -589,8 +589,8 @@
                 <b>Me rappeler de regarder au loin</b>
                 <span>Règle 20-20-20 : toutes les 20 minutes, regarder à 6 mètres pendant
                   20 secondes. Ne compte que chrono en marche ; une pause remet à zéro, un
-                  changement de tâche non. Un bandeau sous la tâche en cours affiche le
-                  décompte ; un clic lance le repos, un second l'achève.</span>
+                  changement de tâche non. Un bouton à anneau dans l'en-tête montre le
+                  temps restant ; un clic lance le repos, un second l'achève.</span>
               </span>
               <span class="set-ctl"><input type="checkbox" id="setEyeBreak" class="sw"></span>
             </label>
@@ -610,7 +610,7 @@
                 </span>
               </div>
               <div class="set-row">
-                <span class="set-lab"><b>Notifications</b><span>Un rappel système en plus du bandeau, utile quand Stint est en arrière-plan. Sans permission, un toast s'affiche dans l'onglet.</span></span>
+                <span class="set-lab"><b>Notifications</b><span>Un rappel système en plus du bouton de l'en-tête, utile quand Stint est en arrière-plan. Sans permission, un toast s'affiche dans l'onglet.</span></span>
                 <span class="set-ctl">
                   <button class="btn" id="eyeBreakAsk">Autoriser</button>
                   <button class="btn" id="eyeBreakTest">Tester</button>
@@ -1032,14 +1032,15 @@
             <b>Repos des yeux</b> applique la règle <b>20-20-20</b> : toutes les 20 minutes,
             regarder 20 secondes quelque chose à ~6 mètres. Il ne tourne que
             <b>chrono en marche</b> — changer de tâche ne coupe rien, c'est le même temps
-            d'écran ; une pause, si. Un <b>bandeau</b> apparaît alors sous la tâche active :
-            temps d'écran continu, temps restant, puis le décompte du repos. Une baisse de
-            régime avant l'heure ? Un clic sur le bandeau prend le repos tout de suite, un
+            d'écran ; une pause, si. Un <b>bouton à anneau</b> (l'œil, parmi les outils de
+            l'en-tête) montre alors le temps restant : l'anneau se vide jusqu'au repos, puis
+            le décompte des secondes remplace l'œil. Son infobulle donne le détail. Une baisse
+            de régime avant l'heure ? Un clic sur l'œil prend le repos tout de suite, un
             second l'achève. Les deux durées sont réglables.
           </p>
           <p>
             <b>La fin du repos se signale aussi</b>, et c'est le point : pendant ces
-            20 secondes tu regardes à six mètres, donc ni le bandeau ni la notification de
+            20 secondes tu regardes à six mètres, donc ni l'en-tête ni la notification de
             début ne peuvent te dire que c'est terminé — il fallait compter dans sa tête.
             Tu peux aussi activer un <b>petit son</b> : l'appel monte, la fin descend, on
             les distingue sans rien regarder. Volume réglable. Comme tous les navigateurs
@@ -1062,7 +1063,7 @@
             pastille pour son heure. Ils ne retranchent rien du temps ouvré : une pause café
             ne doit pas créer du temps non tracé à combler. Pour que les rappels sortent de
             l'onglet, autorise les <b>notifications</b> quand l'app le propose ; sans elles,
-            ils s'affichent quand même, en bandeau ou en message dans l'onglet Stint.
+            ils s'affichent quand même, dans l'en-tête ou en message dans l'onglet Stint.
           </p>
         </div>
 
@@ -1198,9 +1199,9 @@
       <div class="field">
         <label>Type</label>
         <div class="chip-group" id="ntTypeChips" role="group" aria-label="Type">
-          <button type="button" class="chip" data-type="dev">dev</button>
-          <button type="button" class="chip" data-type="support">support</button>
-          <button type="button" class="chip" data-type="autre">autre</button>
+          <button type="button" class="chip" data-type="dev">Dev</button>
+          <button type="button" class="chip" data-type="support">Support</button>
+          <button type="button" class="chip" data-type="autre">Autre</button>
         </div>
       </div>
       <div class="modal-actions">
@@ -1234,9 +1235,9 @@
       <div class="field">
         <label>Type</label>
         <div class="chip-group" id="etTypeChips" role="group" aria-label="Type">
-          <button type="button" class="chip" data-type="dev">dev</button>
-          <button type="button" class="chip" data-type="support">support</button>
-          <button type="button" class="chip" data-type="autre">autre</button>
+          <button type="button" class="chip" data-type="dev">Dev</button>
+          <button type="button" class="chip" data-type="support">Support</button>
+          <button type="button" class="chip" data-type="autre">Autre</button>
         </div>
       </div>
       <div class="field">

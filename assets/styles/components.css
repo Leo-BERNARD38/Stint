@@ -27,7 +27,7 @@
   height: 46px; padding: 0 5px 0 16px;
   background: var(--surface); border-radius: var(--radius-pill); box-shadow: var(--shadow-card);
 }
-.active-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; border: none; padding: 0;
+.active-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; border: none; padding: 0;
   transition: box-shadow .2s var(--ease); }
 .active-dot.editable { cursor: pointer; } /* clic sur la couleur = éditer la tâche */
 .active-dot:not(.editable) { cursor: default; }
@@ -55,6 +55,13 @@
 .active-extra { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .active-extra:empty { display: none; }
 .active-started { font-size: 12px; color: var(--text-faint); white-space: nowrap; }
+/* Le nom porte la clé Jira : c'est lui qui garde la place. Instrument étroit
+   (la colonne cède dès que le bord droit grandit), « depuis 13:34 » s'efface
+   avant que le nom ne tombe en « MOD-140 … », puis le type (l'infobulle du
+   nom garde les deux). */
+.control { container-type: inline-size; }
+@container (max-width: 620px) { .active-started { display: none; } }
+@container (max-width: 560px) { .active-extra { display: none; } }
 /* Le chrono reste en ENCRE même quand ça tourne : « ça tourne » se lit à la
    pastille qui bat ; le minium garde ses emplois là où il désigne UN élément
    parmi d'autres (la ligne en cours, le repère « maintenant »). */
@@ -150,22 +157,32 @@
 .memo-empty { padding: var(--sp-3) 0; font-size: 13px; color: var(--text-faint); }
 .memo-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; }
 .memo-item + .memo-item { box-shadow: inset 0 1px 0 var(--hairline); }
-/* La case « fait » : ronde, à l'anneau d'encre ; cochée, un disque d'accent
-   avec sa coche. Ronde parce qu'un mémo se COCHE, comme une tâche de liste —
-   la case carrée native de chaque système faisait une tache bleue par ligne. */
-/* `.memo-item input.memo-check` : dans la modale de tâche, la liste vit dans un
-   `.field`, dont la règle des champs étirait la case en pilule. */
-.memo-item input.memo-check { appearance: none; -webkit-appearance: none; flex: none; margin: 1px 0 0;
+/* LA case à cocher de l'app (`input.check`) : ronde, à l'anneau d'encre ;
+   cochée, un disque d'accent avec sa coche. Un mémo fait, une case saisie dans
+   Jira : on coche un élément de liste. La case carrée native de chaque
+   système faisait une tache bleue par ligne, et la Saisie et les mémos
+   cochaient de deux façons. `:not(.sw)` monte la spécificité au-dessus de
+   `.field input` (la liste des mémos vit dans un `.field` de la modale de
+   tâche, dont la règle étirait la case en pilule). */
+input.check:not(.sw) { appearance: none; -webkit-appearance: none; flex: none; margin: 1px 0 0;
   width: 18px; height: 18px; min-height: 0; padding: 0; border: none;
   border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--text-faint); background: transparent; cursor: pointer;
   position: relative; transition: background-color .15s var(--ease), box-shadow .15s var(--ease); }
-.memo-item input.memo-check:hover { box-shadow: inset 0 0 0 1.5px var(--accent); }
-.memo-item input.memo-check:checked { background: var(--accent); box-shadow: none; }
-.memo-item input.memo-check:checked::after { content: ""; position: absolute; left: 6px; top: 3.5px; width: 4px; height: 8px;
+input.check:not(.sw):hover { box-shadow: inset 0 0 0 1.5px var(--accent); }
+input.check:not(.sw):checked { background: var(--accent); box-shadow: none; }
+input.check:not(.sw):checked::after { content: ""; position: absolute; left: 6px; top: 3.5px; width: 4px; height: 8px;
   border: solid var(--accent-text); border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); }
-.memo-item input.memo-check:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+input.check:not(.sw):focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 .memo-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.memo-text { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; padding-top: 1px; }
+/* Le texte est un bouton (clic = le modifier sur place) qui se lit comme du texte. */
+.memo-text { font: inherit; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; padding: 1px 0 0; margin: 0;
+  border: none; background: none; color: inherit; text-align: left; cursor: text; border-radius: 4px; }
+.memo-text:hover { text-decoration: underline; text-decoration-color: var(--hairline); text-underline-offset: 3px; }
+.memo-text:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+/* Le champ d'édition prend la place du texte, à la même hauteur de ligne. */
+.memo-item input.memo-edit { font: inherit; font-size: 14px; line-height: 1.4; width: 100%; min-height: 0;
+  margin: -3px 0 -3px -6px; padding: 2px 6px; border: none; border-radius: var(--radius-xs);
+  background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--accent); outline: none; }
 /* Un mémo fait se barre et passe en encre douce — jamais en opacité, qui
    ferait tomber le texte sous 4,5:1 (mesuré : 2,9:1). */
 .memo-item.done .memo-text { text-decoration: line-through; text-decoration-color: var(--text-faint); color: var(--text-soft); }
@@ -240,102 +257,37 @@
 .tabs.ind-ready::after { transition: transform .24s var(--ease-in-out); }
 .tab:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); border-radius: var(--radius-xs); }
 
-/* ---------- Repos des yeux (20-20-20) ----------
-   Un bandeau, pas une carte : il vit DANS la carte de l'instrument, dont il
-   commente le chrono. Creux (`--surface-2`, le troisième et dernier niveau de
-   surface), une seule ligne, et la même grammaire de barre de part que partout
-   ailleurs — piste à 9 % d'encre, remplissage plein, coins en pilule.
-
-   La barre se VIDE, avant le repos comme pendant : elle dit exactement ce que
-   dit le nombre posé à sa gauche, « ce qu'il reste ». Un remplissage qui monte
-   à côté d'un nombre qui descend, ce sont deux lectures pour une information.
-
-   Deux registres, et rien entre les deux. En attente : de l'encre douce et un
-   remplissage d'accent — c'est ce qui SE MESURE. Pendant les vingt secondes :
-   le tampon, parce que c'est le seul moment où l'application demande quelque
-   chose MAINTENANT. Le décompte est alors le nombre qui tourne, et il est en
-   Bitcount comme tous les nombres qui tournent. */
-.eye-strip {
-  display: flex; align-items: center; gap: 9px;
-  width: 100%; padding: 6px 11px; border: none; text-align: left;
-  /* Hauteur FIGÉE : une bande qui grandit à l'instant du repos ferait sauter
-     toute la page — ce qui est à l'écran ne bouge pas sous les yeux. */
-  height: 32px; max-width: 700px; margin-inline: auto;
-  position: relative; overflow: hidden;   /* le balayage est clippé par le rayon */
-  background: var(--surface-2); border-radius: var(--radius-sm);
-  color: var(--text-soft);
-  transition: background-color .2s var(--ease), color .2s var(--ease);
+/* ---------- Repos des yeux : un outil de l'en-tête, à anneau ----------
+   C'était une bande pleine largeur sous l'en-tête : une rangée entière, et un
+   second temps (« 1:08 d'écran continu ») sous le chrono, pour une fonction
+   d'appoint. C'est désormais un bouton des outils comme les autres ; le détail
+   est dans l'infobulle.
+   Deux registres, rien entre les deux. En attente : l'anneau d'accent dit ce
+   qui RESTE avant le repos (il se vide, comme toutes les jauges). Pendant les
+   secondes du repos : le tampon — le seul moment où l'app demande quelque chose
+   MAINTENANT — et le décompte remplace l'œil, à la même place. */
+.eye-btn { position: relative; }
+.eye-btn:disabled { cursor: default; }
+.eye-btn:disabled:hover { background: transparent; color: var(--text-faint); }
+.eye-btn.idle { color: var(--text-faint); }
+.eye-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+.eye-ring circle { fill: none; stroke-width: 2; }
+.eye-ring-track { stroke: var(--hairline); }
+.eye-ring-fill {
+  stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 0 100;
+  transition: stroke-dasharray 1s linear;
 }
-/* Balayage du repos : la part ÉCOULÉE, repeinte de la couleur neutre du bandeau.
-   Le minium se RETIRE à mesure que les secondes passent — c'est la même règle
-   que pour toutes les jauges de l'app : la couleur dit ce qui reste, jamais ce
-   qui est consommé. Et c'est la seule direction qui tienne le contraste : un
-   remplissage qui ASSOMBRIT le fond ferait passer le texte sous 4,5:1 (mesuré à
-   3,6:1 dès 20 % de minium en plus), alors qu'en s'éclaircissant le bandeau ne
-   fait que gagner en lisibilité, de 4,7:1 à 4,9:1 d'un bout à l'autre du repos.
-   La largeur est posée en JS une fois par seconde, avec une transition d'une
-   seconde : les pas se raccordent bout à bout et le mouvement est continu. */
-.eye-sweep {
-  position: absolute; left: 0; top: 0; bottom: 0; width: 0;
-  background: var(--surface-2); z-index: 0; pointer-events: none;
-  transition: width 1s linear;
-}
-.eye-strip > :not(.eye-sweep) { position: relative; z-index: 1; }
-.eye-strip:enabled:hover { background: var(--surface-hover); }
-/* Chrono à l'arrêt : la bande RESTE, inerte et en encre pâle. Elle disparaissait
-   à la pause, et toute la carte sautait — ce qui est déjà à l'écran ne bouge
-   pas, c'est la même règle que pour les actions révélées au survol. */
-.eye-strip:disabled { cursor: default; }
-.eye-strip.idle .eye-ic,
-.eye-strip.idle .eye-lab,
-.eye-strip.idle .eye-since,
-.eye-strip.idle .eye-count { color: var(--text-faint); }
-.eye-ic { display: flex; color: var(--text-faint); flex-shrink: 0; }
-.eye-lab {
-  font-family: var(--font-data); font-size: 11px; text-transform: uppercase;
-  letter-spacing: .06em; color: var(--text-faint); white-space: nowrap;
-}
-.eye-since {
-  font-family: var(--font-data); font-size: 11px; color: var(--text-soft);
-  font-variant-numeric: tabular-nums; white-space: nowrap;
-  overflow: hidden; text-overflow: ellipsis; min-width: 0;
-}
-/* Le décompte est la dernière chose lue avant la barre : il garde sa piste, à
-   droite, pour ne pas danser d'une seconde à l'autre. */
+.eye-btn .eye-ic, .eye-btn .eye-count { grid-area: 1 / 1; }
+.eye-btn .eye-ic { display: flex; }
 .eye-count {
-  margin-left: auto; flex-shrink: 0; line-height: 1;
-  font-family: var(--font-data); font-size: 12px; font-weight: 500;
-  color: var(--text-soft); font-variant-numeric: tabular-nums;
-  text-align: right; min-width: 74px; white-space: nowrap;
+  display: none; font-family: var(--font-display); font-size: 12.5px; font-weight: 600;
+  font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--stop-ink);
 }
-.eye-track {
-  flex-shrink: 0; width: 84px; height: 6px; border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--text) 9%, transparent); overflow: hidden;
-}
-.eye-track i {
-  display: block; height: 100%; border-radius: var(--radius-pill);
-  background: var(--accent); transition: width .3s linear;
-}
-/* Les vingt secondes. */
-.eye-strip.resting { background: var(--stop-wash); color: var(--stop-ink); }
-.eye-strip.resting:hover { background: color-mix(in srgb, var(--stop) 18%, var(--stop-wash)); }
-.eye-strip.resting .eye-ic,
-.eye-strip.resting .eye-lab,
-.eye-strip.resting .eye-since { color: var(--stop-ink); }
-/* Pendant le repos, le bandeau EST la jauge : la petite piste ferait doublon.
-   Masquée en `visibility` (pas en `display`) — elle garde sa place, et le
-   décompte ne bouge pas d'un pixel entre les deux états. */
-.eye-strip.resting .eye-track { visibility: hidden; }
-/* L'instruction n'est pas une étiquette : on la lit, on ne la survole pas. Elle
-   quitte donc les capitales mono de 9,5 px pour une vraie phrase. */
-.eye-strip.resting .eye-lab {
-  font-family: var(--font-body); font-size: 12px; font-weight: 600;
-  text-transform: none; letter-spacing: .01em;
-}
-.eye-strip.resting .eye-count {
-  font-family: var(--font-display); font-size: 17px; font-weight: 600;
-  color: var(--stop-ink); letter-spacing: -.01em; min-width: 46px;
-}
+.eye-btn.resting { background: var(--stop-wash); }
+.eye-btn.resting:hover { background: color-mix(in srgb, var(--stop) 18%, var(--stop-wash)); }
+.eye-btn.resting .eye-ring-fill { stroke: var(--stop); }
+.eye-btn.resting .eye-ic { display: none; }
+.eye-btn.resting .eye-count { display: block; }
 
 /* ---------- Navigation jour / semaine / période ----------
    Une pilule de papier : ‹ date ›. Ce qu'on lit, pas une action — pas d'aplat. */
@@ -351,9 +303,11 @@
 .daynav button:hover { background: var(--ctl); color: var(--text); }
 .daynav button:disabled { opacity: .35; cursor: default; background: transparent; }
 .daynav .date { min-width: 0; font-weight: 600; font-size: 14px; text-align: center; background: transparent; color: var(--text); padding: 0 var(--sp-2); white-space: nowrap; }
-/* Sur aujourd'hui : le bouton n'a plus rien à proposer. Il le dit en reculant. */
-#dayToday.is-today { color: var(--text-faint); background: transparent; }
-#dayToday.is-today:hover { background: var(--ctl); }
+/* Sur aujourd'hui (jour, semaine ou période en cours) : le bouton n'a plus
+   rien à proposer. Il le dit en reculant — UNE règle pour Journée, Saisie et
+   Stats, qui en avaient chacune une. */
+.btn-ghost.is-today { color: var(--text-faint); background: transparent; }
+.btn-ghost.is-today:hover { background: var(--ctl); }
 .btn-ghost { border: none; background: var(--ctl); border-radius: 999px; padding: 7px 14px; color: var(--text-soft); font-weight: 600; font-size: 13px; }
 .btn-ghost:hover { background: var(--ctl-hover); color: var(--text); }
 
@@ -375,7 +329,7 @@
 }
 .tl-tip.show { opacity: 1; transform: translate(-50%, calc(-100% - 10px)) scale(1); }
 .tl-tip .nm { font-weight: 600; display: flex; align-items: center; gap: 6px; }
-.tl-tip .nm .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.tl-tip .nm .dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
 .tl-tip .mt { opacity: .72; font-variant-numeric: tabular-nums; margin-top: 2px; }
 .timeline {
   position: relative; height: 64px; background: var(--surface-2);
@@ -595,7 +549,7 @@
 .fill-off-input { border: none; background: var(--ctl); color: var(--text); border-radius: var(--radius-sm); padding: 9px 11px; font-size: 13.5px; width: 100%; }
 .fill-off-input:focus { outline: none; box-shadow: 0 0 0 2px var(--ring); }
 .fill-off-pin { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-soft); cursor: pointer; user-select: none; }
-.fill-off-pin input { accent-color: var(--accent); }
+/* Oui / non : l'interrupteur compact de l'app, jamais une case native. */
 @media (max-width: 760px) {
   .fill-pop { position: fixed; left: 0; right: 0; bottom: 0; top: auto !important; transform: none; width: 100%; max-width: 100%;
     border-radius: 20px 20px 0 0; padding-bottom: 26px; }
@@ -753,7 +707,10 @@
    reconnaît partout, et aucun liseré latéral n'est nécessaire. */
 .task-row.active { background: var(--surface-2); }
 .task-row.active .task-dur { color: var(--stop-ink); }
-.task-row.archived { opacity: .5; }
+/* Archivée : effacée par l'encre comme une terminée, jamais par l'opacité
+   (elle tombait sous 4,5:1). */
+.task-row.archived .task-name, .task-row.archived .task-dur { color: var(--text-soft); }
+.task-row.archived .swatch, .task-row.archived .task-share span { opacity: .62; }
 /* 1ʳᵉ tâche terminée : sépare le groupe des terminées (regroupées en bas). */
 /* Le groupe des terminées se démarque par l'ESPACE : le filet est le même que
    partout, c'est la respiration au-dessus qui dit qu'on change de groupe. */
@@ -843,6 +800,8 @@ button.swatch, .swatch[title], .seg-swatch[data-edit-task] { cursor: pointer; }
 @media (hover: hover) {
   .at-head:not(:hover):not(:focus-within) .at-actions
     .mini-btn:not(.ctrl-play):not(.ctrl-pause):not(.ctrl-finish) { display: none; }
+  /* Même repos que les Tâches du jour : icônes nues, le fond vient au survol. */
+  .at-head:not(:hover):not(:focus-within) .at-actions .mini-btn { background: transparent; }
 }
 @media (hover: none) {
   .at-head .at-actions .mini-btn:not(.ctrl-play):not(.ctrl-pause):not(.ctrl-finish) { background: transparent; color: var(--text-faint); }
@@ -858,7 +817,9 @@ button.swatch, .swatch[title], .seg-swatch[data-edit-task] { cursor: pointer; }
 .at-seg-date { color: var(--text-soft); min-width: 60px; }
 .at-seg-range { flex: 1; font-family: var(--font-data); font-size: 12px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
 .at-seg-dur { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.raw-tag { font-family: var(--font-data); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-faint); background: var(--surface-2); border-radius: 4px; padding: 2px 6px; }
+/* Même pastille que le type (« DEV ») : une seule grammaire d'étiquette. */
+.raw-tag { font-family: var(--font-data); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--type-badge-text); background: var(--type-badge-bg); border-radius: 999px; padding: 3px 8px; }
 
 /* ---------- Segments (table flat : ni bordures ni zébrage — des colonnes) ----------
    Les colonnes de chiffres sont alignées à DROITE, en-têtes comprises : une
@@ -1453,7 +1414,7 @@ button.swatch:hover, .swatch[title]:hover { transform: scale(1.18); }
 .at-controls { display: flex; flex-direction: column; gap: var(--sp-3); margin-bottom: var(--sp-4); }
 .at-controls-row { display: flex; gap: var(--sp-3); flex-wrap: wrap; align-items: center; }
 .at-groupby { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
-.at-groupby-label { font-family: var(--font-data); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-faint); }
+.at-groupby-label { font-size: 12.5px; color: var(--text-faint); }
 
 /* Pilules de filtre (type, regroupement) — contrôle inversé une fois actif. */
 .chip-group { display: inline-flex; gap: var(--sp-2); flex-wrap: wrap; }
@@ -1468,16 +1429,16 @@ button.swatch:hover, .swatch[title]:hover { transform: scale(1.18); }
    tout ce qui se choisit en dessous se marque en lavis. */
 .chip.active { background: var(--accent-wash); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
 .chip.active:hover { background: color-mix(in srgb, var(--accent) 16%, var(--accent-wash)); }
-.chip.is-type::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+.chip.is-type::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px;
   margin-right: 6px; vertical-align: middle; background: var(--dot-autre); }
 .chip.is-type[data-type="dev"]::before { background: var(--dot-dev); }
 .chip.is-type[data-type="support"]::before { background: var(--dot-support); }
-/* Type désactivé : pilule estompée (on voit qu'il est exclu). */
-.chip.is-type:not(.active) { opacity: .62; }
-/* Active, la pilule est pleine d'accent : un point « dev » (lui aussi accent) y
-   disparaîtrait. Le point reprend donc la couleur du texte — le libellé porte
-   déjà le type, et la pastille ne sert plus qu'à équilibrer la pilule. */
-.chip.is-type.active::before { background: currentColor; }
+/* Filtre de types = sélection MULTIPLE : lavis sans anneau (l'anneau est
+   réservé au choix unique ; trois anneaux côte à côte font un feston). Exclu,
+   la pilule redevient neutre — jamais estompée par l'opacité (contraste). */
+.chip.is-type.active { box-shadow: none; }
+.chip.is-type:not(.active) { font-weight: 600; }
+.chip.is-type:not(.active)::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text-faint); }
 /* Le lavis d'accent est trop proche de la surface pour porter seul un état :
    la pilule active gagne le poids de son texte. */
 .chip.active { font-weight: 700; }
@@ -1524,8 +1485,9 @@ select option { background-color: var(--surface); color: var(--text); }
 /* En-tête de groupe : étiquette + total + récap Jira du groupe. */
 .at-date { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-5) 0 var(--sp-2); }
 .at-date:first-child { margin-top: 0; }
-.at-date-label { font-family: var(--font-data); font-size: 11px; text-transform: uppercase;
-  letter-spacing: .06em; color: var(--text-faint); }
+/* Le titre d'une carte de groupe parle comme tous les titres de carte : une
+   phrase en 15 px / 600 (« Dimanche 6 décembre »), pas des capitales espacées. */
+.at-date-label { font-family: var(--font-head); font-weight: 600; font-size: 15px; letter-spacing: -.005em; color: var(--text); }
 .at-date-copy { margin-left: auto; }
 
 /* ============================ Onglet Stats ============================
@@ -1539,8 +1501,7 @@ select option { background-color: var(--surface); color: var(--text); }
    façon de dire « où suis-je dans le temps ». Le grain prend la place du
    contrat du jour, poussé à droite, dans une pilule de papier jumelle. */
 .stats-nav .grow { flex: 1; }
-#stNow.is-today, #stNow:disabled { color: var(--text-soft); background: transparent; }
-#stNow:disabled { cursor: default; }
+#stNow:disabled { color: var(--text-faint); background: transparent; cursor: default; }
 .stats-grain { display: inline-flex; align-items: center; gap: 2px; flex: none;
   background: var(--surface); box-shadow: var(--shadow-card); border-radius: var(--radius-pill); padding: 3px; }
 .stats-grain .chip { padding: 0 12px; height: 30px; font-size: 13px; font-weight: 600;
@@ -1610,11 +1571,11 @@ select option { background-color: var(--surface); color: var(--text); }
    un commutateur de vue, il ne doit pas peser comme une action. */
 /* Jamais sur deux rangées : une pilule repliée ne se lit plus comme UN
    commutateur. Trop étroite, elle défile. */
-.stat-block .chip-group { gap: 2px; padding: 3px; border-radius: var(--radius-pill); background: var(--ctl);
+.stat-block .chip-group, .at-groupby .chip-group { gap: 2px; padding: 3px; border-radius: var(--radius-pill); background: var(--ctl);
   flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-.stat-block .chip { flex: none; padding: 0 11px; height: 26px; font-size: 12.5px; background: transparent; }
-.stat-block .chip:hover { background: var(--ctl); }
-.stat-block .chip.active { background: var(--accent-wash); color: var(--accent);
+.stat-block .chip, .at-groupby .chip { flex: none; padding: 0 11px; height: 26px; font-size: 12.5px; background: transparent; }
+.stat-block .chip:hover, .at-groupby .chip:hover { background: var(--ctl); }
+.stat-block .chip.active, .at-groupby .chip.active { background: var(--accent-wash); color: var(--accent);
   box-shadow: inset 0 0 0 1.5px var(--accent); }
 
 /* ---------- Évolution · Volume : 12 périodes de contexte ----------
@@ -1982,10 +1943,6 @@ body.booting #dayLabel {
 .ts-track i.cov-gap, .ts-track-day i.cov-gap { box-shadow: none; background-color: transparent;
   background-image: repeating-linear-gradient(-45deg, transparent 0 3px, var(--gap-ring) 3px 4.5px); }
 .ts-track i:first-child, .ts-track-day i:first-child { margin-left: 0; }
-/* La semaine en cours : « Aujourd'hui » recule (comme `#dayToday`), et la
-   semaine suivante n'existe pas encore. */
-#tsNow.is-today { color: var(--text-soft); background: transparent; }
-.daynav button:disabled { opacity: .38; pointer-events: none; }
 
 /* ---------- La feuille : tâches × jours ----------
    Une ligne par tâche, une colonne par jour, la réserve en dernière colonne.
@@ -2037,7 +1994,7 @@ thead .ts-tk, thead .ts-rcol { line-height: 28px; }
 .ts-name { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1;
   font-size: 13.5px; font-weight: 500; color: var(--text); }
 .ts-nt { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.ts-name .o-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.ts-name .o-dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
 .ts-tacts { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
 /* Comme dans Journée : des `mini-btn` à fond teinté, cachés au repos sur un
    appareil à survol. `visibility` et non `display` : ils gardent leur place,

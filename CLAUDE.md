@@ -102,7 +102,12 @@ widget, chercher ici (et dans `INVENTAIRE.md`) ; s'il manque une variante,
 | Effacer en MASSE (tout effacer, vider, purger) | `confirm()` natif, en disant quoi exporter avant | — |
 | Lire une durée tapée | `app.formatter.parse(text)` (`parseDuration` : « 1:30 », « 1h30 », « 1.5 » = heures, « 2d 3h ») | un parseur local |
 | Actions d'une ligne de tâche | `TaskActions` : `taskActions()` (cycle de vie, copie, lien, édition), `taskBadgesHtml()`, `linkButtonHtml()`, `editButtonHtml()` | des boutons recopiés dans la vue |
-| Oui / non | `input.sw` (interrupteur), dans `.switch-row` s'il porte son libellé | une case native (réservée à cocher un élément d'une liste) |
+| Oui / non | `input.sw` (interrupteur), dans `.switch-row` s'il porte son libellé ; `sw-sm` en petit | une case native |
+| Cocher un élément d'une liste (mémo fait, case saisie dans Jira) | `input.check` : case ronde, disque d'accent coché | la case native carrée |
+| Étiquette (type, « terminé », « brut », « hors tâche ») | `.type-badge` / `.raw-tag` : même pilule, capitales 11 px | un second style d'étiquette |
+| Choix unique parmi 2-5 vues (grain, mode, regroupement) | `.chip-group` segmenté (piste teintée, actif en lavis + anneau) | des pilules séparées |
+| Filtre à sélection multiple | `.chip.is-type` : actif en lavis SANS anneau | des anneaux côte à côte (feston), l'opacité pour l'exclu |
+| Libellé de période (« 7 – 13 déc. 2026 ») | `formatSpan` (utils/datetime) | un formatage local (Saisie et Stats écrivaient « déc. » et « déc ») |
 | Copier une valeur | `createCopyButton` / `app.copy` | — |
 | Infobulle d'une marque de graphique | `attachTimelineTip` (contrat `data-name/range/dur/color`) | un `title` |
 | Planning d'une journée | `createScheduleEditor` (§5) | — |
@@ -112,9 +117,9 @@ widget, chercher ici (et dans `INVENTAIRE.md`) ; s'il manque une variante,
 le balisage de la ligne de tâche elle-même (nom, barre, durée : chaque vue a
 encore sa grille — seules ses actions et ses pastilles sont communes), états
 vides (`.empty` vs `.ov-empty`/`.at-empty`/`.ts-empty`…), pastilles de couleur
-(huit classes), contrôles de choix (`.seg-control` vs `.chip-group`),
-navigateurs de période (jour / semaine / Stats : trois règles pour « on est
-déjà à maintenant »).
+(plusieurs classes — mais toutes en carré arrondi désormais), `.seg-control`
+(réglages, curseur glissant) à côté du `.chip-group` segmenté. Le « on est
+déjà à maintenant » des trois navigateurs a une seule règle (`.btn-ghost.is-today`).
 
 ### Conventions de vue (à respecter pour toute nouvelle vue)
 - Constructeur `(app)` ; récupère ses éléments via `el("id")`.
@@ -136,10 +141,11 @@ déjà à maintenant »).
   chrono, Démarrer/Pause, Terminer, Nouvelle, Reprise — rendu par `HeroView`) ·
   total du jour réel (`DayTotalView`) · outils. Le chrono reste visible sur tous
   les onglets et au défilement. Sous 960 px, l'instrument passe sur sa propre
-  rangée. Le bandeau du repos des yeux est une fine bande sous l'en-tête, dans
-  la MÊME colonne de grille que l'instrument (même axe, même largeur) ; dès
-  1500 px la colonne de gauche réserve la largeur du bord droit et l'instrument
-  est centré sur la page (layout.css, `.header-inner`).
+  rangée. Dès 1500 px la colonne de gauche réserve la largeur du bord droit et
+  l'instrument est centré sur la page (layout.css, `.header-inner`). Le repos
+  des yeux est un **outil de l'en-tête** (bouton à anneau, §13), plus une bande.
+  Instrument étroit, « depuis 13:34 » puis le type s'effacent (container
+  query sur `.control`) : le nom, qui porte la clé Jira, garde la place.
 - **Le chrono de l'en-tête = le temps de la tâche AUJOURD'HUI** (borné par
   `startOfDay`/`addDays`, base mémoïsée recalculée passé minuit) ; le cumul tous
   jours est dans son infobulle. **Le titre du document est tenu par
@@ -642,8 +648,11 @@ qui est à l'écran.
 
 ## 13. Repos des yeux (20-20-20)
 
-`ui/EyeBreak.js` porte **l'état**, `HeroView` le **rend** (bande fine sous l'en-tête, ex-bas de la
-carte de tâche active), `SettingsView` le **règle**. Rien n'est persisté : tout se
+`ui/EyeBreak.js` porte **l'état**, `HeroView` le **rend** (`#eyeBtn`, un
+bouton à anneau parmi les outils de l'en-tête), `SettingsView` le **règle**.
+C'était une bande pleine largeur sous l'en-tête : l'utilisateur l'a jugée trop
+grosse pour une fonction d'appoint, et son « 1:08 d'écran continu » doublait le
+chrono. Le détail (temps restant, écran continu) est dans l'infobulle. Rien n'est persisté : tout se
 déduit des segments et de l'horloge murale.
 
 - **Armé** = réglage actif **et** un chrono qui tourne. `App.render()` appelle
@@ -661,15 +670,11 @@ déduit des segments et de l'horloge murale.
   ne peut pas adapter à sa fatigue est une règle qu'on finit par couper. La
   période suivante court à partir de la **fin** du repos : les secondes passées à
   regarder au loin ne sont pas du temps d'écran.
-- **Le bandeau se vide pendant le repos** : un balayage (`.eye-sweep`) repeint la
-  part **écoulée** de la couleur neutre du bandeau, si bien que le minium se
-  retire à mesure. Largeur posée en JS une fois par seconde avec
-  `transition: width 1s linear` : les pas se raccordent bout à bout (mouvement
-  continu), et sous `prefers-reduced-motion` la transition tombe sans que la
-  jauge cesse d'être juste — aucune image-clé à synchroniser avec la durée réglée.
-  Le sens n'est pas décoratif : un balayage qui **assombrirait** le fond ferait
-  passer le texte sous 4,5:1 (3,6:1 dès 20 % de minium en plus), là où en
-  s'éclaircissant le bandeau ne fait que gagner en lisibilité.
+- **L'anneau dit ce qui RESTE**, avant le repos (accent) comme pendant (minium,
+  le décompte des secondes remplace l'œil, sur fond `--stop-wash`). `stroke-dasharray`
+  posé une fois par seconde avec `transition: 1s linear` : mouvement continu, et
+  un pas par seconde sous `prefers-reduced-motion`. À la bascule d'état, la
+  transition est coupée le temps d'un rendu (sinon l'anneau tournerait à l'envers).
 - **Le repos a DEUX bords, et les deux se signalent.** La fin n'était aucun
   évènement : `resting` est un `restUntil > now` qui devenait faux tout seul, donc
   personne n'était prévenu — or c'est précisément l'instant où l'on ne regarde pas
@@ -680,8 +685,8 @@ déduit des segments et de l'horloge murale.
   y passe. La notification de fin porte le **même tag** que celle de début : elle
   la remplace au lieu de s'empiler.
 - **Trois canaux du même évènement** : la notification système (qui se rate), le
-  bandeau (qui ne se rate pas… quand on le regarde) et le **bip**
-  (`ui/Chime.js`), seul canal utilisable les yeux ailleurs. Le bandeau reste la
+  bouton de l'en-tête (qui ne se rate pas… quand on le regarde) et le **bip**
+  (`ui/Chime.js`), seul canal utilisable les yeux ailleurs. Le bouton reste la
   source de vérité visuelle.
 - **Le bip est de la synthèse, pas un fichier** : deux oscillateurs sinus, aucune
   dépendance, rien de plus à précacher. Deux timbres qui doivent se distinguer
@@ -690,13 +695,13 @@ déduit des segments et de l'horloge murale.
   L'`AudioContext` ne démarre que sur un geste utilisateur : `App` le débloque au
   premier `pointerdown` du document, et `Chime.play()` se tait en silence tant
   que rien n'a été touché — le son n'a jamais le droit de casser le rendu.
-- **Le bandeau ne disparaît jamais tant que le rappel est activé** : chrono à
-  l'arrêt (pause, journée pas commencée), il reste en place, **grisé et inerte**
-  (`.idle` + `disabled`). Il disparaissait à la pause et toute la carte sautait —
-  ce qui est déjà à l'écran ne bouge pas, exactement comme pour les actions
-  révélées au survol. Il n'y a qu'un cas où il n'existe pas : le rappel coupé
-  dans les réglages.
-- Le bandeau est un **bouton unique à deux sens** : on **prend** le repos tout de
+- **Le bouton ne disparaît jamais tant que le rappel est activé** : chrono à
+  l'arrêt, il reste en place, **pâle et inerte** (`.idle` + `disabled`) — ce qui
+  est déjà à l'écran ne bouge pas. Il n'existe pas quand le rappel est coupé ;
+  il élargit alors le bord droit d'un outil, et la réserve de la colonne de
+  gauche suit (`:has(#eyeBtn:not([hidden]))`, layout.css) pour que
+  l'instrument reste centré.
+- C'est un **bouton unique à deux sens** : on **prend** le repos tout de
   suite (`startRest`), ou on l'achève s'il court déjà. Il repoussait le prochain
   rappel, et c'était une erreur de lecture — cliquer sur « repos des yeux » veut
   dire « je le prends », pas « plus tard ». On ne perd rien au change : démarrer
@@ -840,9 +845,10 @@ haut — départagés par ordre d'insertion à la même milliseconde.
   **avant** le retour à l'écran app ; changer d'écran le ferme. Le select des
   tâches n'est jamais réécrit sous le focus (patron `setIf`).
 - **Rendu** (détail : `DESIGN_SYSTEM.md` §6) : une liste de lignes, pas de
-  cartes ; case ronde `.memo-item input.memo-check` (ce sélecteur précis est
-  voulu : dans la modale de tâche, la liste vit dans un `.field`, dont la
-  règle des champs étirait la case en pilule) ; les faits sous un pli
+  cartes ; la case ronde commune `input.check` (cf. table des composants) ;
+  **le texte se corrige sur place** (clic → champ, Entrée ou sortie du champ =
+  `updateMemo`, Échap annule sans fermer le panneau ; `render` ne reconstruit
+  pas tant que le champ a le focus) ; les faits sous un pli
   « Faits · n » replié, dont `createMemoList` garde l'état le temps de la session.
 - **Cascade et normalisation** : `deleteTask` emporte les mémos de la tâche (le
   `confirm` de la modale le dit) ; `clearEntries` et `reset` les vident ;

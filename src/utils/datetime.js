@@ -149,6 +149,23 @@ export function formatDateShort(key) {
 }
 
 /**
+ * Étendue courte et bornes INCLUSES : « 8 – 14 sept. 2026 », « 28 sept. –
+ * 4 oct. 2026 », ou une seule date si les bornes coïncident. LE libellé de
+ * période de l'app : la Saisie et les Stats écrivaient la même semaine l'une
+ * « déc. », l'autre « déc ». L'abréviation garde son point (« déc. », « mai »).
+ */
+export function formatSpan(start, lastDay) {
+  const fr = (d, o) => d.toLocaleDateString("fr-FR", o);
+  const full = (d) => fr(d, { day: "numeric", month: "short", year: "numeric" });
+  if (start.getTime() === lastDay.getTime()) return full(start);
+  const sameYear = start.getFullYear() === lastDay.getFullYear();
+  const sameMonth = sameYear && start.getMonth() === lastDay.getMonth();
+  const left = sameMonth ? String(start.getDate())
+    : sameYear ? fr(start, { day: "numeric", month: "short" }) : full(start);
+  return `${left} – ${full(lastDay)}`;
+}
+
+/**
  * Libellé d'une plage : « du lun. 10 au ven. 21 août 2026 ». On ne répète que
  * ce qui diffère — mois et année sortent à la fin quand ils sont communs, sinon
  * une ligne de liste devient illisible à force de redites.

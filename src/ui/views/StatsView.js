@@ -1,4 +1,5 @@
 import { el, createEl, escapeHtml } from "../../utils/dom.js";
+import { cap } from "../../utils/datetime.js";
 import { STATS_GRAINS } from "../../services/StatsAggregator.js";
 import { TASK_TYPES } from "../../core/constants.js";
 
@@ -98,7 +99,7 @@ export class StatsView {
     if (!kpi.total || types.length === 0) return "";
     return '<dl class="st-kpis">' +
       types.map((t) =>
-        `<div><dt><i class="${t}"></i>${t}</dt><dd>${clock(kpi.byType[t])}</dd></div>`).join("") +
+        `<div><dt><i class="${t}"></i>${cap(t)}</dt><dd>${clock(kpi.byType[t])}</dd></div>`).join("") +
       "</dl>";
   }
 

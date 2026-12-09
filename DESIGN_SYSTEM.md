@@ -380,65 +380,35 @@ chrono quand on travaille ailleurs.
 Quand ça tourne : **la pastille bat** (`livePulse`), et c'est tout. Pas de chrono en
 minium. En pause, « En pause » apparaît et le nom passe en encre douce.
 
-**Une grille à trois colonnes** : marque · instrument · bord droit (total + outils), et
-le bandeau du repos des yeux dans la colonne de l'instrument, à la rangée dessous — ils
-ont donc toujours le même axe et la même largeur. Dès 1500 px, la colonne de gauche
-réserve la largeur du bord droit (304 px mesurés) : l'instrument tombe au centre de la
-page. En dessous, il cède de la largeur mais reste aligné sur son bandeau. (Avant,
-l'instrument suivait la marque pendant que le bandeau se centrait sur la page : deux
-axes, et « rien n'avait l'air centré ».)
+**Une grille à trois colonnes** : marque · instrument · bord droit (total + outils).
+Dès 1500 px, la colonne de gauche réserve la largeur du bord droit (304 px mesurés,
+340 avec le bouton du repos des yeux) : l'instrument tombe au centre de la page.
+Quand l'instrument rétrécit, « depuis 13:34 » puis le type s'effacent (container
+query) : le nom, qui porte la clé Jira, garde la place ; son infobulle dit le reste.
 
 Sous 960 px, l'instrument passe sur sa propre rangée, pleine largeur ; sous 520 px,
 Démarrer perd son mot et le nom de l'app disparaît.
 
-### Bandeau « repos des yeux »
-Un **bandeau, pas une carte** : une bande fine (32 px) sous l'en-tête collant, alignée sur
-l'instrument dont il commente le chrono. Creux (`--surface-2`, le troisième et dernier niveau de surface), une ligne,
-et la grammaire de barre de part commune à toute l'app.
+### Repos des yeux : un outil à anneau
+Un **bouton des outils de l'en-tête**, pas une bande. La bande pleine largeur sous
+l'en-tête qui l'a précédé a été jugée trop grosse pour une fonction d'appoint, et
+son « 1:08 d'écran continu » faisait doublon avec le chrono. Le détail (temps
+restant, écran continu) vit dans l'infobulle.
 
-Il n'apparaît que si le rappel est actif **et** qu'un chrono tourne. Sinon rien : on ne
-réserve pas une bande à l'écran pour une fonction qu'on n'a pas activée, et la carte se
-recentre.
-
-**Deux registres, rien entre les deux.**
-
-| | Fond | Contenu | Barre |
+| | Fond | Contenu | Anneau |
 |---|---|---|---|
-| En attente | `--surface-2` | étiquette mono + écran continu · « dans 12:40 » | petite piste, `--accent` |
-| Le repos | `--stop-wash` | *phrase* « Regardez au loin, 6 mètres » · décompte en chiffres forts | **le bandeau entier** |
+| Chrono à l'arrêt | aucun | œil pâle, inerte | vide |
+| En attente | aucun (`--ctl` au survol) | œil | `--accent`, ce qui reste avant le repos |
+| Le repos | `--stop-wash` | le décompte des secondes, à la place de l'œil | `--stop`, ce qui reste du repos |
 
-Pendant le repos, **le bandeau EST la jauge** : un balayage repeint la part
-*écoulée* de la couleur neutre, et le minium se retire à mesure que les secondes
-passent. La petite piste est alors masquée en `visibility` — elle ferait doublon,
-mais elle garde sa place, pour que le décompte ne bouge pas d'un pixel entre les
-deux états.
-
-Le sens du balayage n'est pas un goût : un remplissage qui **assombrit** le fond
-fait passer le texte sous 4,5:1 (mesuré à 3,6:1 dès 20 % de minium en plus),
-quand l'éclaircissement fait gagner en lisibilité d'un bout à l'autre du repos
-(4,7:1 → 4,9:1). Et il dit la même chose que toutes les jauges de l'app : la
-couleur montre **ce qui reste**.
-
-Trois règles s'y appliquent, toutes déjà écrites ailleurs :
-
-- **La barre se vide**, avant le repos comme pendant. Elle dit exactement ce que dit le
-  nombre posé à sa droite : *ce qu'il reste*. Un remplissage qui monte à côté d'un nombre
-  qui descend, ce sont deux lectures pour une seule information.
-- **Le tampon pour les vingt secondes seulement.** C'est le seul moment où l'application
-  demande quelque chose *maintenant* — donc `--stop`, et le décompte est un nombre qui
-  tourne, donc en chiffres forts.
-- **Hauteur figée** entre les deux états (`min-height`). Le décompte du repos est plus
-  gros que le temps restant ; une bande qui grandit à l'instant du repos ferait sauter
-  toute la carte, et rien de ce qui est à l'écran ne bouge sous les yeux.
-
-L'étiquette change de nature avec l'état, et c'est voulu : en attente c'est un **libellé**
-(mono, capitales, 9,5 px, on le survole), pendant le repos c'est une **phrase** (corps,
-12 px, on la lit).
-
-Le bandeau est **cliquable dans les deux états**, et c'est le même geste : *prendre* le
-repos, ou l'*achever*. Le premier compte autant que le second — la fatigue ne se
-présente pas à l'heure dite, et un rappel qu'on ne peut qu'attendre est un rappel qu'on
-regarde passer.
+- **L'anneau se vide**, avant le repos comme pendant : la couleur dit ce qui reste,
+  comme toutes les jauges de l'app.
+- **Le tampon pour les secondes du repos seulement**, le seul moment où l'app demande
+  quelque chose *maintenant*.
+- **Taille figée** : le décompte prend la place de l'œil, rien ne bouge.
+- **Cliquable dans les deux états**, même geste : *prendre* le repos, ou l'*achever*.
+  La phrase « Regardez au loin, à 6 mètres » est annoncée (`aria-live`) et dans
+  l'infobulle.
 
 ### Lignes de listes (tâches du jour, onglet Tâches, table Segments)
 Grille, jamais flex, et **la durée en dernière piste** — collée au bord droit, à la même
@@ -562,6 +532,22 @@ focus à l'ouverture, un anneau minium s'y lisait comme une erreur) ; la liste. 
 carte par mémo : des lignes séparées par un filet, une **case ronde** (anneau d'encre ;
 cochée, disque d'accent et sa coche), la croix révélée au survol à sa place. Les faits
 sous un pli « Faits · n », replié par défaut. Même composant dans la modale de tâche.
+Le texte se corrige sur place : un clic le change en champ creux à liseré d'accent.
+
+### Cohérence des petits contrôles
+- **Cocher un élément d'une liste** (mémo fait, case saisie dans Jira) : la case ronde
+  `input.check`, partout. **Oui / non** : l'interrupteur `input.sw` (`sw-sm` en petit,
+  ex. « Garder dans la liste »). Plus aucune case native.
+- **Étiquettes** (type, terminé, brut, hors tâche) : une seule pilule, capitales 11 px.
+- **Choix unique d'une vue** (grain, mode, regroupement) : le `.chip-group` segmenté, actif
+  en lavis + anneau. **Filtre multiple** (types de l'onglet Tâches) : lavis sans anneau,
+  l'exclu redevient neutre — jamais estompé par l'opacité.
+- **Types** écrits « Dev / Support / Autre » en prose et légende, « DEV » en étiquette.
+- **Pastilles de couleur** : carré arrondi partout (instrument, Saisie, infobulles, filtres).
+- **Titres de carte en phrase** : les groupes de l'onglet Tâches (« Dimanche 6 décembre »)
+  comme les autres, plus en capitales espacées.
+- **« sur »** : une cible se dit « / 7:30 », dans Totaux comme dans la Saisie.
+- **« Aujourd'hui »** recule de la même façon sur les trois navigateurs.
 
 ### Barres de part
 Une seule grammaire pour toute proportion, quel que soit l'écran : piste en encre à 8-10 %,

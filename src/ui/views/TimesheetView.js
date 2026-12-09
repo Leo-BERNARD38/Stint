@@ -299,7 +299,7 @@ export class TimesheetView {
       const jira = escapeHtml(formatter.jira(l.min));
       return `<td class="ts-cell${l.done ? " done" : ""}${pinned ? " is-pinned" : ""}${open ? " is-open" : ""}"><span class="ts-c">` +
         `<button class="mini-btn ts-copy" data-act="copy" data-value="${jira}" title="Copier « ${jira} »" aria-label="Copier ${jira} (${name}, ${DAY_LONG[d.dow - 1]})">${icon("copy", { size: 14 })} Jira</button>` +
-        `<input type="checkbox" data-ts-check="${id}" data-day="${key}"${l.done ? " checked" : ""} aria-label="${name}, ${DAY_LONG[d.dow - 1]} : saisi dans Jira">` +
+        `<input type="checkbox" class="check" data-ts-check="${id}" data-day="${key}"${l.done ? " checked" : ""} aria-label="${name}, ${DAY_LONG[d.dow - 1]} : saisi dans Jira">` +
         `<button class="ts-dur" data-act="edit" data-day="${key}" data-task="${id}" title="${pinned ? "Fixée à la main — " : l.done ? "" : "Proposée : suit le pointage — "}copier, modifier ou retirer" aria-label="${name}, ${DAY_LONG[d.dow - 1]} : ${formatter.clock(l.min)}, ${state} — copier, modifier">` +
           (pinned ? `<span class="ts-pin" aria-hidden="true">${icon("pin", { size: 11 })}</span>` : "") +
           `${formatter.clock(l.min)}</button>` +

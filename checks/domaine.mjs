@@ -15,7 +15,7 @@ import { Reminders } from "../src/ui/Reminders.js";
 import { Timesheet } from "../src/services/Timesheet.js";
 import { normalizeLines, toggleLine, setAllDone, releaseLine, addToLine, setLine } from "../src/models/TimesheetLines.js";
 import { searchKey, matchesQuery } from "../src/utils/search.js";
-import { countDays, eachDateKey, formatDateRange, parseDateInput, atTime, toLocalISO, fmtDateInput, parseDuration } from "../src/utils/datetime.js";
+import { countDays, eachDateKey, formatDateRange, formatSpan, parseDateInput, atTime, toLocalISO, fmtDateInput, parseDuration } from "../src/utils/datetime.js";
 
 let failed = 0, total = 0;
 function ok(cond, label) {
@@ -177,6 +177,10 @@ section("dateGroups : le regroupement à l'affichage");
 
   eq(formatDateRange("2026-08-10", "2026-08-21"), "du lun. 10 au ven. 21 août 2026", "libellé d'une période");
   eq(formatDateRange("2026-08-10", "2026-08-10"), "lun. 10 août 2026", "libellé d'un jour seul");
+  // Un seul libellé de période (Saisie et Stats écrivaient « déc. » et « déc »).
+  eq(formatSpan(new Date(2026, 11, 7), new Date(2026, 11, 13)), "7 – 13 déc. 2026", "formatSpan : même mois, l'abréviation garde son point");
+  eq(formatSpan(new Date(2026, 8, 28), new Date(2026, 9, 4)), "28 sept. – 4 oct. 2026", "formatSpan : deux mois");
+  eq(formatSpan(new Date(2026, 11, 28), new Date(2027, 0, 3)), "28 déc. 2026 – 3 janv. 2027", "formatSpan : deux années");
 }
 
 /* ------------------------------------------------------------------ §6 */

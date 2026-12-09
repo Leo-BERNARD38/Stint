@@ -1,5 +1,5 @@
 import { TASK_TYPES } from "../core/constants.js";
-import { addDays, fmtDateInput, isoDow, isoWeek, mondayOf, startOfDay } from "../utils/datetime.js";
+import { addDays, fmtDateInput, formatSpan, isoDow, isoWeek, mondayOf, startOfDay } from "../utils/datetime.js";
 
 /** Tolérance des comparaisons en minutes flottantes (le réel vient de ms). */
 const EPS = 1e-6;
@@ -175,14 +175,11 @@ export class Timesheet {
     totals.gap = Math.max(0, totals.target - totals.declared - totals.upcoming);
 
     const sunday = addDays(monday, 6);
-    const fr = (d, o) => d.toLocaleDateString("fr-FR", o);
-    const sameMonth = monday.getMonth() === sunday.getMonth();
     return {
       monday,
       key: fmtDateInput(monday),
       label: "S" + isoWeek(monday),
-      sub: (sameMonth ? fr(monday, { day: "numeric" }) : fr(monday, { day: "numeric", month: "short" })) +
-        " – " + fr(sunday, { day: "numeric", month: "short", year: "numeric" }),
+      sub: formatSpan(monday, sunday),
       current: today >= monday.getTime() && today < addDays(monday, 7).getTime(),
       workedDays: days.filter((d) => d.worked).length,
       days,

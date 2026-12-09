@@ -49,7 +49,7 @@ export class AllTasksView {
       if (!b) return;
       const t = b.dataset.type;
       this.filter.types.has(t) ? this.filter.types.delete(t) : this.filter.types.add(t);
-      b.classList.toggle("active");
+      b.setAttribute("aria-pressed", String(b.classList.toggle("active")));
       this.render();
     });
     el("atState").addEventListener("change", (e) => { this.filter.state = e.target.value; this.render(); });
@@ -233,7 +233,10 @@ export class AllTasksView {
     const today = new Date();
     if (sameDay(d, today)) return "Aujourd'hui";
     if (sameDay(d, addDays(today, -1))) return "Hier";
-    return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    // L'année n'est dite que si elle n'est pas la courante.
+    const o = { weekday: "long", day: "numeric", month: "long" };
+    if (d.getFullYear() !== today.getFullYear()) o.year = "numeric";
+    return cap(d.toLocaleDateString("fr-FR", o));
   }
 
   #shortDate(d) {

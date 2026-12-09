@@ -128,7 +128,7 @@ Fonctions pures sans état, réutilisables partout.
 | `utils/clipboard.js` | Copie presse-papier avec repli `execCommand` pour les contextes restreints | `copyText()` |
 | `utils/color.js` | Utilitaires de couleur — le strict nécessaire pour écrire du texte PAR-DESSUS une couleur de tâche choisie librement par l'utilisateur | `luminance()`, `onColorClass()` |
 | `utils/curve.js` | Chemins SVG pour les courbes de l'onglet Stats | `linePath()`, `smoothPath()`, `areaPath()` |
-| `utils/datetime.js` | Aides date/heure | `pad2`, `cap`, `toMin()`, `startOfDay()`, `addDays()`, `isoDow()`, `sameDay()`, `atTime()`, `fmtClock()`, `fmtDateInput()`, `parseDateInput()`, `fmtDateTimeLocal()`, `parseDateTimeLocal()`, `toLocalISO()`, `formatLongDate()`, `isoWeek()`, `mondayOf()`, `countDays()`, `eachDateKey()`, `formatDateShort()`, `formatDateRange()`, `parseDuration()` |
+| `utils/datetime.js` | Aides date/heure | `pad2`, `cap`, `toMin()`, `startOfDay()`, `addDays()`, `isoDow()`, `sameDay()`, `atTime()`, `fmtClock()`, `fmtDateInput()`, `parseDateInput()`, `fmtDateTimeLocal()`, `parseDateTimeLocal()`, `toLocalISO()`, `formatLongDate()`, `isoWeek()`, `mondayOf()`, `countDays()`, `eachDateKey()`, `formatDateShort()`, `formatSpan()`, `formatDateRange()`, `parseDuration()` |
 | `utils/dom.js` | Petites aides DOM partagées par les vues | `el`, `qsa`, `escapeHtml()`, `createEl()` |
 | `utils/intervals.js` | Opérations sur des intervalles temporels `[start, end]` (en ms) | `intersect()`, `unionIntervals()`, `subtractIntervals()`, `workedParts()` |
 | `utils/search.js` | La recherche de tâche — UNE règle pour toutes les listes qui filtrent des tâches (sélecteur des popovers et de la Reprise, champ de tâche, onglet … | `searchKey()`, `queryTerms()`, `matchesQuery()` |
@@ -153,49 +153,49 @@ Sections de chaque feuille (titres `/* ---------- … ---------- */`). Chercher 
 - `assets/styles/base.css` — sans sections
 - `assets/styles/components.css`
   - l. 7 — En-tête : marque · instrument · outils
-  - l. 94 — Boutons icône (en-tête, etc.) : sans fond, l'encre suffit
-  - l. 115 — Panneau des mémos
-  - l. 208 — Titres de bloc : une phrase, pas des capitales espacées
-  - l. 220 — Onglets : du texte, un trait d'accent sous l'actif
-  - l. 243 — Repos des yeux (20-20-20)
-  - l. 340 — Navigation jour / semaine / période
-  - l. 360 — Timeline (carte arrondie, grille de points, blocs en pilule)
-  - l. 510 — Popover de remplissage d'un trou (flottant)
-  - l. 542 — Sélecteur de tâche des popovers (TaskPicker)
-  - l. 570 — Champ « Tâche » d'un formulaire (TaskField)
-  - l. 605 — Temps non tracé (aside Journée)
-  - l. 630 — Couverture du jour (rail Totaux)
-  - l. 655 — État vide de la journée
-  - l. 674 — Totaux (aside Journée)
-  - l. 709 — Panneau : la carte de contenu
-  - l. 729 — Liste des tâches (espace + survol, aucune ligne)
-  - l. 820 — Onglet « Tâches » : liste groupée (jour / semaine / mois)
-  - l. 863 — Segments (table flat : ni bordures ni zébrage — des colonnes)
-  - l. 1020 — Pile de précédence des horaires
-  - l. 1083 — Champs de formulaire (réglages, modales, outils)
-  - l. 1130 — Jauge de stockage
-  - l. 1139 — Exceptions d'horaires (jour de semaine / date)
-  - l. 1194 — Modales (surfaces flottantes : ombre autorisée)
-  - l. 1243 — Icônes
-  - l. 1285 — Toast
-  - l. 1301 — Page Guide
-  - l. 1394 — Convertisseur
-  - l. 1427 — Calcul brut / net
-  - l. 1537 — Navigation : la pilule ‹ période ›, puis le grain à droite
-  - l. 1620 — Évolution · Volume : 12 périodes de contexte
-  - l. 1669 — Évolution · Continuité : une ligne par jour
-  - l. 1688 — Détail : répartitions, hors tâche, découpage
-  - l. 1726 — Détail · Par tâche
-  - l. 1768 — Détail · Découpage (jours, semaines ou mois de la période)
-  - l. 1843 — Détail · Arrondi (l'écart que fait l'arrondi de Journée)
-  - l. 1990 — La feuille : tâches × jours
-  - l. 2120 — Popover d'une case / d'un manque
+  - l. 101 — Boutons icône (en-tête, etc.) : sans fond, l'encre suffit
+  - l. 122 — Panneau des mémos
+  - l. 225 — Titres de bloc : une phrase, pas des capitales espacées
+  - l. 237 — Onglets : du texte, un trait d'accent sous l'actif
+  - l. 260 — Repos des yeux : un outil de l'en-tête, à anneau
+  - l. 292 — Navigation jour / semaine / période
+  - l. 314 — Timeline (carte arrondie, grille de points, blocs en pilule)
+  - l. 464 — Popover de remplissage d'un trou (flottant)
+  - l. 496 — Sélecteur de tâche des popovers (TaskPicker)
+  - l. 524 — Champ « Tâche » d'un formulaire (TaskField)
+  - l. 559 — Temps non tracé (aside Journée)
+  - l. 584 — Couverture du jour (rail Totaux)
+  - l. 609 — État vide de la journée
+  - l. 628 — Totaux (aside Journée)
+  - l. 663 — Panneau : la carte de contenu
+  - l. 683 — Liste des tâches (espace + survol, aucune ligne)
+  - l. 777 — Onglet « Tâches » : liste groupée (jour / semaine / mois)
+  - l. 824 — Segments (table flat : ni bordures ni zébrage — des colonnes)
+  - l. 981 — Pile de précédence des horaires
+  - l. 1044 — Champs de formulaire (réglages, modales, outils)
+  - l. 1091 — Jauge de stockage
+  - l. 1100 — Exceptions d'horaires (jour de semaine / date)
+  - l. 1155 — Modales (surfaces flottantes : ombre autorisée)
+  - l. 1204 — Icônes
+  - l. 1246 — Toast
+  - l. 1262 — Page Guide
+  - l. 1355 — Convertisseur
+  - l. 1388 — Calcul brut / net
+  - l. 1499 — Navigation : la pilule ‹ période ›, puis le grain à droite
+  - l. 1581 — Évolution · Volume : 12 périodes de contexte
+  - l. 1630 — Évolution · Continuité : une ligne par jour
+  - l. 1649 — Détail : répartitions, hors tâche, découpage
+  - l. 1687 — Détail · Par tâche
+  - l. 1729 — Détail · Découpage (jours, semaines ou mois de la période)
+  - l. 1804 — Détail · Arrondi (l'écart que fait l'arrondi de Journée)
+  - l. 1947 — La feuille : tâches × jours
+  - l. 2077 — Popover d'une case / d'un manque
 - `assets/styles/fonts.css` — sans sections
 - `assets/styles/layout.css`
   - l. 5 — En-tête collant : marque · instrument · total · outils
-  - l. 52 — Onglets : une rangée de texte sur un filet
-  - l. 64 — Écrans (application / réglages / guide)
-  - l. 82 — Sélecteur de jour (sous les onglets, commun à Journée et Segments)
-  - l. 87 — Grille de la journée
-  - l. 99 — Formulaires (modales)
+  - l. 46 — Onglets : une rangée de texte sur un filet
+  - l. 58 — Écrans (application / réglages / guide)
+  - l. 76 — Sélecteur de jour (sous les onglets, commun à Journée et Segments)
+  - l. 81 — Grille de la journée
+  - l. 93 — Formulaires (modales)
 - `assets/styles/variables.css` — sans sections

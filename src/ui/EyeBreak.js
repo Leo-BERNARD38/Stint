@@ -20,18 +20,18 @@
  * silence).
  *
  * Le repos a DEUX bords, et les deux se signalent. La fin en particulier :
- * pendant les vingt secondes on regarde à six mètres, donc ni le bandeau ni la
+ * pendant les vingt secondes on regarde à six mètres, donc ni l'en-tête ni la
  * notification de début ne disent quand c'est terminé — il fallait compter dans
  * sa tête. D'où `#checkRestEnd()`, et d'où le bip (`ui/Chime.js`), qui est le
  * seul canal utilisable les yeux ailleurs.
  *
- * Le module tient aussi l'ÉTAT que l'interface affiche (bandeau du héros, cf.
+ * Le module tient aussi l'ÉTAT que l'interface affiche (bouton à anneau de l'en-tête, cf.
  * `HeroView`) : temps restant avant le prochain repos, durée d'écran continu, et
  * le repos lui-même, décompté dans la page. Les deux durées (période et repos)
  * portent le nom de la règle — 20 min, 20 s — mais sont RÉGLABLES : une règle
  * qu'on ne peut pas adapter à sa fatigue est une règle qu'on finit par couper. Une notification
  * système se rate (fenêtre au premier plan, « ne pas déranger », permission
- * refusée) ; le bandeau, lui, est toujours là. Ce sont deux canaux du même
+ * refusée) ; le bouton de l'en-tête, lui, est toujours là. Ce sont deux canaux du même
  * évènement, pas deux fonctionnalités.
  */
 export class EyeBreak {
@@ -85,9 +85,8 @@ export class EyeBreak {
 
   /**
    * Part de temps RESTANTE, entre 0 et 1 — pendant le repos comme avant lui.
-   * La barre du bandeau se vide toujours : elle dit la même chose que le nombre
-   * posé à côté d'elle, et deux sens de lecture pour une seule information,
-   * c'est déjà une de trop.
+   * L'anneau de l'en-tête se vide toujours : la couleur dit ce qui reste,
+   * comme toutes les jauges de l'app.
    */
   fraction() {
     // Bornée : la durée du repos peut être raccourcie dans les réglages PENDANT
@@ -98,7 +97,7 @@ export class EyeBreak {
   }
 
   /**
-   * Le bouton du bandeau : on PREND le repos maintenant, ou on l'achève s'il
+   * Le bouton de l'en-tête : on PREND le repos maintenant, ou on l'achève s'il
    * court déjà.
    *
    * Il repoussait le prochain rappel, et c'était une erreur de lecture : cliquer
@@ -127,7 +126,7 @@ export class EyeBreak {
     // Le bip sonne aussi au clic : il confirme le geste, et surtout il apprend
     // à l'oreille le timbre « ça commence » avant qu'on en ait besoin.
     this.app.chime?.play("start");
-    // Le bandeau bascule tout de suite : sa propre horloge est celle du héros
+    // Le bouton bascule tout de suite : sa propre horloge est celle du héros
     // (1 s), et attendre son prochain battement ferait démarrer le décompte à 19.
     this.app.hero?.tick?.();
   }
@@ -253,7 +252,7 @@ export class EyeBreak {
     if (late > 60_000) return;
     this.notifyEnd();
     this.app.chime?.play("end");
-    // Le bandeau rebascule tout de suite : attendre le prochain battement du
+    // Le bouton rebascule tout de suite : attendre le prochain battement du
     // héros laisserait « 0 » affiché une seconde de plus.
     this.app.hero?.tick?.();
   }

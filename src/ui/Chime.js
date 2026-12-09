@@ -2,7 +2,7 @@
  * Bip du repos des yeux — synthèse **WebAudio**, aucun fichier audio.
  *
  * C'est le troisième canal du même évènement, après la notification système et
- * le bandeau, et le seul qui fonctionne quand on ne regarde PAS l'écran — ce
+ * l'en-tête, et le seul qui fonctionne quand on ne regarde PAS l'écran — ce
  * qui est exactement ce qu'on demande pendant les vingt secondes. Sans lui, la
  * fin du repos ne se sait qu'en comptant dans sa tête.
  *
@@ -19,7 +19,7 @@
  * L'`AudioContext` est créé **paresseusement** : les navigateurs refusent de le
  * démarrer sans geste utilisateur. `App` appelle `unlock()` au premier
  * `pointerdown`. Tant que rien n'a été touché, `play()` ne fait rien — en
- * silence, sans jamais lever : le bandeau reste la vérité visuelle, le son n'a
+ * silence, sans jamais lever : le bouton de l'en-tête reste la vérité visuelle, le son n'a
  * jamais le droit de casser le rendu.
  */
 

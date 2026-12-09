@@ -39,7 +39,7 @@ export class TotalsView {
       className: "tot-head",
       html:
         `<span class="tot-big tamt">${fmt.clock(total / 60000)}</span>` +
-        (plannedMs > 0 ? `<span class="tot-of">sur ${fmt.clock(plannedMs / 60000)}</span>` : ""),
+        (plannedMs > 0 ? `<span class="tot-of">/ ${fmt.clock(plannedMs / 60000)}</span>` : ""),
     }));
     this.root.appendChild(createEl("div", {
       className: "tot-pct",
