@@ -1,7 +1,7 @@
 import { el } from "../../utils/dom.js";
 import { THEMES } from "../../core/constants.js";
 import { icon } from "../icons.js";
-import { viewTransition, curve } from "../motion.js";
+import { viewTransition, EASE } from "../motion.js";
 
 const ICON_NAMES = { system: "sun-moon", light: "sun", dark: "moon" };
 const LABELS = { system: "Système", light: "Clair", dark: "Sombre" };
@@ -48,14 +48,14 @@ export class ThemeView {
     const root = document.documentElement;
     root.classList.add("theme-swap");
     const release = () => requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-swap")));
-    const vt = viewTransition(() => this.app.setTheme(theme), { type: "theme" });
+    const vt = viewTransition(() => this.app.setTheme(theme));
     if (!vt) { release(); return; }
     vt.ready.then(() => {
       const r = from.getBoundingClientRect();
       const x = r.left + r.width / 2, y = r.top + r.height / 2;
       const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
       root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
-        { duration: 560, easing: curve("out"), pseudoElement: "::view-transition-new(root)" });
+        { duration: 360, easing: EASE.out, pseudoElement: "::view-transition-new(root)" });
     }).catch(() => {});
     vt.finished.finally(release);
   }

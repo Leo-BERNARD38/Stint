@@ -77,7 +77,7 @@ Héritent de `Modal` (ouverture, `[data-close]`, clic hors carte).
 | Fichier | Rôle | Exporte |
 |---|---|---|
 | `ui/modals/EditTaskModal.js` | Édition d'une tâche : nom (qui porte la clé Jira), type (chips), couleur (color picker libre), lien externe (une URL Jira, par exemple), archiver, … | `EditTaskModal` |
-| `ui/modals/Modal.js` | Base des modales : ouverture/fermeture du fond, et leur MOUVEMENT | `Modal` |
+| `ui/modals/Modal.js` | Base des modales : ouverture/fermeture du fond, et leur MOUVEMENT, en 2D | `Modal` |
 | `ui/modals/NewTaskModal.js` | « Nouvelle tâche » : crée et démarre immédiatement | `NewTaskModal` |
 | `ui/modals/ResumeModal.js` | « Reprise » : choisir une tâche et la relancer | `ResumeModal` |
 | `ui/modals/SegmentModal.js` | Création / édition d'un segment (tâche, début, fin, brut) | `SegmentModal` |
@@ -92,7 +92,7 @@ Héritent de `Modal` (ouverture, `[data-close]`, clic hors carte).
 | `ui/Reminders.js` | Rappels de la journée : pause déjeuner, fin de journée, et les pauses qu'on pose soi-même (« 10:00 pause café », « 14:00 réunion » le 8 septembre) | `Reminders` |
 | `ui/Timer.js` | Horloge applicative : émet `tick` chaque seconde (§7 réactivité 1 s) | `Timer` |
 | `ui/icons.js` | Pack d'icônes — silhouettes Lucide (https://lucide.dev, licence ISC/MIT), embarquées localement en SVG inline : aucun appel réseau, fonctionne … | `icon()`, `renderStaticIcons()` |
-| `ui/motion.js` | Mouvement : les quelques gestes animés que toute l'app partage, pour qu'une même intention bouge partout de la même façon (règles : DESIGN_SYSTEM … | `reduced()`, `curve()`, `originPoint()`, `emerge()`, `recede()`, `fade()`, `expand()`, `collapse()`, `viewTransition()`, `slidingIndicator()` |
+| `ui/motion.js` | Mouvement : les quelques gestes animés que toute l'app partage, pour qu'une même intention bouge partout de la même façon (règles : DESIGN_SYSTEM §5) | `reduced()`, `EASE`, `clickPoint()`, `reveal()`, `dismiss()`, `veil()`, `fade()`, `expand()`, `collapse()`, `viewTransition()`, `pressRipples()`, `slidingIndicator()` |
 
 ## Modèles (domaine)
 
@@ -159,45 +159,45 @@ Sections de chaque feuille (titres `/* ---------- … ---------- */`). Chercher 
   - l. 227 — Titres de bloc : une phrase, pas des capitales espacées
   - l. 239 — Onglets : du texte, un trait d'accent sous l'actif
   - l. 262 — Repos des yeux : une bulle à anneau, à gauche de l'instrument
-  - l. 303 — Navigation jour / semaine / période
-  - l. 324 — Timeline (carte arrondie, grille de points, blocs en pilule)
-  - l. 474 — Popover de remplissage d'un trou (flottant)
-  - l. 511 — Sélecteur de tâche des popovers (TaskPicker)
-  - l. 539 — Champ « Tâche » d'un formulaire (TaskField)
-  - l. 575 — Temps non tracé (aside Journée)
-  - l. 600 — Couverture du jour (rail Totaux)
-  - l. 625 — État vide de la journée
-  - l. 644 — Totaux (aside Journée)
-  - l. 679 — Panneau : la carte de contenu
-  - l. 699 — Liste des tâches (espace + survol, aucune ligne)
-  - l. 793 — Onglet « Tâches » : liste groupée (jour / semaine / mois)
-  - l. 840 — Segments (table flat : ni bordures ni zébrage — des colonnes)
-  - l. 997 — Pile de précédence des horaires
-  - l. 1060 — Champs de formulaire (réglages, modales, outils)
-  - l. 1107 — Jauge de stockage
-  - l. 1116 — Exceptions d'horaires (jour de semaine / date)
-  - l. 1171 — Modales (surfaces flottantes : ombre autorisée)
-  - l. 1218 — Icônes
-  - l. 1260 — Toast
-  - l. 1280 — Page Guide
-  - l. 1376 — Convertisseur
-  - l. 1409 — Calcul brut / net
-  - l. 1520 — Navigation : la pilule ‹ période ›, puis le grain à droite
-  - l. 1602 — Curseur glissant des choix uniques (ui/motion.js, slidingIndicator)
-  - l. 1614 — Évolution · Volume : 12 périodes de contexte
-  - l. 1663 — Évolution · Continuité : une ligne par jour
-  - l. 1682 — Détail : répartitions, hors tâche, découpage
-  - l. 1720 — Détail · Par tâche
-  - l. 1762 — Détail · Découpage (jours, semaines ou mois de la période)
-  - l. 1837 — Détail · Arrondi (l'écart que fait l'arrondi de Journée)
-  - l. 1980 — La feuille : tâches × jours
-  - l. 2110 — Popover d'une case / d'un manque
+  - l. 302 — Navigation jour / semaine / période
+  - l. 323 — Timeline (carte arrondie, grille de points, blocs en pilule)
+  - l. 473 — Popover de remplissage d'un trou (flottant)
+  - l. 508 — Sélecteur de tâche des popovers (TaskPicker)
+  - l. 536 — Champ « Tâche » d'un formulaire (TaskField)
+  - l. 573 — Temps non tracé (aside Journée)
+  - l. 598 — Couverture du jour (rail Totaux)
+  - l. 623 — État vide de la journée
+  - l. 641 — Totaux (aside Journée)
+  - l. 676 — Panneau : la carte de contenu
+  - l. 696 — Liste des tâches (espace + survol, aucune ligne)
+  - l. 790 — Onglet « Tâches » : liste groupée (jour / semaine / mois)
+  - l. 837 — Segments (table flat : ni bordures ni zébrage — des colonnes)
+  - l. 994 — Pile de précédence des horaires
+  - l. 1057 — Champs de formulaire (réglages, modales, outils)
+  - l. 1104 — Jauge de stockage
+  - l. 1113 — Exceptions d'horaires (jour de semaine / date)
+  - l. 1168 — Modales (surfaces flottantes : ombre autorisée)
+  - l. 1214 — Icônes
+  - l. 1256 — Toast
+  - l. 1277 — Page Guide
+  - l. 1372 — Convertisseur
+  - l. 1405 — Calcul brut / net
+  - l. 1516 — Navigation : la pilule ‹ période ›, puis le grain à droite
+  - l. 1598 — Curseur glissant des choix uniques (ui/motion.js, slidingIndicator)
+  - l. 1610 — Évolution · Volume : 12 périodes de contexte
+  - l. 1659 — Évolution · Continuité : une ligne par jour
+  - l. 1678 — Détail : répartitions, hors tâche, découpage
+  - l. 1716 — Détail · Par tâche
+  - l. 1758 — Détail · Découpage (jours, semaines ou mois de la période)
+  - l. 1833 — Détail · Arrondi (l'écart que fait l'arrondi de Journée)
+  - l. 1976 — La feuille : tâches × jours
+  - l. 2106 — Popover d'une case / d'un manque
 - `assets/styles/fonts.css` — sans sections
 - `assets/styles/layout.css`
   - l. 5 — En-tête collant : marque · instrument · total · outils
   - l. 49 — Onglets : une rangée de texte sur un filet
   - l. 61 — Écrans (application / réglages / guide)
-  - l. 79 — Sélecteur de jour (sous les onglets, commun à Journée et Segments)
-  - l. 84 — Grille de la journée
-  - l. 96 — Formulaires (modales)
+  - l. 77 — Sélecteur de jour (sous les onglets, commun à Journée et Segments)
+  - l. 82 — Grille de la journée
+  - l. 94 — Formulaires (modales)
 - `assets/styles/variables.css` — sans sections

@@ -59,7 +59,7 @@ header {
 .tabs::-webkit-scrollbar { display: none; }
 
 /* ---------- Écrans (application / réglages / guide) ---------- */
-.settings-screen, .guide-screen { animation: fade .2s ease; padding-top: var(--sp-6); margin-inline: auto; }
+.settings-screen, .guide-screen { padding-top: var(--sp-6); margin-inline: auto; }
 .settings-screen { max-width: 1000px; }
 .guide-screen { max-width: 980px; }
 /* Guide : sommaire collant (gauche) + contenu (droite). */
@@ -70,11 +70,9 @@ header {
   .guide-toc { position: static !important; }
 }
 .page-head { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-6); }
-/* Entrée d'onglet : on anime le contenu, mais PAS la timeline (`.timeline-wrap`) :
-   elle est commune à Journée et Segments, donc elle doit rester fixe à la bascule
-   (comme le sélecteur de jour), sans refondu. */
-.tab-panel > :not(.timeline-wrap) { animation: fade .2s ease; }
-@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+/* Entrée d'onglet : AUCUNE animation. On change d'onglet des dizaines de fois
+   par jour ; un fondu du panneau à chaque fois faisait clignoter la page. Le
+   trait d'accent qui glisse sous l'onglet suffit à dire d'où l'on vient. */
 
 /* ---------- Sélecteur de jour (sous les onglets, commun à Journée et Segments) ---------- */
 .day-head { display: flex; align-items: center; gap: var(--sp-3); margin: 0 0 var(--sp-4); }

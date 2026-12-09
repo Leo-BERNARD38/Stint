@@ -338,35 +338,32 @@ dot-matrix et scène « moment de la journée » ont été retirés à la refont
   souris décore, il ne mesure rien.
 
 ### Mouvement
-Chaque mouvement a une **raison** (retour, continuité, état). Rien ne bouge pour décorer ;
-une valeur qui change toute seule (le chrono) ne s'anime pas. **Organique** veut dire :
-ce qui s'ouvre **éclot d'où on l'a appelé** et s'y pose sur un ressort ; ce qui se ferme
-part vite, sans rebond. Tout le JS d'animation est dans `ui/motion.js` (WAAPI).
+**2D, court, et le clic est une source.** Rien ne grossit ni ne rétrécit : on glisse de
+quelques pixels, on fond, on se colore. Les ressorts et les zooms (déc. 2026) ont été
+retirés : jugés lents et mous. Une valeur qui change toute seule (le chrono) ne s'anime
+pas. Tout le JS d'animation est dans `ui/motion.js` (WAAPI).
 
-| Où | Ce qui bouge | Courbe / durée | Pourquoi |
+| Où | Ce qui bouge | Durée | Pourquoi |
 |---|---|---|---|
-| Modales | la carte part du dernier clic (translation ×.55, échelle .6) ; voile en fondu | entrée `--spring` .48 s · sortie .17 s | d'où elle vient, où elle retourne |
-| Popovers (timeline, Saisie) | échelle .92 → 1 depuis le bord tourné vers l'ancre | `--spring` .46 s · sortie .18 s | la carte sort de la case cliquée |
-| Plis (terminées, « Créer un segment », champ Tâche, faits) | hauteur + opacité (`expand`/`collapse`) | `--spring` à l'ouverture, plus court à la fermeture | le contenu pousse, il ne saute pas |
-| Onglets, écrans | View Transitions : l'en-tête et les onglets fixes, la tête de l'onglet (`lead`) se morphe, le reste monte de 8 px | `--spring` .42-.46 s, ancien en .14 s | on change de vue sans perdre l'instrument des yeux |
-| Thème | cercle qui s'ouvre depuis le bouton (`clip-path` sur la nouvelle vue) | .56 s `ease-out` | un geste, pas cinq cents fondus |
-| Choix d'un `.chip-group` | la pastille active glisse et se redimensionne (`slidingIndicator`) | `--spring` .44 s | la sélection se déplace, elle ne se rallume pas |
-| Panneau des mémos | glisse de 40 px depuis la droite | `--spring` .46 s · sortie .17 s | il vient du bouton |
-| Toast | monte en ressort ; un second message pulse (1 → 1,04) au lieu de rejouer l'entrée | `--spring` .5 s / `--spring-pop` .32 s | interrompre sans clignoter |
-| Pastille de la tâche en cours | `liveWake` puis `livePulse` | `ease-out` .9 s, puis 1,9 s infini | « ça tourne » — le seul mouvement permanent |
-| Démarrer ↔ Pause | fond ; icône `glyphSwap` (échelle .25 → 1, flou 4 px → 0) | .2 s `--ease-swap` | un geste au lieu de deux sauts |
-| Appui sur un bouton | `scale(.92-.96)` | .12-.14 s `--ease-out` | retour sous le doigt |
-| Onglets | **un** trait d'accent qui glisse | .24 s `--ease-in-out` | d'où l'on vient, où l'on va |
-| Ligne qui apparaît (tâche, mémo) | `rowIn` | .42 s `--spring` | seule la NOUVELLE ligne entre |
-| Part d'une tâche qui change | largeur | .24 s `--ease-out` | une durée qui change se voit changer |
-| Changement de jour (‹ ›, ← →) | opacité .4 → 1 (WAAPI) | .18 s | le contenu est là dès la première image |
+| Appui sur un bouton | **point de clic** : une tache de l'encre du bouton (`currentColor`, 16 %) s'étale depuis le doigt, s'efface au relâché | .32 s + .2 s | la couleur répond là où l'on touche ; plus d'enfoncement |
+| Modale | voile : sa teinte monte ; carte : **dévoilée en cercle** depuis le point de la carte le plus proche du clic. Au clavier : monte de 6 px | .26 s · sortie .12 s | elle sort de ce qu'on a cliqué, sans zoom |
+| Popover (timeline, Saisie) | même cercle depuis le clic ; feuille basse sur téléphone | .26 s · sortie .12 s | même geste que la modale |
+| Thème | cercle depuis le bouton (View Transition) | .36 s | le seul changement qui touche toute la page |
+| Onglets | **rien** que le trait d'accent qui glisse | .22 s | on change d'onglet des dizaines de fois : un fondu de panneau faisait clignoter |
+| Écrans (réglages, guide, outils) | opacité .5 → 1 | .14 s | jamais depuis 0 : repartir du fond clignote |
+| Changement de jour | opacité .6 → 1 | .14 s | l'œil voit que la page a changé, sans attendre |
+| Plis (terminées, « Créer un segment », champ Tâche, faits) | hauteur + opacité | .18 s · repli .13 s | le contenu pousse, il ne saute pas |
+| Choix d'un `.chip-group` | la pastille active glisse | .2 s | la sélection se déplace |
+| Panneau des mémos | 16 px depuis la droite | .2 s · sortie .12 s | il vient de son bord |
+| Toast | monte de 12 px (transition : un second message ne rejoue rien) | .22 s · sortie .14 s | — |
+| Ligne qui apparaît (tâche, mémo) | `rowIn` (opacité + 6 px) | .2 s | seule la NOUVELLE ligne entre |
+| Démarrer ↔ Pause, icône du thème | `glyphSwap` (icône seule : échelle .25 → 1, flou 4 px) | .2 s | la seule échelle de l'app, sur un glyphe de 16 px |
+| Pastille de la tâche en cours | `liveWake` puis `livePulse` | .9 s, puis 1,9 s | « ça tourne » — le seul mouvement permanent |
 
-Courbes : `--ease` (couleurs, survols), `--ease-out` (appuis), `--ease-in-out` (ce qui se
-déplace), `--ease-swap` (permutation d'icône), **`--spring`** (ζ .75, ~3 % de dépassement :
-tout ce qui s'ouvre) et **`--spring-pop`** (ζ .6 : éclosions rares, copie réussie, pulsation
-du toast). Les deux ressorts sont des `linear()` échantillonnés sur un oscillateur amorti ;
-`motion.js` les relit dans le CSS (`curve()`), il n'en a pas de copie. **Jamais de ressort
-en sortie**, jamais depuis `scale(0)`.
+Courbes : `--ease` (couleurs, survols), `--ease-out` = `EASE.out` (`cubic-bezier(.23, 1, .32, 1)` :
+toute arrivée), `EASE.exit` (départs), `--ease-swap` (permutation d'icône). Une sortie est
+toujours plus courte que l'entrée. **Jamais d'opacité sur une carte qui s'ouvre** : une
+carte translucide laisse lire ce qu'elle couvre — c'est le cercle qui découvre.
 
 `prefers-reduced-motion` neutralise l'ensemble.
 

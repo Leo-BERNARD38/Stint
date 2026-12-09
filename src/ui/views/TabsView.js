@@ -1,5 +1,4 @@
 import { qsa, el } from "../../utils/dom.js";
-import { viewTransition } from "../motion.js";
 
 /**
  * Onglets de l'écran application. État d'UI pur — plus le trait d'accent qui
@@ -37,13 +36,12 @@ export class TabsView {
     }
   }
 
-  /** Change d'onglet : l'ancien panneau et le nouveau se MORPHENT (View Transition, cf. ui/motion.js). */
+  /**
+   * Change d'onglet, SUR PLACE : seul le trait d'accent glisse. On change
+   * d'onglet des dizaines de fois par jour ; un fondu du panneau, à chaque
+   * fois, faisait clignoter la page.
+   */
   select(name) {
-    if (name === this.active || !this.app.started) { this.#apply(name); return; }
-    viewTransition(() => this.#apply(name), { type: "tab" });
-  }
-
-  #apply(name) {
     this.active = name;
     this.app.closeFill?.(); // ferme un éventuel popover de trou en quittant l'onglet
     this.tabs.forEach((t) => {

@@ -1,5 +1,6 @@
 import { el, escapeHtml, createEl } from "../../utils/dom.js";
 import { icon } from "../icons.js";
+import { reveal } from "../motion.js";
 import { toggleLine, setAllDone, addToLine, setLine, releaseLine } from "../../models/TimesheetLines.js";
 import { linkButtonHtml, editButtonHtml } from "../components/TaskActions.js";
 import { taskPickerHtml, bindTaskPicker, pickedTask, pickerTask, pickerTasks } from "../components/TaskPicker.js";
@@ -357,6 +358,7 @@ export class TimesheetView {
     this.pop.classList.add("show");
     this.backdrop.classList.add("show");
     this.#position(anchor);
+    if (!window.matchMedia("(max-width: 760px)").matches) reveal(this.pop); // depuis le point cliqué
     this.render(); // marque l'ouvreur
     const input = this.pop.querySelector("[data-ts-min]");
     input?.focus();

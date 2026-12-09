@@ -39,7 +39,7 @@ import { Reminders } from "./Reminders.js";
 
 import { el, qsa } from "../utils/dom.js";
 import { renderStaticIcons } from "./icons.js";
-import { slidingIndicator, viewTransition } from "./motion.js";
+import { slidingIndicator, pressRipples, EASE } from "./motion.js";
 import { copyText } from "../utils/clipboard.js";
 import { startOfDay, addDays, sameDay, parseDateInput, toLocalISO } from "../utils/datetime.js";
 
@@ -138,6 +138,7 @@ export class App {
     this.#bindKeyboard();
     // Choix uniques : la pastille active glisse d'un bouton à l'autre.
     qsa(".stat-block .chip-group, .at-groupby .chip-group, #stGrain, #ntTypeChips, #etTypeChips").forEach(slidingIndicator);
+    pressRipples();
     this.#bindLifecycle();
     this.store.on("change", () => this.render());
     this.timer.on("tick", () => this.#onTick());
@@ -145,7 +146,7 @@ export class App {
     this.timer.start();
     this.eyeBreak.start();         // surveille le chrono (inactif tant que le rappel est coupé)
     this.reminders.start();        // boucle propre : les rappels du jour tombent chrono à l'arrêt
-    this.started = true;           // dès lors, changer d'écran ou d'onglet se fait en transition de vue
+    this.started = true;
   }
 
   /**
@@ -177,13 +178,8 @@ export class App {
   toggleMemos() { this.memoPanel.isOpen ? this.closeMemos() : this.openMemos(); }
 
   /* ----------------- écrans (app / réglages / guide / outils) ----------------- */
-  /** Change d'écran ; d'un écran à l'autre, l'ancien et le nouveau se fondent (View Transition). */
+  /** Change d'écran ; le nouveau monte de 4 px en fondu (CSS), l'ancien disparaît sans attendre. */
   showScreen(name) {
-    if (name === this.screen || !this.started) { this.#applyScreen(name); return; }
-    viewTransition(() => this.#applyScreen(name), { type: "screen" });
-  }
-
-  #applyScreen(name) {
     this.screen = name;
     this.closeFill(); // ferme un éventuel popover de trou resté ouvert
     this.memoPanel?.close(); // le panneau ne suit pas d'un écran à l'autre
@@ -226,16 +222,16 @@ export class App {
    * Changement de jour : un fondu d'opacité très court sur ce qui a changé de
    * contenu (timeline, listes, totaux). Sans lui, ‹ › remplace la page d'un
    * coup et l'œil ne sait pas si quelque chose s'est passé. Le contenu est là
-   * dès la première image (on part de 0,4, pas de 0) : un fondu ne doit jamais
+   * dès la première image (on part de 0,6, pas de 0) : un fondu ne doit jamais
    * retarder la lecture — c'est un geste qu'on répète au clavier. WAAPI, pour
    * qu'une flèche tenue enfoncée reparte proprement à chaque jour. Opacité
    * seule : sans déplacement, il vaut aussi sous `prefers-reduced-motion`.
    */
   #daySwap() {
-    const opts = { duration: 180, easing: "cubic-bezier(.16, 1, .3, 1)" };
+    const opts = { duration: 140, easing: EASE.out };
     for (const node of qsa("#timeline, #segTimeline, #taskList, #totalsGrid, #segBody")) {
       if (node.closest("[hidden]")) continue;
-      node.animate?.([{ opacity: 0.4 }, { opacity: 1 }], opts);
+      node.animate?.([{ opacity: 0.6 }, { opacity: 1 }], opts);
     }
   }
   shiftDay(n) { this.setViewDay(addDays(this.viewDay, n)); }

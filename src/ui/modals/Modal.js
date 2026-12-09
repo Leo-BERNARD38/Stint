@@ -1,10 +1,10 @@
 import { el, qsa } from "../../utils/dom.js";
-import { emerge, recede, fade, originPoint } from "../motion.js";
+import { reveal, dismiss, veil } from "../motion.js";
 
 /**
- * Base des modales : ouverture/fermeture du fond, et leur MOUVEMENT. Une modale
- * naît du point où on l'a demandée (le bouton cliqué, sinon l'élément
- * focalisé) sur le ressort de l'app, et y retourne en se fermant, plus vite.
+ * Base des modales : ouverture/fermeture du fond, et leur MOUVEMENT, en 2D.
+ * Ouverte d'un clic, la carte se dévoile en cercle depuis le point cliqué
+ * (`reveal`) ; au clavier, elle monte de 6 px. Elle part en 120 ms.
  * Toute fermeture passe par `close()` — Échap compris (cf. `App`) — pour
  * qu'aucune ne disparaisse d'un coup.
  */
@@ -12,7 +12,6 @@ export class Modal {
   constructor(backdropId) {
     this.backdrop = el(backdropId);
     this.card = this.backdrop.querySelector(".modal");
-    this.origin = null;
     this.closing = null;
   }
 
@@ -32,10 +31,9 @@ export class Modal {
     this.closing = null;
     this.backdrop.getAnimations?.().forEach((a) => a.cancel());
     this.card.getAnimations?.().forEach((a) => a.cancel());
-    this.origin = originPoint();
     this.backdrop.classList.add("open");
-    fade(this.backdrop, true);
-    emerge(this.card, this.origin);
+    veil(this.backdrop, true);
+    reveal(this.card);
   }
 
   close() {
@@ -48,6 +46,6 @@ export class Modal {
       this.card.getAnimations?.().forEach((a) => a.cancel());
     };
     this.closing = done;
-    Promise.all([recede(this.card, this.origin), fade(this.backdrop, false)]).then(done);
+    Promise.all([dismiss(this.card), veil(this.backdrop, false)]).then(done);
   }
 }

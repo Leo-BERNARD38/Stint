@@ -1,5 +1,5 @@
 import { el, autoGrow } from "../../utils/dom.js";
-import { curve, reduced } from "../motion.js";
+import { EASE, reduced } from "../motion.js";
 import { createMemoList } from "../components/MemoList.js";
 import { createTaskField } from "../components/TaskField.js";
 
@@ -50,11 +50,11 @@ export class MemoPanelView {
     this.panel.getAnimations().forEach((a) => a.cancel());
     const wasHidden = this.panel.hidden;
     this.panel.hidden = false;
-    // Il glisse depuis le bord droit sur le ressort de l'app ; refermé, il y
-    // repart plus vite (cf. ui/motion.js).
+    // Il glisse de 16 px depuis le bord droit, son bord d'attache ; refermé,
+    // il y repart plus vite (cf. ui/motion.js).
     if (wasHidden && !reduced()) {
-      this.panel.animate([{ transform: "translateX(40px)", opacity: 0 }, { transform: "none", opacity: 1 }],
-        { duration: 460, easing: curve("spring") });
+      this.panel.animate([{ transform: "translateX(16px)", opacity: 0 }, { transform: "none", opacity: 1 }],
+        { duration: 200, easing: EASE.out });
     }
     this.render();
     if (taskId && this.app.store.taskById(taskId)) this.task.value = taskId;
@@ -65,8 +65,8 @@ export class MemoPanelView {
   close() {
     if (this.panel.hidden || this.#closing) return;
     this.#closing = true;
-    const a = this.panel.animate([{ transform: "none", opacity: 1 }, { transform: "translateX(32px)", opacity: 0 }],
-      { duration: reduced() ? 1 : 170, easing: curve("exit"), fill: "forwards" });
+    const a = this.panel.animate([{ transform: "none", opacity: 1 }, { transform: "translateX(12px)", opacity: 0 }],
+      { duration: reduced() ? 1 : 120, easing: EASE.exit, fill: "forwards" });
     a.finished.catch(() => {}).then(() => {
       if (!this.#closing) return;   // rouvert entre-temps
       this.#closing = false;

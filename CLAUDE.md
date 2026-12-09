@@ -103,7 +103,7 @@ widget, chercher ici (et dans `INVENTAIRE.md`) ; s'il manque une variante,
 | Lire une durée tapée | `app.formatter.parse(text)` (`parseDuration` : « 1:30 », « 1h30 », « 1.5 » = heures, « 2d 3h ») | un parseur local |
 | Actions d'une ligne de tâche | `TaskActions` : `taskActions()` (cycle de vie, copie, lien, édition), `taskBadgesHtml()`, `linkButtonHtml()`, `editButtonHtml()` | des boutons recopiés dans la vue |
 | Oui / non | `input.sw` (interrupteur), dans `.switch-row` s'il porte son libellé ; `sw-sm` en petit | une case native |
-| Animer une ouverture, un pli, un changement de vue | `ui/motion.js` : `emerge`/`recede`, `expand`/`collapse`, `viewTransition`, `slidingIndicator` | une `@keyframes` maison, `max-height` en CSS |
+| Animer une ouverture, un pli, un appui | `ui/motion.js` : `reveal`/`dismiss`/`veil`, `expand`/`collapse`, `pressRipples`, `slidingIndicator` | une `@keyframes` maison, un `scale()`, `max-height` en CSS |
 | Bouton indisponible | `:disabled` commun (components.css) : encre pâle, même fond, même place | l'opacité, un contour, un fond retiré |
 | Cocher un élément d'une liste (mémo fait, case saisie dans Jira) | `input.check` : case ronde, disque d'accent coché | la case native carrée |
 | Étiquette (type, « terminé », « brut », « hors tâche ») | `.type-badge` / `.raw-tag` : même pilule, capitales 11 px | un second style d'étiquette |
@@ -162,17 +162,15 @@ déjà à maintenant » des trois navigateurs a une seule règle (`.btn-ghost.is
   qui CHANGE — la liste est reconstruite à chaque rendu, sans cette mémoire
   tout entrerait toutes les 15 s. Le changement de jour (`App.#daySwap`) est un
   fondu WAAPI d'opacité .4 → 1, jamais depuis 0 : ← → se répète au clavier.
-  **Tout ce qui s'ouvre éclot d'où on l'a appelé** : `ui/motion.js` est le seul
-  endroit qui sait animer (WAAPI) — `emerge`/`recede` (modales : la carte part
-  du dernier clic, ressort à l'entrée, sortie plus courte), `expand`/`collapse`
-  (tout pli : terminées du sélecteur, « Créer un segment », champ Tâche, faits
-  des mémos ; jeton `_fold` contre les replis croisés), `viewTransition`
-  (onglets, écrans, thème — l'en-tête et les onglets ne bougent pas, la tête de
-  chaque onglet se morphe), `slidingIndicator` (la pastille active des
-  `.chip-group` glisse d'un choix à l'autre). Ressorts en CSS : `--spring`
-  (ζ .75, ~3 % de dépassement) et `--spring-pop` (ζ .6), des `linear()` tirés
-  d'un oscillateur amorti. Une **sortie** n'a jamais de ressort. Tout passe
-  par `reduced()` (JS) ou l'interrupteur de `base.css`.
+  **2D, court, et le clic est une source** (`ui/motion.js`, seul endroit qui
+  anime en JS) : le point de clic des boutons (`pressRipples`, une tache de
+  `currentColor`), les cartes dévoilées en cercle depuis le clic (`reveal`,
+  modales et popovers — au clavier, 6 px de montée), `expand`/`collapse` pour
+  tout pli, `slidingIndicator` pour les `.chip-group`. **Ni ressort ni zoom** :
+  essayés, jugés lents et mous. **Les onglets ne s'animent pas** (seul le trait
+  glisse) : une View Transition plus le fondu du panneau les faisaient
+  clignoter ; les View Transitions ne servent plus qu'au thème. Tout passe par
+  `reduced()` (JS) ou l'interrupteur de `base.css`.
 - Écrans : `#appScreen` (onglets Journée/Segments/Saisie/Tâches/Stats) vs `#settingsScreen` /
   `#guideScreen` / `#toolsScreen` (pages pleines, ouvertes via le header). `showScreen()`.
 - Onglets gérés par `TabsView` ; le sélecteur de jour (`#dayHead`) est masqué sur
