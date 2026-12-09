@@ -8,6 +8,14 @@ import {
   sameDay, addDays, mondayOf, startOfDay, fmtClock, fmtDateInput, pad2, cap,
 } from "../../utils/datetime.js";
 
+// Formateurs créés une fois : `toLocaleDateString` en recrée un à chaque
+// appel, et l'onglet en appelle un par groupe et par segment.
+const SHORT_DATE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
+const DAY_LABEL = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+const DAY_LABEL_Y = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const MONTH_LABEL = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" });
+const WEEK_LABEL = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
+
 /**
  * Onglet Tâches : recherche/filtres + liste des tâches **regroupées** par jour,
  * semaine ou mois (selon la date d'ouverture). Chaque en-tête de groupe affiche
@@ -20,6 +28,8 @@ export class AllTasksView {
     this.root = el("allTasks");
     this.anchor = this.root;
     this.expanded = new Set();
+    this.metaById = new Map(); // dernier rendu : de quoi construire une liste dépliée à la demande
+    this.lastKey = null;       // clé du dernier rendu (cf. `render`)
     this.filter = { q: [], types: new Set(TASK_TYPES), state: "all", group: "day" };
   }
 
@@ -72,14 +82,28 @@ export class AllTasksView {
     willOpen ? this.expanded.add(id) : this.expanded.delete(id);
     const head = this.root.querySelector(`[data-task-toggle="${CSS.escape(id)}"]`);
     const card = head?.closest(".at-task");
-    if (!card) { this.render(); return; }
+    if (!card) { this.lastKey = null; this.render(); return; }
+    // La liste des segments n'est construite qu'au premier dépli.
+    if (willOpen) this.#fillSegs(card, this.metaById.get(id));
     card.classList.toggle("open", willOpen);
     head.setAttribute("aria-expanded", String(willOpen));
   }
 
+  /**
+   * Reconstruit la liste — seulement si quelque chose a changé. `App.render`
+   * passe ici à chaque clic et toutes les 15 s ; avec des centaines de tâches
+   * et des milliers de segments, reconstruire à chaque fois coûtait près d'une
+   * seconde. La clé : les données (`store.rev`), les filtres, la date (« Hier »
+   * change à minuit) et, si un chrono tourne, la minute (son total avance).
+   */
   render() {
     const { store, calc } = this.app;
     const f = this.filter;
+    const running = !!store.activeSegment();
+    const key = [store.rev, f.q.join(" "), [...f.types].sort().join(), f.state, f.group,
+      fmtDateInput(new Date()), running ? Math.floor(Date.now() / 60000) : ""].join("|");
+    if (key === this.lastKey) return;
+    this.lastKey = key;
 
     const matches = (t) => {
       if (!f.types.has(t.type)) return false;
@@ -90,11 +114,22 @@ export class AllTasksView {
       return true;
     };
 
+    // UN passage sur les segments, indexés par tâche (avant : un filtrage de
+    // tous les segments PAR tâche, puis un second pour le total).
+    const byTask = new Map();
+    for (const s of store.segments) {
+      if (!s.taskId) continue;
+      let m = byTask.get(s.taskId);
+      if (!m) byTask.set(s.taskId, m = { segs: [], total: 0, openedAt: Infinity });
+      m.segs.push(s);
+      m.total += calc.segmentMs(s);
+      m.openedAt = Math.min(m.openedAt, s.startMs());
+    }
     const metas = store.tasks.filter(matches).map((task) => {
-      const segs = store.segments.filter((s) => s.taskId === task.id).sort((a, b) => b.startMs() - a.startMs());
-      const openedAt = segs.length ? Math.min(...segs.map((s) => s.startMs())) : null;
-      return { task, segs, openedAt, total: calc.taskTotalMs(task.id) };
+      const m = byTask.get(task.id);
+      return { task, segs: m?.segs ?? [], openedAt: m ? m.openedAt : null, total: m?.total ?? 0 };
     });
+    this.metaById = new Map(metas.map((m) => [m.task.id, m]));
 
     this.#renderList(metas);
   }
@@ -106,7 +141,7 @@ export class AllTasksView {
     if (this.filter.group === "month") {
       return {
         key: d.getFullYear() + "-" + pad2(d.getMonth() + 1),
-        label: cap(d.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })),
+        label: cap(MONTH_LABEL.format(d)),
         order: new Date(d.getFullYear(), d.getMonth(), 1).getTime(),
       };
     }
@@ -114,7 +149,7 @@ export class AllTasksView {
       const monday = mondayOf(d);
       return {
         key: fmtDateInput(monday),
-        label: "Semaine du " + monday.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }),
+        label: "Semaine du " + WEEK_LABEL.format(monday),
         order: monday.getTime(),
       };
     }
@@ -192,18 +227,30 @@ export class AllTasksView {
     head.appendChild(actions);
     card.appendChild(head);
 
-    // La liste est toujours dans le DOM (repliée en hauteur 0 via CSS) : c'est
-    // ce qui permet d'animer l'ouverture/fermeture sans reconstruire la carte.
+    // Le conteneur est toujours dans le DOM (replié en hauteur 0 via CSS) : c'est
+    // ce qui permet d'animer l'ouverture. Ses LIGNES, elles, ne sont construites
+    // qu'au dépli (`#fillSegs`) : des milliers de lignes repliées, reconstruites
+    // à chaque rendu, faisaient l'essentiel de la lenteur de l'onglet.
     const wrap = createEl("div", { className: "at-segs-wrap" });
-    const list = createEl("div", { className: "at-segs" });
+    wrap.appendChild(createEl("div", { className: "at-segs" }));
+    card.appendChild(wrap);
+    if (open) this.#fillSegs(card, { segs });
+    return card;
+  }
+
+  /** Remplit la liste des segments d'une carte, la première fois qu'elle s'ouvre. */
+  #fillSegs(card, meta) {
+    const list = card.querySelector(".at-segs");
+    if (!list || list.dataset.filled) return;
+    list.dataset.filled = "1";
+    const segs = [...(meta?.segs ?? [])].sort((a, b) => b.startMs() - a.startMs());
     if (segs.length === 0) {
       list.appendChild(createEl("div", { className: "at-empty", text: "Aucun segment." }));
-    } else {
-      for (const s of segs) list.appendChild(this.#segLine(s));
+      return;
     }
-    wrap.appendChild(list);
-    card.appendChild(wrap);
-    return card;
+    const frag = document.createDocumentFragment();
+    for (const s of segs) frag.appendChild(this.#segLine(s));
+    list.appendChild(frag);
   }
 
   #segLine(seg) {
@@ -234,12 +281,10 @@ export class AllTasksView {
     if (sameDay(d, today)) return "Aujourd'hui";
     if (sameDay(d, addDays(today, -1))) return "Hier";
     // L'année n'est dite que si elle n'est pas la courante.
-    const o = { weekday: "long", day: "numeric", month: "long" };
-    if (d.getFullYear() !== today.getFullYear()) o.year = "numeric";
-    return cap(d.toLocaleDateString("fr-FR", o));
+    return cap((d.getFullYear() !== today.getFullYear() ? DAY_LABEL_Y : DAY_LABEL).format(d));
   }
 
   #shortDate(d) {
-    return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+    return SHORT_DATE.format(d); // un formateur partagé : `toLocaleDateString` en recrée un à chaque appel
   }
 }

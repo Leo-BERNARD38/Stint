@@ -46,13 +46,24 @@ export function editButtonHtml(task, attrs = "") {
     `aria-label="Éditer ${escapeHtml(task.displayName)}">${icon("pencil", { size: ICON })}</button>`;
 }
 
+/* Un modèle par bouton, CLONÉ ensuite : analyser le SVG de l'icône depuis du
+   texte, pour chaque bouton de chaque ligne, coûtait l'essentiel du rendu
+   d'une longue liste (onglet Tâches : des centaines de lignes). */
+const PROTOS = new Map();
 function iconBtn(name, title, onClick, extra = "") {
-  return createEl("button", {
-    className: "mini-btn icon-only" + (extra ? " " + extra : ""),
-    html: icon(name, { size: ICON }),
-    attrs: { title, "aria-label": title },
-    on: { click: (e) => { e.stopPropagation(); onClick(); } },
-  });
+  const key = name + "|" + title + "|" + extra;
+  let proto = PROTOS.get(key);
+  if (!proto) {
+    proto = createEl("button", {
+      className: "mini-btn icon-only" + (extra ? " " + extra : ""),
+      html: icon(name, { size: ICON }),
+      attrs: { title, "aria-label": title },
+    });
+    PROTOS.set(key, proto);
+  }
+  const b = proto.cloneNode(true);
+  b.addEventListener("click", (e) => { e.stopPropagation(); onClick(); });
+  return b;
 }
 
 /**

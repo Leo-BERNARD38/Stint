@@ -171,27 +171,27 @@ Sections de chaque feuille (titres `/* ---------- … ---------- */`). Chercher 
   - l. 676 — Panneau : la carte de contenu
   - l. 696 — Liste des tâches (espace + survol, aucune ligne)
   - l. 790 — Onglet « Tâches » : liste groupée (jour / semaine / mois)
-  - l. 837 — Segments (table flat : ni bordures ni zébrage — des colonnes)
-  - l. 994 — Pile de précédence des horaires
-  - l. 1057 — Champs de formulaire (réglages, modales, outils)
-  - l. 1104 — Jauge de stockage
-  - l. 1113 — Exceptions d'horaires (jour de semaine / date)
-  - l. 1168 — Modales (surfaces flottantes : ombre autorisée)
-  - l. 1217 — Icônes
-  - l. 1259 — Toast
-  - l. 1280 — Page Guide
-  - l. 1375 — Convertisseur
-  - l. 1408 — Calcul brut / net
-  - l. 1519 — Navigation : la pilule ‹ période ›, puis le grain à droite
-  - l. 1601 — Curseur glissant des choix uniques (ui/motion.js, slidingIndicator)
-  - l. 1613 — Évolution · Volume : 12 périodes de contexte
-  - l. 1662 — Évolution · Continuité : une ligne par jour
-  - l. 1681 — Détail : répartitions, hors tâche, découpage
-  - l. 1719 — Détail · Par tâche
-  - l. 1761 — Détail · Découpage (jours, semaines ou mois de la période)
-  - l. 1836 — Détail · Arrondi (l'écart que fait l'arrondi de Journée)
-  - l. 1979 — La feuille : tâches × jours
-  - l. 2109 — Popover d'une case / d'un manque
+  - l. 840 — Segments (table flat : ni bordures ni zébrage — des colonnes)
+  - l. 997 — Pile de précédence des horaires
+  - l. 1060 — Champs de formulaire (réglages, modales, outils)
+  - l. 1107 — Jauge de stockage
+  - l. 1116 — Exceptions d'horaires (jour de semaine / date)
+  - l. 1171 — Modales (surfaces flottantes : ombre autorisée)
+  - l. 1220 — Icônes
+  - l. 1262 — Toast
+  - l. 1283 — Page Guide
+  - l. 1378 — Convertisseur
+  - l. 1411 — Calcul brut / net
+  - l. 1522 — Navigation : la pilule ‹ période ›, puis le grain à droite
+  - l. 1604 — Curseur glissant des choix uniques (ui/motion.js, slidingIndicator)
+  - l. 1616 — Évolution · Volume : 12 périodes de contexte
+  - l. 1665 — Évolution · Continuité : une ligne par jour
+  - l. 1684 — Détail : répartitions, hors tâche, découpage
+  - l. 1722 — Détail · Par tâche
+  - l. 1764 — Détail · Découpage (jours, semaines ou mois de la période)
+  - l. 1839 — Détail · Arrondi (l'écart que fait l'arrondi de Journée)
+  - l. 1982 — La feuille : tâches × jours
+  - l. 2112 — Popover d'une case / d'un manque
 - `assets/styles/fonts.css` — sans sections
 - `assets/styles/layout.css`
   - l. 5 — En-tête collant : marque · instrument · total · outils

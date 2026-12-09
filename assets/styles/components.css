@@ -792,6 +792,9 @@ button.swatch, .swatch[title], .seg-swatch[data-edit-task] { cursor: pointer; }
 /* Un groupe (jour / semaine / mois) = une carte. Le padding est resserré : à
    24 px, un groupe d'une seule tâche faisait 120 px de carte pour une ligne. */
 .at-group { padding: var(--sp-4) var(--sp-5) var(--sp-3); }
+/* Des centaines de tâches : le navigateur ne met en page que les groupes
+   visibles ; les autres gardent une hauteur estimée (puis mesurée, `auto`). */
+.at-group { content-visibility: auto; contain-intrinsic-size: auto 260px; }
 .at-group .at-date { margin-top: 0; margin-bottom: var(--sp-1); }
 .at-task { border-radius: var(--radius-sm); }
 /* Cinq colonnes : chevron · pastille · nom · actions · durée. Même règle que

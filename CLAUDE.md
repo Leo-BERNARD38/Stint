@@ -641,6 +641,17 @@ qui est à l'écran.
   les créneaux **par clé** (`blocks.map(p => [p[0], p[1]])`), sinon retoucher un
   créneau en retoucherait douze.
 
+- **Une liste qui grandit avec l'historique se paie à chaque rendu.**
+  `App.render` passe par toutes les vues visibles à chaque clic et toutes les
+  15 s. L'onglet Tâches (300 tâches, 6 000 segments) coûtait ~1 s par rendu :
+  un filtrage de tous les segments PAR tâche, les lignes de segments de
+  toutes les tâches repliées construites pour rien, un formateur `Intl` recréé
+  par date. Désormais : clé de rendu (`store.rev`, filtres, date, minute si
+  un chrono tourne) qui saute le rendu inchangé, index par tâche en un
+  passage, lignes construites au dépli, formateurs partagés, boutons clonés
+  d'un modèle (`TaskActions`, `CopyButton`). `store.activeSegment()` est
+  mémorisé sur `rev` (il reparcourait tout l'historique, une fois par ligne).
+  Mesurer avec un gros historique et le CPU ralenti (×4) avant de conclure.
 - **`hidden` annulé par `display`** : un élément avec l'attribut `hidden` mais une
   règle `display:flex/grid` reste visible. Garde-fou global présent
   (`[hidden]{display:none!important}` dans `base.css`) — ne pas le retirer.

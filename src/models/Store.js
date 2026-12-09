@@ -16,6 +16,7 @@ const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
  * publiques regroupent les primitives et committent une seule fois.
  */
 export class Store extends EventEmitter {
+  #active = { rev: -1, seg: null }; // cache de `activeSegment()`
   #idSeq = 0;
   #hadLocal = false;
 
@@ -194,7 +195,13 @@ export class Store extends EventEmitter {
 
   /* ----------------- requêtes ----------------- */
   activeSegment() {
-    return this.segments.find((s) => s.isRunning) ?? null;
+    // Mémorisé sur `rev` : toute mutation passe par `#commit` ou `hydrate`, qui
+    // l'incrémentent. Sans ce cache, chaque appel reparcourait tout
+    // l'historique — une fois par ligne de tâche, et à chaque seconde du chrono.
+    if (this.#active.rev !== this.rev || (this.#active.seg && !this.#active.seg.isRunning)) {
+      this.#active = { rev: this.rev, seg: this.segments.find((s) => s.isRunning) ?? null };
+    }
+    return this.#active.seg;
   }
 
   activeTask() {
