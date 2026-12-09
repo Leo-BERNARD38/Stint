@@ -356,13 +356,13 @@ pas. Tout le JS d'animation est dans `ui/motion.js` (WAAPI).
 
 | Où | Ce qui bouge | Durée | Pourquoi |
 |---|---|---|---|
-| Appui sur un bouton | **point de clic** : une tache de l'encre du bouton (`currentColor`, 16 %) s'étale depuis le doigt, s'efface au relâché | .32 s + .2 s | la couleur répond là où l'on touche ; plus d'enfoncement |
+| Appui sur un bouton | **point de clic** : une tache de l'encre du bouton (`currentColor`, 16 %) part au tiers de sa taille et s'étale depuis le doigt, s'efface au relâché ; un état changé par le clic est instantané (`:active` sans transition) | .22 s + .18 s | la couleur répond là où l'on touche, dès la première image |
 | Modale | voile : sa teinte monte ; carte : 8 px de glissé, l'encre en 120 ms | .2 s · sortie .12 s | simple : le cercle depuis le clic faisait effet |
 | Popover (timeline, Saisie) | 6 px de glissé depuis ce qu'on a cliqué ; feuille basse sur téléphone | .2 s · sortie .12 s | même geste que la modale |
 | Thème | cercle depuis le bouton (View Transition) | .36 s | le seul changement qui touche toute la page |
-| Onglets | le trait glisse ; le contenu monte de 6 px en reprenant son encre (.4 → 1), la timeline commune ne bouge pas | .22 s | jamais depuis 0 (ça clignotait), jamais rien (c'était sec) |
+| Onglets | le trait glisse ; le contenu glisse de 8 px depuis l'onglet quitté (`nudge`), **sans opacité** ; la timeline commune ne bouge pas | .18 s | lisible dès la première image : un fondu faisait « chargement », donc lent |
 | Écrans (réglages, guide, outils) | opacité .5 → 1 | .14 s | jamais depuis 0 : repartir du fond clignote |
-| Changement de jour | opacité .6 → 1 | .14 s | l'œil voit que la page a changé, sans attendre |
+| Changement de jour | même `nudge` : la veille arrive de la gauche, le lendemain de la droite | .18 s | l'œil voit que la page a changé, sans attendre |
 | Plis (terminées, « Créer un segment », champ Tâche, faits) | hauteur + opacité | .18 s · repli .13 s | le contenu pousse, il ne saute pas |
 | Choix d'un `.chip-group` | la pastille active glisse | .2 s | la sélection se déplace |
 | Panneau des mémos | 16 px depuis la droite | .2 s · sortie .12 s | il vient de son bord |
@@ -373,7 +373,8 @@ pas. Tout le JS d'animation est dans `ui/motion.js` (WAAPI).
 
 Courbes : `--ease` (couleurs, survols), `--ease-out` = `EASE.out` (`cubic-bezier(.23, 1, .32, 1)` :
 toute arrivée), `EASE.exit` (départs), `--ease-swap` (permutation d'icône). Une sortie est
-toujours plus courte que l'entrée. Sur une carte qui s'ouvre, l'opacité arrive **avant** le
+toujours plus courte que l'entrée. **Réactivité d'abord** : rien de ce qui répond à un clic ne
+part pâle ni n'attend — un fondu sur du contenu se lit comme de la latence. Sur une carte qui s'ouvre, l'opacité arrive **avant** le
 glissé (120 contre 200 ms) : translucide un instant seulement.
 
 `prefers-reduced-motion` neutralise l'ensemble.

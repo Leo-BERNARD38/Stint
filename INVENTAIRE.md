@@ -92,7 +92,7 @@ Héritent de `Modal` (ouverture, `[data-close]`, clic hors carte).
 | `ui/Reminders.js` | Rappels de la journée : pause déjeuner, fin de journée, et les pauses qu'on pose soi-même (« 10:00 pause café », « 14:00 réunion » le 8 septembre) | `Reminders` |
 | `ui/Timer.js` | Horloge applicative : émet `tick` chaque seconde (§7 réactivité 1 s) | `Timer` |
 | `ui/icons.js` | Pack d'icônes — silhouettes Lucide (https://lucide.dev, licence ISC/MIT), embarquées localement en SVG inline : aucun appel réseau, fonctionne … | `icon()`, `renderStaticIcons()` |
-| `ui/motion.js` | Mouvement : les quelques gestes animés que toute l'app partage, pour qu'une même intention bouge partout de la même façon (règles : DESIGN_SYSTEM §5) | `reduced()`, `EASE`, `reveal()`, `dismiss()`, `veil()`, `fade()`, `expand()`, `collapse()`, `viewTransition()`, `pressRipples()`, `slidingIndicator()` |
+| `ui/motion.js` | Mouvement : les quelques gestes animés que toute l'app partage, pour qu'une même intention bouge partout de la même façon (règles : DESIGN_SYSTEM §5) | `reduced()`, `EASE`, `reveal()`, `nudge()`, `dismiss()`, `veil()`, `fade()`, `expand()`, `collapse()`, `viewTransition()`, `pressRipples()`, `slidingIndicator()` |
 
 ## Modèles (domaine)
 

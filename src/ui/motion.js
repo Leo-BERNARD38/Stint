@@ -11,8 +11,9 @@
  *   8 px de glissé et l'encre — le cercle sur une modale faisait effet.
  * - Durées : 120 ms (sortie), 180-220 ms (cartes, plis, onglets), 360 ms
  *   (thème). Une sortie est toujours plus courte qu'une entrée.
- * - Ce qui se répète des dizaines de fois par jour (onglets, jour) ne part
- *   jamais de 0 : on reprend l'encre depuis .4-.6, sinon la page clignote.
+ * - Ce qui se répète des dizaines de fois par jour (onglets, jour) est
+ *   lisible dès la première image : 8 px de glissé dans le sens de la
+ *   navigation (`nudge`), aucune opacité.
  * - `prefers-reduced-motion` : tout se résout sur place.
  */
 
@@ -39,6 +40,22 @@ export function reveal(el, { y = 8 } = {}) {
   el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: "ease-out" });
   return done(el.animate([{ transform: `translateY(${y}px)` }, { transform: "translateY(0)" }],
     { duration: 200, easing: EASE.out, composite: "add" }));
+}
+
+/**
+ * Changement de contenu SUR PLACE (onglet, jour) : les nœuds glissent de 8 px
+ * dans le sens de la navigation (`dir` = 1 vers l'avant, -1 vers l'arrière),
+ * en 180 ms, SANS opacité — le nouveau contenu est lisible dès la première
+ * image. Un fondu le faisait paraître « en chargement », donc lent, et un
+ * fondu depuis 0 clignotait. Horizontal, parce qu'onglets et jours se
+ * suivent de gauche à droite.
+ */
+export function nudge(nodes, dir = 1) {
+  if (reduced() || !dir) return;
+  for (const n of nodes) {
+    n.animate?.([{ transform: `translateX(${dir * 8}px)` }, { transform: "translateX(0)" }],
+      { duration: 180, easing: EASE.out });
+  }
 }
 
 /** Fait partir `el` : fondu et 4 px vers le bas, en 120 ms. Il reste figé invisible (`fill`). */
@@ -117,6 +134,7 @@ const PRESSABLE = ".btn, .mini-btn, .ctl-btn, .ctl-main, .chip, .icon-btn, .fill
  * enfoncement (`scale(.92)`) : la couleur répond là où l'on a touché, rien ne
  * change de taille. Un seul écouteur délégué, posé une fois au démarrage.
  */
+const positioned = new WeakSet();
 export function pressRipples(selector = PRESSABLE) {
   document.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 || reduced()) return;
@@ -131,13 +149,18 @@ export function pressRipples(selector = PRESSABLE) {
     const dot = document.createElement("i");
     dot.style.cssText = `left:${x}px;top:${y}px;width:${d}px;height:${d}px`;
     host.append(dot);
-    if (getComputedStyle(b).position === "static") b.style.position = "relative";
+    if (!positioned.has(b)) {   // une seule lecture de style par bouton, pas une par clic
+      positioned.add(b);
+      if (getComputedStyle(b).position === "static") b.style.position = "relative";
+    }
     b.append(host);
-    const grow = dot.animate([{ transform: "translate(-50%, -50%) scale(.1)" }, { transform: "translate(-50%, -50%) scale(1)" }],
-      { duration: 320, easing: EASE.out, fill: "forwards" });
+    // Part déjà large (un tiers) et s'étale vite : la réponse doit se voir à
+    // la première image, pas au bout de l'animation.
+    const grow = dot.animate([{ transform: "translate(-50%, -50%) scale(.35)" }, { transform: "translate(-50%, -50%) scale(1)" }],
+      { duration: 220, easing: EASE.out, fill: "forwards" });
     const release = () => {
       removeEventListener("pointerup", release); removeEventListener("pointercancel", release);
-      done(grow).then(() => done(dot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "ease-out", fill: "forwards" })))
+      done(grow).then(() => done(dot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: "ease-out", fill: "forwards" })))
         .then(() => host.remove());
     };
     addEventListener("pointerup", release); addEventListener("pointercancel", release);

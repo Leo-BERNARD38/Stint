@@ -167,9 +167,11 @@ déjà à maintenant » des trois navigateurs a une seule règle (`.btn-ghost.is
   (modales, popovers) qui glissent de 6-8 px (`reveal`), `expand`/`collapse`
   pour tout pli, `slidingIndicator` pour les `.chip-group`. **Ni ressort, ni
   zoom, ni cercle sur une carte** : essayés, jugés lents, mous ou voyants.
-  **Onglets** (`TabsView.select`) : le contenu reprend son encre de .4 à 1 en
-  montant de 6 px — une View Transition plus un fondu depuis 0 clignotait,
-  rien du tout était sec. Les View Transitions ne servent qu'au thème. Tout
+  **Onglets et jours** (`nudge`) : le contenu glisse de 8 px dans le sens de la
+  navigation, à pleine encre dès la première image — un fondu depuis 0
+  clignotait, un fondu partiel se lisait comme de la latence, rien était sec.
+  **`ThemeView.render` ne fait rien si le thème n'a pas changé** : il relisait
+  le fond calculé à chaque rendu, ce qui forçait un recalcul de styles par clic. Les View Transitions ne servent qu'au thème. Tout
   passe par `reduced()` (JS) ou l'interrupteur de `base.css`.
 - Écrans : `#appScreen` (onglets Journée/Segments/Saisie/Tâches/Stats) vs `#settingsScreen` /
   `#guideScreen` / `#toolsScreen` (pages pleines, ouvertes via le header). `showScreen()`.

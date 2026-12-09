@@ -38,6 +38,10 @@ button { font-family: inherit; cursor: pointer; color: inherit; }
   transition-duration: .16s;
   transition-timing-function: cubic-bezier(.4, 0, .2, 1);
 }
+/* Ce qui répond au doigt ne s'interpole pas : un changement d'état causé par
+   un clic (Démarrer → Pause, onglet actif) se voit à l'image suivante. Les
+   fondus ne restent qu'au survol, qui n'est pas une action. */
+:where(button, a, [role="button"]):active { transition-duration: 0s; }
 input, select { font-family: inherit; font-size: 14px; }
 a { color: inherit; }
 

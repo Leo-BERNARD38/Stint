@@ -256,7 +256,7 @@ input.check:not(.sw):focus-visible { outline: none; box-shadow: 0 0 0 3px var(--
 .tabs.has-ind::after { content: ""; position: absolute; left: 0; bottom: 0; width: 1px; height: 2px;
   background: var(--accent); transform-origin: 0 0;
   transform: translateX(var(--ind-x, 0)) scaleX(var(--ind-w, 0)); }
-.tabs.ind-ready::after { transition: transform .22s var(--ease-out); }
+.tabs.ind-ready::after { transition: transform .18s var(--ease-out); }
 .tab:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); border-radius: var(--radius-xs); }
 
 /* ---------- Repos des yeux : une bulle à anneau, à gauche de l'instrument ----------
@@ -1607,7 +1607,7 @@ select option { background-color: var(--surface); color: var(--text); }
 .has-slide::before { content: ""; position: absolute; left: 0; top: 0; z-index: -1; pointer-events: none;
   width: var(--sl-w); height: var(--sl-h); transform: translate(var(--sl-x), var(--sl-y));
   border-radius: var(--radius-pill); background: var(--accent-wash); box-shadow: inset 0 0 0 1.5px var(--accent); }
-.has-slide.slide-ready::before { transition: transform .2s var(--ease-out), width .2s var(--ease-out), height .2s var(--ease-out); }
+.has-slide.slide-ready::before { transition: transform .18s var(--ease-out), width .18s var(--ease-out), height .18s var(--ease-out); }
 .has-slide > .chip.active, .has-slide > .chip.active:hover { background: transparent; box-shadow: none; }
 
 /* ---------- Évolution · Volume : 12 périodes de contexte ----------

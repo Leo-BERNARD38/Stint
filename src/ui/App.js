@@ -39,7 +39,7 @@ import { Reminders } from "./Reminders.js";
 
 import { el, qsa } from "../utils/dom.js";
 import { renderStaticIcons } from "./icons.js";
-import { slidingIndicator, pressRipples, EASE } from "./motion.js";
+import { slidingIndicator, pressRipples, nudge } from "./motion.js";
 import { copyText } from "../utils/clipboard.js";
 import { startOfDay, addDays, sameDay, parseDateInput, toLocalISO } from "../utils/datetime.js";
 
@@ -212,27 +212,23 @@ export class App {
   /* ----------------- navigation jour ----------------- */
   setViewDay(d) {
     const next = startOfDay(d);
-    const changed = next.getTime() !== this.viewDay.getTime();
+    const dir = Math.sign(next.getTime() - this.viewDay.getTime());
     this.viewDay = next;
     this.render();
-    if (changed) this.#daySwap();
+    if (dir) this.#daySwap(dir);
   }
 
   /**
-   * Changement de jour : un fondu d'opacité très court sur ce qui a changé de
-   * contenu (timeline, listes, totaux). Sans lui, ‹ › remplace la page d'un
-   * coup et l'œil ne sait pas si quelque chose s'est passé. Le contenu est là
-   * dès la première image (on part de 0,6, pas de 0) : un fondu ne doit jamais
-   * retarder la lecture — c'est un geste qu'on répète au clavier. WAAPI, pour
-   * qu'une flèche tenue enfoncée reparte proprement à chaque jour. Opacité
-   * seule : sans déplacement, il vaut aussi sous `prefers-reduced-motion`.
+   * Changement de jour : ce qui a changé de contenu (timeline, listes,
+   * totaux) glisse de 8 px depuis le jour quitté — la veille arrive de la
+   * gauche, le lendemain de la droite (`nudge`, le geste des onglets). Sans
+   * lui, ‹ › remplace la page d'un coup et l'œil ne sait pas si quelque chose
+   * s'est passé ; avec un fondu, le contenu paraissait en chargement. Il est
+   * lisible dès la première image : c'est un geste qu'on répète au clavier.
+   * WAAPI, pour qu'une flèche tenue enfoncée reparte proprement à chaque jour.
    */
-  #daySwap() {
-    const opts = { duration: 140, easing: EASE.out };
-    for (const node of qsa("#timeline, #segTimeline, #taskList, #totalsGrid, #segBody")) {
-      if (node.closest("[hidden]")) continue;
-      node.animate?.([{ opacity: 0.6 }, { opacity: 1 }], opts);
-    }
+  #daySwap(dir) {
+    nudge(qsa("#timeline, #segTimeline, #taskList, #totalsGrid, #segBody").filter((n) => !n.closest("[hidden]")), dir);
   }
   shiftDay(n) { this.setViewDay(addDays(this.viewDay, n)); }
   goToday() { this.setViewDay(new Date()); }
@@ -533,7 +529,10 @@ export class App {
     // AudioContext sans lui. On le débloque une fois pour toutes, sur n'importe
     // quel clic — pas sur l'interrupteur du son, qui pourrait n'être touché
     // qu'une seule fois, un jour, dans les réglages.
-    document.addEventListener("pointerdown", () => this.chime.unlock(), { once: true });
+    // Après le relâché et hors du clic : créer l'AudioContext coûte une
+    // trentaine de millisecondes, qui retardaient la réponse au premier clic.
+    // Le geste reste valide quelques secondes pour le navigateur.
+    document.addEventListener("pointerup", () => setTimeout(() => this.chime.unlock(), 150), { once: true });
     // Recalcul à la reprise (PC en veille, onglet rouvert) : durées dérivées des timestamps.
     window.addEventListener("focus", () => this.render());
     document.addEventListener("visibilitychange", () => { if (!document.hidden) this.render(); });

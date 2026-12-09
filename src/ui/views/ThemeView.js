@@ -13,6 +13,7 @@ const LABELS = { system: "Système", light: "Clair", dark: "Sombre" };
  */
 export class ThemeView {
   #lastIcon = null; // évite de ré-injecter (et ré-animer) l'icône à chaque rendu
+  #applied = null;  // le thème déjà posé : `render` ne retouche rien s'il n'a pas changé
 
   constructor(app) {
     this.app = app;
@@ -60,8 +61,16 @@ export class ThemeView {
     vt.finished.finally(release);
   }
 
+  /**
+   * Ne fait RIEN si le thème n'a pas changé. Il tournait à chaque rendu (donc
+   * à chaque clic et toutes les 15 s) : relire le fond calculé force le
+   * navigateur à recalculer les styles de la page — 10 à 15 ms par clic sur un
+   * portable modeste, la moitié de la latence d'un changement d'onglet.
+   */
   render() {
     const theme = this.app.store.settings.theme;
+    if (theme === this.#applied) return;
+    this.#applied = theme;
     const root = document.documentElement;
     root.dataset.theme = theme;
     // Forçage inline du color-scheme : en PWA installée (standalone), le seul
