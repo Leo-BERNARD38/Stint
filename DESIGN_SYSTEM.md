@@ -380,6 +380,14 @@ chrono quand on travaille ailleurs.
 Quand ça tourne : **la pastille bat** (`livePulse`), et c'est tout. Pas de chrono en
 minium. En pause, « En pause » apparaît et le nom passe en encre douce.
 
+**Une grille à trois colonnes** : marque · instrument · bord droit (total + outils), et
+le bandeau du repos des yeux dans la colonne de l'instrument, à la rangée dessous — ils
+ont donc toujours le même axe et la même largeur. Dès 1500 px, la colonne de gauche
+réserve la largeur du bord droit (304 px mesurés) : l'instrument tombe au centre de la
+page. En dessous, il cède de la largeur mais reste aligné sur son bandeau. (Avant,
+l'instrument suivait la marque pendant que le bandeau se centrait sur la page : deux
+axes, et « rien n'avait l'air centré ».)
+
 Sous 960 px, l'instrument passe sur sa propre rangée, pleine largeur ; sous 520 px,
 Démarrer perd son mot et le nom de l'app disparaît.
 
@@ -545,6 +553,15 @@ entièrement tracée », sans creux.
 « Rien de pointé aujourd'hui » et les actions possibles en pilules **cliquables** qui
 portent leur touche (`kbd` sur papier) : Espace (reprendre la dernière tâche, si elle
 existe), N, R. Le matin, c'est là qu'on apprend les raccourcis.
+
+### Panneau des mémos
+Trois registres : le titre et le nombre de mémos ouverts ; **un** bloc de saisie en creux
+(le texte, puis son rattachement en petit — « Sans tâche ▾ » — et la touche Entrée) dont
+le focus est un liseré d'**accent** (comme le convertisseur des Outils : le champ prend le
+focus à l'ouverture, un anneau minium s'y lisait comme une erreur) ; la liste. Pas de
+carte par mémo : des lignes séparées par un filet, une **case ronde** (anneau d'encre ;
+cochée, disque d'accent et sa coche), la croix révélée au survol à sa place. Les faits
+sous un pli « Faits · n », replié par défaut. Même composant dans la modale de tâche.
 
 ### Barres de part
 Une seule grammaire pour toute proportion, quel que soit l'écran : piste en encre à 8-10 %,

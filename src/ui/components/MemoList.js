@@ -2,42 +2,73 @@ import { createEl, escapeHtml } from "../../utils/dom.js";
 import { icon } from "../icons.js";
 
 /**
- * Liste de mémos (factory, comme `FillPopover`) : une case « fait », le texte,
- * la tâche rattachée (puce + nom, clic = éditer la tâche) et une croix. Montée
- * une fois sur `root`, câblée par délégation ; `render(memos)` reconstruit.
- * Servie par le panneau ET par la modale de tâche — une seule grammaire.
+ * Liste de mémos (factory, comme `FillPopover`) : une case ronde « fait », le
+ * texte, la tâche rattachée (puce + nom, clic = éditer la tâche) et une croix
+ * révélée au survol. Montée une fois sur `root`, câblée par délégation ;
+ * `render(memos)` reconstruit. Servie par le panneau ET par la modale de
+ * tâche — une seule grammaire.
+ *
+ * Les mémos faits se rangent sous un pli « Faits · n », replié par défaut :
+ * une liste où six lignes barrées précèdent la seule qui reste à faire se lit
+ * à l'envers. Le pli se souvient de son état le temps de la session.
  */
 export function createMemoList({ app, root, showTask = true }) {
+  let doneOpen = false;
+
   root.addEventListener("click", (e) => {
     const toggle = e.target.closest("[data-toggle-memo]");
     if (toggle) { app.store.toggleMemo(toggle.dataset.toggleMemo); return; }
     const rm = e.target.closest("[data-rm-memo]");
     if (rm) { app.undoable("Mémo supprimé", () => app.store.deleteMemo(rm.dataset.rmMemo)); return; }
+    const fold = e.target.closest("[data-memo-fold]");
+    if (fold) {
+      doneOpen = !doneOpen;
+      fold.setAttribute("aria-expanded", String(doneOpen));
+      root.querySelector(".memo-done").hidden = !doneOpen;
+      return;
+    }
     const task = e.target.closest("[data-memo-task]");
     if (task) app.openEditTask(task.dataset.memoTask);
   });
 
+  function item(m) {
+    const task = showTask && m.taskId ? app.store.taskById(m.taskId) : null;
+    return createEl("div", {
+      className: "memo-item" + (m.done ? " done" : ""),
+      html:
+        `<input type="checkbox" class="memo-check" data-toggle-memo="${escapeHtml(m.id)}"${m.done ? " checked" : ""} ` +
+          `aria-label="${m.done ? "Rouvrir" : "Marquer fait"}" title="${m.done ? "Rouvrir" : "Fait"}">` +
+        `<div class="memo-main"><div class="memo-text">${escapeHtml(m.text)}</div>` +
+          (task
+            ? `<button class="memo-task" data-memo-task="${escapeHtml(task.id)}" title="Éditer la tâche">` +
+                `<span class="swatch" style="background:${task.color}"></span><span>${escapeHtml(task.displayName)}</span></button>`
+            : "") +
+        `</div>` +
+        `<button class="memo-rm" data-rm-memo="${escapeHtml(m.id)}" title="Supprimer" aria-label="Supprimer">${icon("x", { size: 14 })}</button>`,
+    });
+  }
+
   function render(memos, { empty = "Aucun mémo." } = {}) {
     root.innerHTML = "";
     if (!memos.length) {
-      root.appendChild(createEl("div", { className: "ov-empty", text: empty }));
+      root.appendChild(createEl("div", { className: "memo-empty", text: empty }));
       return;
     }
-    for (const m of memos) {
-      const task = m.taskId ? app.store.taskById(m.taskId) : null;
-      root.appendChild(createEl("div", {
-        className: "memo-item" + (m.done ? " done" : ""),
-        html:
-          `<label class="memo-check"><input type="checkbox" data-toggle-memo="${escapeHtml(m.id)}"${m.done ? " checked" : ""} aria-label="Fait"></label>` +
-          `<div class="memo-main"><div class="memo-text">${escapeHtml(m.text)}</div>` +
-            (showTask && task
-              ? `<button class="memo-task" data-memo-task="${escapeHtml(task.id)}" title="Éditer la tâche">` +
-                  `<span class="swatch" style="background:${task.color}"></span>${escapeHtml(task.displayName)}</button>`
-              : "") +
-          `</div>` +
-          `<button class="ov-rm" data-rm-memo="${escapeHtml(m.id)}" title="Supprimer" aria-label="Supprimer">${icon("x", { size: 14 })}</button>`,
-      }));
-    }
+    const open = memos.filter((m) => !m.done);
+    const done = memos.filter((m) => m.done);
+    if (open.length) for (const m of open) root.appendChild(item(m));
+    else root.appendChild(createEl("div", { className: "memo-empty", text: "Rien en attente." }));
+    if (!done.length) return;
+    root.appendChild(createEl("button", {
+      className: "memo-fold",
+      attrs: { type: "button", "data-memo-fold": "", "aria-expanded": String(doneOpen) },
+      html: `<span>Faits</span><span class="memo-fold-n">${done.length}</span>` +
+            `<span class="o-chev">${icon("chevron-down", { size: 14 })}</span>`,
+    }));
+    const box = createEl("div", { className: "memo-done" });
+    box.hidden = !doneOpen;
+    for (const m of done) box.appendChild(item(m));
+    root.appendChild(box);
   }
 
   return { render };

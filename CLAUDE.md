@@ -136,7 +136,10 @@ déjà à maintenant »).
   chrono, Démarrer/Pause, Terminer, Nouvelle, Reprise — rendu par `HeroView`) ·
   total du jour réel (`DayTotalView`) · outils. Le chrono reste visible sur tous
   les onglets et au défilement. Sous 960 px, l'instrument passe sur sa propre
-  rangée. Le bandeau du repos des yeux est une fine bande sous l'en-tête.
+  rangée. Le bandeau du repos des yeux est une fine bande sous l'en-tête, dans
+  la MÊME colonne de grille que l'instrument (même axe, même largeur) ; dès
+  1500 px la colonne de gauche réserve la largeur du bord droit et l'instrument
+  est centré sur la page (layout.css, `.header-inner`).
 - **Le chrono de l'en-tête = le temps de la tâche AUJOURD'HUI** (borné par
   `startOfDay`/`addDays`, base mémoïsée recalculée passé minuit) ; le cumul tous
   jours est dans son infobulle. **Le titre du document est tenu par
@@ -836,6 +839,11 @@ haut — départagés par ordre d'insertion à la même milliseconde.
   `App.render()` le saute fermé. Échap le ferme **après** les modales et
   **avant** le retour à l'écran app ; changer d'écran le ferme. Le select des
   tâches n'est jamais réécrit sous le focus (patron `setIf`).
+- **Rendu** (détail : `DESIGN_SYSTEM.md` §6) : une liste de lignes, pas de
+  cartes ; case ronde `.memo-item input.memo-check` (ce sélecteur précis est
+  voulu : dans la modale de tâche, la liste vit dans un `.field`, dont la
+  règle des champs étirait la case en pilule) ; les faits sous un pli
+  « Faits · n » replié, dont `createMemoList` garde l'état le temps de la session.
 - **Cascade et normalisation** : `deleteTask` emporte les mémos de la tâche (le
   `confirm` de la modale le dit) ; `clearEntries` et `reset` les vident ;
   `hydrate` rend **général** tout mémo dont la tâche manque (import partiel),

@@ -14,7 +14,7 @@ Factories et fonctions appelées par plusieurs vues. Un besoin qui ressemble à 
 |---|---|---|
 | `ui/components/CopyButton.js` | Bouton « copier » avec icône + libellé et retour visuel | `createCopyButton()` |
 | `ui/components/FillPopover.js` | Popover de remplissage d'un trou (temps non tracé) | `createFillPopover()` |
-| `ui/components/MemoList.js` | Liste de mémos (factory, comme `FillPopover`) : une case « fait », le texte, la tâche rattachée (puce + nom, clic = éditer la tâche) et une croix | `createMemoList()`, `memoBadge()` |
+| `ui/components/MemoList.js` | Liste de mémos (factory, comme `FillPopover`) : une case ronde « fait », le texte, la tâche rattachée (puce + nom, clic = éditer la tâche) et une … | `createMemoList()`, `memoBadge()` |
 | `ui/components/ScheduleEditor.js` | Éditeur de planning d'une journée, dans la seule grammaire de l'application : **arrivée, départ, et une pause déjeuner ou non** | `createScheduleEditor()`, `describeBlocks()` |
 | `ui/components/TaskActions.js` | Les actions d'une tâche dans une liste — les mêmes partout où une ligne de tâche les porte (Tâches du jour, onglet Tâches, Stats, Saisie) | `taskBadgesHtml()`, `linkButtonHtml()`, `linkButton()`, `editButtonHtml()`, `lifecycleButtons()`, `taskActions()` |
 | `ui/components/TaskField.js` | Champ « Tâche » d'un formulaire (modale de segment, panneau des mémos) : un déclencheur qui dit la tâche choisie et déplie EN PLACE le sélecteur … | `createTaskField()` |
@@ -25,7 +25,7 @@ Factories et fonctions appelées par plusieurs vues. Un besoin qui ressemble à 
 API détaillée :
 
 - **MemoList.js**
-  - `createMemoList()` — Liste de mémos (factory, comme `FillPopover`) : une case « fait », le texte, la tâche rattachée (puce + nom, clic = éditer la tâche) et une croix
+  - `createMemoList()` — Liste de mémos (factory, comme `FillPopover`) : une case ronde « fait », le texte, la tâche rattachée (puce + nom, clic = éditer la tâche) et une …
   - `memoBadge()` — L'indicateur d'une ligne de tâche : icône + nombre de mémos ouverts, ou rien
 - **ScheduleEditor.js**
   - `createScheduleEditor()` — Éditeur de planning d'une journée, dans la seule grammaire de l'application : **arrivée, départ, et une pause déjeuner ou non**
@@ -155,47 +155,47 @@ Sections de chaque feuille (titres `/* ---------- … ---------- */`). Chercher 
   - l. 7 — En-tête : marque · instrument · outils
   - l. 94 — Boutons icône (en-tête, etc.) : sans fond, l'encre suffit
   - l. 115 — Panneau des mémos
-  - l. 154 — Titres de bloc : une phrase, pas des capitales espacées
-  - l. 166 — Onglets : du texte, un trait d'accent sous l'actif
-  - l. 189 — Repos des yeux (20-20-20)
-  - l. 286 — Navigation jour / semaine / période
-  - l. 306 — Timeline (carte arrondie, grille de points, blocs en pilule)
-  - l. 456 — Popover de remplissage d'un trou (flottant)
-  - l. 488 — Sélecteur de tâche des popovers (TaskPicker)
-  - l. 516 — Champ « Tâche » d'un formulaire (TaskField)
-  - l. 551 — Temps non tracé (aside Journée)
-  - l. 576 — Couverture du jour (rail Totaux)
-  - l. 601 — État vide de la journée
-  - l. 620 — Totaux (aside Journée)
-  - l. 655 — Panneau : la carte de contenu
-  - l. 675 — Liste des tâches (espace + survol, aucune ligne)
-  - l. 766 — Onglet « Tâches » : liste groupée (jour / semaine / mois)
-  - l. 809 — Segments (table flat : ni bordures ni zébrage — des colonnes)
-  - l. 966 — Pile de précédence des horaires
-  - l. 1029 — Champs de formulaire (réglages, modales, outils)
-  - l. 1076 — Jauge de stockage
-  - l. 1085 — Exceptions d'horaires (jour de semaine / date)
-  - l. 1140 — Modales (surfaces flottantes : ombre autorisée)
-  - l. 1189 — Icônes
-  - l. 1231 — Toast
-  - l. 1247 — Page Guide
-  - l. 1340 — Convertisseur
-  - l. 1373 — Calcul brut / net
-  - l. 1483 — Navigation : la pilule ‹ période ›, puis le grain à droite
-  - l. 1566 — Évolution · Volume : 12 périodes de contexte
-  - l. 1615 — Évolution · Continuité : une ligne par jour
-  - l. 1634 — Détail : répartitions, hors tâche, découpage
-  - l. 1672 — Détail · Par tâche
-  - l. 1714 — Détail · Découpage (jours, semaines ou mois de la période)
-  - l. 1789 — Détail · Arrondi (l'écart que fait l'arrondi de Journée)
-  - l. 1936 — La feuille : tâches × jours
-  - l. 2066 — Popover d'une case / d'un manque
+  - l. 208 — Titres de bloc : une phrase, pas des capitales espacées
+  - l. 220 — Onglets : du texte, un trait d'accent sous l'actif
+  - l. 243 — Repos des yeux (20-20-20)
+  - l. 340 — Navigation jour / semaine / période
+  - l. 360 — Timeline (carte arrondie, grille de points, blocs en pilule)
+  - l. 510 — Popover de remplissage d'un trou (flottant)
+  - l. 542 — Sélecteur de tâche des popovers (TaskPicker)
+  - l. 570 — Champ « Tâche » d'un formulaire (TaskField)
+  - l. 605 — Temps non tracé (aside Journée)
+  - l. 630 — Couverture du jour (rail Totaux)
+  - l. 655 — État vide de la journée
+  - l. 674 — Totaux (aside Journée)
+  - l. 709 — Panneau : la carte de contenu
+  - l. 729 — Liste des tâches (espace + survol, aucune ligne)
+  - l. 820 — Onglet « Tâches » : liste groupée (jour / semaine / mois)
+  - l. 863 — Segments (table flat : ni bordures ni zébrage — des colonnes)
+  - l. 1020 — Pile de précédence des horaires
+  - l. 1083 — Champs de formulaire (réglages, modales, outils)
+  - l. 1130 — Jauge de stockage
+  - l. 1139 — Exceptions d'horaires (jour de semaine / date)
+  - l. 1194 — Modales (surfaces flottantes : ombre autorisée)
+  - l. 1243 — Icônes
+  - l. 1285 — Toast
+  - l. 1301 — Page Guide
+  - l. 1394 — Convertisseur
+  - l. 1427 — Calcul brut / net
+  - l. 1537 — Navigation : la pilule ‹ période ›, puis le grain à droite
+  - l. 1620 — Évolution · Volume : 12 périodes de contexte
+  - l. 1669 — Évolution · Continuité : une ligne par jour
+  - l. 1688 — Détail : répartitions, hors tâche, découpage
+  - l. 1726 — Détail · Par tâche
+  - l. 1768 — Détail · Découpage (jours, semaines ou mois de la période)
+  - l. 1843 — Détail · Arrondi (l'écart que fait l'arrondi de Journée)
+  - l. 1990 — La feuille : tâches × jours
+  - l. 2120 — Popover d'une case / d'un manque
 - `assets/styles/fonts.css` — sans sections
 - `assets/styles/layout.css`
   - l. 5 — En-tête collant : marque · instrument · total · outils
-  - l. 28 — Onglets : une rangée de texte sur un filet
-  - l. 40 — Écrans (application / réglages / guide)
-  - l. 58 — Sélecteur de jour (sous les onglets, commun à Journée et Segments)
-  - l. 63 — Grille de la journée
-  - l. 75 — Formulaires (modales)
+  - l. 52 — Onglets : une rangée de texte sur un filet
+  - l. 64 — Écrans (application / réglages / guide)
+  - l. 82 — Sélecteur de jour (sous les onglets, commun à Journée et Segments)
+  - l. 87 — Grille de la journée
+  - l. 99 — Formulaires (modales)
 - `assets/styles/variables.css` — sans sections

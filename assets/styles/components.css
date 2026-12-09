@@ -113,35 +113,89 @@
   font-size: 10.5px; font-weight: 600; line-height: 16px; text-align: center; }
 
 /* ---------- Panneau des mémos ----------
-   Un panneau (--surface, deuxième niveau) fixé à droite sous l'en-tête, entre
-   l'en-tête (20) et les modales (100). Ses champs en --ctl, sa liste dans la
-   grammaire `.ov-item`. Pleine largeur sur mobile. */
-.memo-panel { position: fixed; top: 66px; right: 0; bottom: 0; width: 340px; max-width: 100vw; z-index: 30;
-  background: var(--surface); box-shadow: var(--shadow-pop); padding: var(--sp-4) var(--sp-4) var(--sp-5);
-  display: flex; flex-direction: column; gap: var(--sp-3); overflow: hidden;
+   Un panneau (--surface) fixé à droite sous l'en-tête, entre l'en-tête (20) et
+   les modales (100). Trois registres de haut en bas : le titre et son compteur,
+   UN bloc de saisie (le texte, puis à quoi il se rattache), la liste — à faire
+   d'abord, les faits sous un pli. Pas de carte par mémo : une liste de lignes,
+   séparées par un filet, comme les autres listes de l'app. */
+.memo-panel { position: fixed; top: 66px; right: 0; bottom: 0; width: 360px; max-width: 100vw; z-index: 30;
+  background: var(--surface); box-shadow: var(--shadow-pop); padding: var(--sp-4) var(--sp-4) var(--sp-5) var(--sp-5);
+  display: flex; flex-direction: column; gap: var(--sp-4); overflow: hidden;
   border-top-left-radius: var(--radius-lg); }
-.memo-head { display: flex; align-items: center; gap: var(--sp-2); }
-.memo-head .block-title { margin: 0; flex: 1; }
-.memo-close { position: static; }
-.memo-add { display: flex; flex-direction: column; gap: 6px; }
+.memo-head { display: flex; align-items: center; gap: var(--sp-2); margin-right: -4px; }
+.memo-title { margin: 0; flex: 1; display: flex; align-items: baseline; gap: var(--sp-2); font-size: 16px; font-weight: 600; }
+.memo-title-n { font-size: 13px; font-weight: 500; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+/* Le bloc de saisie : un creux qui porte le champ et son rattachement. Au
+   focus, un liseré d'accent (comme le convertisseur des Outils) : le champ
+   prend le focus à l'ouverture, un anneau minium s'y lirait comme une erreur. */
+.memo-compose { background: var(--surface-2); border-radius: var(--radius); padding: 4px 6px 6px;
+  transition: box-shadow .15s var(--ease); }
+.memo-compose:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.memo-compose .memo-input { background: transparent; padding: 9px 8px 6px; }
+.memo-compose .memo-input:focus { box-shadow: none; }
+.memo-compose-foot { display: flex; align-items: center; gap: var(--sp-2); }
+.memo-compose-foot .tf { flex: 1; min-width: 0; }
+/* Le rattachement en petit : c'est un complément du texte, pas un second champ. */
+.memo-compose .tf-trigger { height: 28px; padding: 0 8px; gap: 7px; width: auto; max-width: 100%; align-self: flex-start;
+  font-size: 12.5px; background: transparent; }
+.memo-compose .tf-trigger:hover { background: var(--ctl); }
+.memo-compose .tf-trigger .o-dot { width: 8px; height: 8px; border-radius: 2px; }
+.memo-compose .tf-pick { margin-top: 4px; }
+.memo-enter { flex-shrink: 0; align-self: flex-start; margin-top: 4px; padding: 1px 6px; border-radius: 5px;
+  background: var(--surface); box-shadow: var(--shadow-card);
+  font-family: var(--font-data); font-size: 11px; font-weight: 500; color: var(--text-faint); }
 .memo-input { border: none; background: var(--ctl); color: var(--text); border-radius: var(--radius-sm); padding: 10px 11px; font-size: 14px; width: 100%; }
 .memo-input:focus { outline: none; box-shadow: 0 0 0 2px var(--ring); }
-.memo-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; min-height: 0; flex: 1; padding: 2px; }
-.memo-item { display: flex; align-items: flex-start; gap: var(--sp-2); padding: 9px 10px 9px 12px; background: var(--surface-2); border-radius: var(--radius-sm); }
+.memo-list { display: flex; flex-direction: column; overflow-y: auto; min-height: 0; flex: 1; margin-right: -6px; padding-right: 6px; }
+.memo-empty { padding: var(--sp-3) 0; font-size: 13px; color: var(--text-faint); }
+.memo-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; }
+.memo-item + .memo-item { box-shadow: inset 0 1px 0 var(--hairline); }
+/* La case « fait » : ronde, à l'anneau d'encre ; cochée, un disque d'accent
+   avec sa coche. Ronde parce qu'un mémo se COCHE, comme une tâche de liste —
+   la case carrée native de chaque système faisait une tache bleue par ligne. */
+/* `.memo-item input.memo-check` : dans la modale de tâche, la liste vit dans un
+   `.field`, dont la règle des champs étirait la case en pilule. */
+.memo-item input.memo-check { appearance: none; -webkit-appearance: none; flex: none; margin: 1px 0 0;
+  width: 18px; height: 18px; min-height: 0; padding: 0; border: none;
+  border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--text-faint); background: transparent; cursor: pointer;
+  position: relative; transition: background-color .15s var(--ease), box-shadow .15s var(--ease); }
+.memo-item input.memo-check:hover { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.memo-item input.memo-check:checked { background: var(--accent); box-shadow: none; }
+.memo-item input.memo-check:checked::after { content: ""; position: absolute; left: 6px; top: 3.5px; width: 4px; height: 8px;
+  border: solid var(--accent-text); border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); }
+.memo-item input.memo-check:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+.memo-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.memo-text { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; padding-top: 1px; }
 /* Un mémo fait se barre et passe en encre douce — jamais en opacité, qui
    ferait tomber le texte sous 4,5:1 (mesuré : 2,9:1). */
-.memo-item.done .memo-text { text-decoration: line-through; color: var(--text-soft); }
+.memo-item.done .memo-text { text-decoration: line-through; text-decoration-color: var(--text-faint); color: var(--text-soft); }
 .memo-item.done .memo-task { color: var(--text-faint); }
-.memo-check { display: grid; place-items: center; padding-top: 2px; }
-.memo-check input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; cursor: pointer; }
-.memo-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.memo-text { font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; }
 .memo-task { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; border: none; background: transparent; padding: 0;
-  font-family: var(--font-data); font-size: 11px; color: var(--text-soft); cursor: pointer; max-width: 100%; }
+  font-size: 12px; color: var(--text-soft); cursor: pointer; max-width: 100%; }
+.memo-task span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .memo-task .swatch { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
 .memo-task:hover { color: var(--text); }
-.memo-item .ov-rm { margin-left: 0; margin-top: -2px; }
-.et-memos .memo-list { max-height: 180px; flex: none; margin-bottom: 6px; }
+.memo-rm { flex: none; width: 26px; height: 26px; margin: -3px -4px 0 0; border: none; border-radius: var(--radius-xs);
+  display: grid; place-items: center; background: transparent; color: var(--text-faint); cursor: pointer;
+  transition: background-color .15s var(--ease), color .15s var(--ease); }
+.memo-rm:hover { background: var(--ctl); color: var(--text); }
+.memo-rm:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+/* La croix se révèle au survol de SA ligne, à sa place (`visibility`) : le
+   texte ne se raccourcit pas sous le curseur. Toujours là au toucher. */
+@media (hover: hover) {
+  .memo-item:not(:hover):not(:focus-within) .memo-rm { visibility: hidden; }
+}
+/* Le pli des faits : un libellé, son nombre, un chevron. */
+.memo-fold { display: flex; align-items: center; gap: var(--sp-2); width: 100%; margin-top: var(--sp-3);
+  padding: 8px 0; border: none; background: transparent; cursor: pointer; text-align: left;
+  font-size: 12.5px; font-weight: 600; color: var(--text-soft); box-shadow: inset 0 1px 0 var(--hairline); }
+.memo-fold:hover { color: var(--text); }
+.memo-fold-n { font-weight: 500; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.memo-fold .o-chev { display: grid; place-items: center; margin-left: auto; color: var(--text-faint); transition: transform .2s var(--ease-out); }
+.memo-fold[aria-expanded="true"] .o-chev { transform: rotate(180deg); }
+.memo-fold:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); border-radius: var(--radius-xs); }
+.memo-done .memo-item:first-child { box-shadow: none; }
+.et-memos .memo-list { max-height: 220px; flex: none; margin-bottom: 6px; }
 /* Indicateur sur une ligne de tâche : dans la colonne élastique (rien ne
    bouge), en lavis comme le compteur — c'est un lien vers le panneau. */
 .memo-badge { display: inline-flex; align-items: center; gap: 3px; border: none; background: var(--accent-wash); color: var(--accent);

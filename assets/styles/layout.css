@@ -13,17 +13,41 @@ header {
   backdrop-filter: saturate(160%) blur(14px);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--text) 8%, transparent);
 }
+/* Trois colonnes : la marque, l'instrument, le bord droit (total + outils).
+   L'instrument est dans la colonne du MILIEU, et le bandeau du repos des yeux
+   dans la même colonne, à la rangée dessous : ils ont donc toujours la même
+   largeur et le même axe. Avant, l'instrument suivait la marque (flex) tandis
+   que le bandeau était centré sur la page — deux axes, d'où l'impression que
+   « rien n'est centré ». Les colonnes latérales sont égales tant que la place
+   le permet (instrument centré sur la page) ; quand elle manque, c'est
+   l'instrument qui cède, pas le bord droit. */
 .header-inner {
   max-width: var(--maxw);
   margin: 0 auto;
   padding: 10px var(--sp-5);
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 680px) minmax(max-content, 1fr);
+  grid-template-areas: "brand control end" ". eye .";
   align-items: center;
-  gap: var(--sp-4);
+  column-gap: var(--sp-5);
 }
-.eye-row { max-width: var(--maxw); margin: 0 auto; padding: 0 var(--sp-5) 10px; }
+.header-inner .brand { grid-area: brand; justify-self: start; }
+/* Le composant se centrait lui-même (marge auto, 700 px max) : dans la grille,
+   c'est la colonne qui décide. */
+.header-inner .control { grid-area: control; margin-inline: 0; max-width: none; }
+.eye-row .eye-strip { max-width: none; margin-inline: 0; }
+.header-end { grid-area: end; justify-self: end; display: flex; align-items: center; gap: var(--sp-4); }
+/* Le bandeau, sous l'instrument. Masqué (rappel coupé) : la rangée tombe à zéro. */
+.eye-row { grid-area: eye; padding-top: 8px; }
 .eye-row:has(> [hidden]) { display: none; }
-@media (min-width: 1500px) { .header-inner, .eye-row { max-width: 1320px; } }
+/* Large fenêtre : la colonne de gauche réserve la largeur du bord droit
+   (total + six outils, mesuré : 304 px), et l'instrument tombe pile au centre
+   de la page. En dessous, la place manque : il cède, mais reste aligné sur
+   son bandeau. */
+@media (min-width: 1500px) {
+  .header-inner { max-width: 1320px;
+    grid-template-columns: minmax(310px, 1fr) minmax(0, 680px) minmax(max-content, 1fr); }
+}
 
 /* ---------- Onglets : une rangée de texte sur un filet ----------
    Le contenu commence juste en dessous. Un trait d'accent glisse sous l'actif
@@ -81,22 +105,22 @@ header {
   .journee-aside { order: -1; } /* total du jour visible en premier quand c'est empilé */
 }
 
-/* En-tête sur deux rangées : marque, total et outils en haut ; l'instrument,
-   pleine largeur, en dessous.
+/* En-tête sur deux rangées : marque à gauche, total et outils à droite en
+   haut ; l'instrument pleine largeur en dessous, le bandeau sous lui.
    NB : components.css est chargé APRÈS ce fichier. Une règle responsive qui
    doit l'emporter sur un composant passe donc par un sélecteur plus précis
    (`.header-inner .x`, `.task-list .task-row`), jamais par l'ordre. */
 @media (max-width: 960px) {
-  .header-inner { flex-wrap: wrap; row-gap: var(--sp-2); }
-  .header-inner .control { order: 3; flex: 1 1 100%; max-width: none; }
-  .header-inner .day-total { margin-left: auto; padding-left: 0; box-shadow: none; }
+  .header-inner { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "brand end" "control control" "eye eye"; row-gap: var(--sp-2); }
+  .header-inner .control { max-width: none; }
+  .header-inner .day-total { padding-left: 0; box-shadow: none; }
   .header-inner .active-extra { display: none; }
+  .eye-row { padding-top: 0; }
 }
 
 @media (max-width: 640px) {
   .wrap { padding: 0 var(--sp-4) 96px; }
-  .header-inner { padding: 8px var(--sp-4); gap: var(--sp-2); }
-  .eye-row { padding: 0 var(--sp-4) 8px; }
+  .header-inner { padding: 8px var(--sp-4); column-gap: var(--sp-2); }
   .tabs { gap: var(--sp-4); margin: var(--sp-4) 0 var(--sp-4); }
   .day-head .day-planned { flex-basis: 100%; margin-left: 0; text-align: left; }
   .daynav .date { font-size: 13.5px; }

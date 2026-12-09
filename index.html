@@ -91,35 +91,37 @@
         </div>
       </div>
 
-      <!-- Total du jour RÉEL, toujours visible (DayTotalView). -->
-      <div class="day-total" id="dayTotalCard"></div>
+      <!-- Le bord droit : total du jour RÉEL (DayTotalView) et outils. -->
+      <div class="header-end">
+        <div class="day-total" id="dayTotalCard"></div>
 
-      <div class="header-tools">
-        <button id="backupPill" class="icon-btn backup-pill" title="Cliquer pour exporter une sauvegarde" aria-label="Exporter une sauvegarde">
-          <span data-icon="download" data-icon-size="17"></span><span class="dot"></span><span id="backupText" class="sr-only">Jamais sauvegardé</span>
-        </button>
-        <!-- L'icône vit dans un span : `renderStaticIcons` remplace le contenu de
-             tout [data-icon], le compteur ne doit pas être dedans. -->
-        <button id="memoBtn" class="icon-btn memo-btn" aria-label="Mémos" title="Mémos (M)"><span data-icon="sticky-note" data-icon-size="17"></span><span class="memo-count" id="memoCount" hidden>0</span></button>
-        <button id="themeToggle" class="icon-btn" aria-label="Changer de thème" title="Thème"></button>
-        <button id="toolsBtn" class="icon-btn" data-icon="calculator" data-icon-size="17" aria-label="Outils" title="Outils"></button>
-        <button id="helpBtn" class="icon-btn" data-icon="help" data-icon-size="17" aria-label="Guide" title="Guide"></button>
-        <button id="settingsBtn" class="icon-btn" data-icon="settings" data-icon-size="17" aria-label="Réglages" title="Réglages"></button>
+        <div class="header-tools">
+          <button id="backupPill" class="icon-btn backup-pill" title="Cliquer pour exporter une sauvegarde" aria-label="Exporter une sauvegarde">
+            <span data-icon="download" data-icon-size="17"></span><span class="dot"></span><span id="backupText" class="sr-only">Jamais sauvegardé</span>
+          </button>
+          <!-- L'icône vit dans un span : `renderStaticIcons` remplace le contenu de
+               tout [data-icon], le compteur ne doit pas être dedans. -->
+          <button id="memoBtn" class="icon-btn memo-btn" aria-label="Mémos" title="Mémos (M)"><span data-icon="sticky-note" data-icon-size="17"></span><span class="memo-count" id="memoCount" hidden>0</span></button>
+          <button id="themeToggle" class="icon-btn" aria-label="Changer de thème" title="Thème"></button>
+          <button id="toolsBtn" class="icon-btn" data-icon="calculator" data-icon-size="17" aria-label="Outils" title="Outils"></button>
+          <button id="helpBtn" class="icon-btn" data-icon="help" data-icon-size="17" aria-label="Guide" title="Guide"></button>
+          <button id="settingsBtn" class="icon-btn" data-icon="settings" data-icon-size="17" aria-label="Réglages" title="Réglages"></button>
+        </div>
       </div>
-    </div>
 
-    <!-- Repos des yeux (20-20-20) : une bande fine sous l'en-tête, présente tant
-         que le rappel est activé (grisée chrono à l'arrêt). Cliquer PREND le
-         repos tout de suite ; pendant le repos, l'achève. -->
-    <div class="eye-row">
-      <button type="button" class="eye-strip" id="eyeStrip" hidden>
-        <i class="eye-sweep" id="eyeSweep" aria-hidden="true"></i>
-        <span class="eye-ic" data-icon="eye" data-icon-size="14"></span>
-        <span class="eye-lab" id="eyeLabel" aria-live="polite">Repos des yeux</span>
-        <span class="eye-since" id="eyeSince"></span>
-        <span class="eye-count" id="eyeCount"></span>
-        <span class="eye-track"><i id="eyeFill"></i></span>
-      </button>
+      <!-- Repos des yeux (20-20-20) : une bande fine sous l'en-tête, présente tant
+           que le rappel est activé (grisée chrono à l'arrêt). Cliquer PREND le
+           repos tout de suite ; pendant le repos, l'achève. -->
+      <div class="eye-row">
+        <button type="button" class="eye-strip" id="eyeStrip" hidden>
+          <i class="eye-sweep" id="eyeSweep" aria-hidden="true"></i>
+          <span class="eye-ic" data-icon="eye" data-icon-size="14"></span>
+          <span class="eye-lab" id="eyeLabel" aria-live="polite">Repos des yeux</span>
+          <span class="eye-since" id="eyeSince"></span>
+          <span class="eye-count" id="eyeCount"></span>
+          <span class="eye-track"><i id="eyeFill"></i></span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -1165,12 +1167,16 @@
        d'écran. -->
   <aside id="memoPanel" class="memo-panel" hidden aria-label="Mémos">
     <div class="memo-head">
-      <span class="block-title">Mémos <span class="hint">pour demain, ou pour une tâche</span></span>
-      <button id="memoClose" class="modal-close memo-close" data-icon="x" aria-label="Fermer" title="Fermer (Échap)"></button>
+      <h2 class="memo-title">Mémos <span class="memo-title-n" id="memoOpenCount"></span></h2>
+      <button id="memoClose" class="icon-btn memo-close" data-icon="x" data-icon-size="17" aria-label="Fermer" title="Fermer (Échap)"></button>
     </div>
-    <div class="memo-add">
-      <input type="text" id="memoText" class="memo-input" maxlength="200" placeholder="Noter… (Entrée)" autocomplete="off" spellcheck="false" aria-label="Nouveau mémo">
-      <div id="memoTask"></div>
+    <!-- Un seul bloc de saisie : le texte, puis à quoi il se rattache. -->
+    <div class="memo-compose">
+      <input type="text" id="memoText" class="memo-input" maxlength="200" placeholder="Noter pour demain…" autocomplete="off" spellcheck="false" aria-label="Nouveau mémo">
+      <div class="memo-compose-foot">
+        <div id="memoTask"></div>
+        <kbd class="memo-enter" title="Entrée ajoute le mémo">Entrée</kbd>
+      </div>
     </div>
     <div class="memo-list" id="memoList"></div>
   </aside>

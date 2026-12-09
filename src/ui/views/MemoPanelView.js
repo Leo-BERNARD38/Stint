@@ -15,7 +15,8 @@ export class MemoPanelView {
     this.anchor = this.panel;
     this.text = el("memoText");
     // Le champ de tâche commun, avec un choix « sans tâche » (mémo général).
-    this.task = createTaskField({ app, root: el("memoTask"), none: "Sans tâche (mémo général)", label: "Tâche du mémo",
+    this.count = el("memoOpenCount");
+    this.task = createTaskField({ app, root: el("memoTask"), none: "Sans tâche", label: "Tâche du mémo",
       onChange: () => this.text.focus() });
     this.list = createMemoList({ app, root: el("memoList"), showTask: true });
   }
@@ -53,6 +54,8 @@ export class MemoPanelView {
     // les doigts. Une tâche supprimée entre-temps retombe sur « sans tâche ».
     if (this.task.value && !store.taskById(this.task.value)) this.task.value = null;
     else this.task.refresh();
+    const open = store.openMemos().length;
+    this.count.textContent = open ? String(open) : "";
     this.list.render(store.allMemos(), { empty: "Aucun mémo. Note ici ce que tu veux retrouver demain." });
   }
 }
