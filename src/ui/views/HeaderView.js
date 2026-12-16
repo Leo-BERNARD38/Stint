@@ -32,11 +32,15 @@ export class HeaderView {
     // Le titre du document est tenu par HeroView (il porte le chrono qui tourne).
     if (document.activeElement !== this.wordmark) this.wordmark.value = name;
 
-    // Mémos ouverts : un compteur en lavis (N3, « ça se clique »), jamais en
-    // minium — un mémo n'exige rien maintenant. Bouton marqué actif panneau ouvert.
+    // Mémos ouverts : un compteur d'accent (N3, « ça se clique »). Il ne passe
+    // au minium (N1) que si un mémo daté est EN RETARD — le seul cas où un mémo
+    // exige le regard maintenant. Bouton marqué actif panneau ouvert.
     const open = this.app.store.openMemos().length;
+    const late = this.app.store.lateMemoCount();
     this.memoCount.hidden = open === 0;
     this.memoCount.textContent = String(open);
+    this.memoCount.classList.toggle("late", late > 0);
+    this.memoBtn.title = late ? `Mémos (M) — ${late} en retard` : "Mémos (M)";
     this.memoBtn.classList.toggle("active", !!this.app.memoPanel?.isOpen);
 
     this.pill.classList.remove("warn", "crit");

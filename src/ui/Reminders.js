@@ -34,6 +34,8 @@ export class Reminders {
    *  rouverte le soir. On solde sans notifier plutôt que de tirer une rafale de
    *  rappels que personne n'a manqués — ils n'ont jamais été attendus. */
   static GRACE_MS = 300_000;
+  /** Clé `sessionStorage` des rappels de mémo déjà sonnés (cf. `#sessionSeen`). */
+  static MEMO_SEEN = "stint-memo-seen";
 
   constructor(app) {
     this.app = app;
@@ -89,6 +91,15 @@ export class Reminders {
       if (b.date ? b.date !== key : ranges.length === 0) continue;
       out.push({ id: b.id, kind: "break", label: b.label, at: atTime(date, b.time).getTime() });
     }
+    // Mémos datés ce jour-là et pas encore faits : à leur heure, ou — jour
+    // seul — à l'arrivée, déduite comme midi (un jour non travaillé retombe
+    // sur l'arrivée de base : le mémo a été daté exprès).
+    for (const m of this.app.store.memos ?? []) {
+      if (m.done || m.due !== key) continue;
+      const time = m.at ?? (ranges.length ? null : s.arrival);
+      const at = time ? atTime(date, time).getTime() : ranges[0][0];
+      out.push({ id: m.id, kind: "memo", label: m.text, at, timed: !!m.at });
+    }
     return out.sort((a, b) => a.at - b.at);
   }
 
@@ -107,9 +118,34 @@ export class Reminders {
       if (this.fired.has(k)) continue;
       if (now < occ.at) continue;
       this.fired.add(k);
+      if (occ.kind === "memo") {
+        // Un mémo n'est jamais périmé le jour même : on ouvre Stint APRÈS être
+        // arrivé, et c'est justement le rappel « à l'arrivée » qu'on raterait.
+        // Il sonne donc une fois par session (un rechargement ne le rejoue pas).
+        // Le panneau et l'en-tête passent l'échéance en retard : on re-rend.
+        this.app.render?.();
+        if (this.#sessionSeen(k)) continue;
+        this.notify(occ);
+        continue;
+      }
       if (now - occ.at > Reminders.GRACE_MS) continue;   // périmée : soldée, pas sonnée
       this.notify(occ);
     }
+  }
+
+  /**
+   * Vrai si ce rappel de mémo a déjà sonné dans cet onglet ; le note sinon.
+   * `sessionStorage` survit au rechargement (nouvelle version de l'app) mais
+   * pas à la fenêtre : rien de persistant, comme le reste des rappels.
+   */
+  #sessionSeen(k) {
+    try {
+      const seen = JSON.parse(sessionStorage.getItem(Reminders.MEMO_SEEN) || "[]");
+      if (seen.includes(k)) return true;
+      seen.push(k);
+      sessionStorage.setItem(Reminders.MEMO_SEEN, JSON.stringify(seen.slice(-200)));
+    } catch { /* stockage indisponible : on sonne */ }
+    return false;
   }
 
   /** Marque comme déjà tirées toutes les échéances antérieures à `now`. */
@@ -117,12 +153,18 @@ export class Reminders {
     this.day = key;
     this.fired = new Set();
     for (const occ of this.occurrencesFor(new Date(now))) {
-      if (occ.at <= now) this.fired.add(this.#keyOf(key, occ));
+      // Les mémos ne sont pas adoptés : un rappel manqué sonne au premier tour.
+      if (occ.at <= now && occ.kind !== "memo") this.fired.add(this.#keyOf(key, occ));
     }
   }
 
   /** Notification système si possible, toast sinon (cf. `Notifier`). */
   notify(occ) {
+    if (occ.kind === "memo") {
+      // Un tag PAR mémo : trois mémos du matin s'empilent au lieu de s'effacer.
+      return this.app.notifier.send(occ.label, occ.timed ? "Mémo · " + fmtClock(new Date(occ.at)) : "Mémo pour aujourd'hui",
+        Reminders.TAG + "-memo-" + occ.id);
+    }
     return this.app.notifier.send(occ.label, "Il est " + fmtClock(new Date(occ.at)) + ".", Reminders.TAG);
   }
 
@@ -132,7 +174,7 @@ export class Reminders {
    * n'éprouve rien — il fait douter de ce qu'on vient de régler.
    */
   test() {
-    const occ = this.occurrencesFor(new Date())[0];
+    const occ = this.occurrencesFor(new Date()).find((o) => o.kind !== "memo");
     const label = occ ? occ.label : "Rappel Stint";
     return this.app.notifier.send(label, "Il est " + fmtClock(new Date()) + ".", Reminders.TAG);
   }

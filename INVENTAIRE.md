@@ -4,7 +4,7 @@
 > `node checks/inventaire.mjs --check` échoue s'il est périmé (§9 de CLAUDE.md).
 > Le rôle d'un fichier est la première phrase de la doc de son premier export.
 
-65 modules JS.
+66 modules JS.
 
 ## Composants partagés — à réutiliser avant d'en écrire un
 
@@ -13,6 +13,7 @@ Factories et fonctions appelées par plusieurs vues. Un besoin qui ressemble à 
 | Fichier | Rôle | Exporte |
 |---|---|---|
 | `ui/components/CopyButton.js` | Bouton « copier » avec icône + libellé et retour visuel | `createCopyButton()` |
+| `ui/components/DueField.js` | Libellé d'une échéance : « Demain · 14:00 », « Lundi », ou `""` sans date | `dueLabel()`, `createDuePicker()`, `createDueField()` |
 | `ui/components/FillPopover.js` | Popover de remplissage d'un trou (temps non tracé) | `createFillPopover()` |
 | `ui/components/MemoList.js` | Liste de mémos (factory, comme `FillPopover`) : une case ronde « fait », le texte, la tâche rattachée (puce + nom, clic = éditer la tâche) et une … | `createMemoList()`, `memoBadge()` |
 | `ui/components/PageNav.js` | Câble un sommaire de page : la section lue s'allume (trait d'accent qui glisse, comme celui des onglets) et un clic y descend en douceur | `bindPageNav()` |
@@ -25,6 +26,10 @@ Factories et fonctions appelées par plusieurs vues. Un besoin qui ressemble à 
 
 API détaillée :
 
+- **DueField.js**
+  - `dueLabel()` — Libellé d'une échéance : « Demain · 14:00 », « Lundi », ou `""` sans date
+  - `createDuePicker()` — Le choix d'une échéance (jour + heure facultative), monté dans `root` : trois raccourcis (Aujourd'hui, Demain, lundi prochain) et « Retirer la date …
+  - `createDueField()` — Champ « Date » d'un formulaire (le panneau des mémos) : un déclencheur qui dit l'échéance (« Date », « Demain · 14:00 ») et déplie EN PLACE, dans …
 - **MemoList.js**
   - `createMemoList()` — Liste de mémos (factory, comme `FillPopover`) : une case ronde « fait », le texte, la tâche rattachée (puce + nom, clic = éditer la tâche) et une …
   - `memoBadge()` — L'indicateur d'une ligne de tâche : icône + nombre de mémos ouverts, ou rien
@@ -101,7 +106,7 @@ Purs, testés dans `checks/domaine.mjs`.
 
 | Fichier | Rôle | Exporte |
 |---|---|---|
-| `models/Memo.js` | Un mémo : une ligne de texte à se laisser pour demain, rattachée à une tâche (`taskId`) ou générale (`null`). `done` la barre sans l'effacer — on … | `Memo` |
+| `models/Memo.js` | Un mémo : une ligne de texte à se laisser pour demain, rattachée à une tâche (`taskId`) ou générale (`null`). `done` la barre sans l'effacer — on … | `normalizeDue()`, `normalizeAt()`, `Memo`, `memoBucket()`, `MEMO_BUCKETS`, `groupMemos()` |
 | `models/Segment.js` | Un segment horodaté (début → fin) | `Segment` |
 | `models/Settings.js` | Réglages de l'application | `clampEyeMinutes()`, `clampEyeRest()`, `clampMergeGap()`, `clampMinSegment()`, `normalizeTimesheetStep()`, `clampVolume()`, `normalizeBreak()`, `mergeBlocks()`, `blocksFromDay()`, `dayFromBlocks()`, `validateDay()`, `normalizeOffLabel()`, `offKey()`, `Settings` |
 | `models/Store.js` | Source de vérité unique | `Store` |
@@ -130,7 +135,7 @@ Fonctions pures sans état, réutilisables partout.
 | `utils/clipboard.js` | Copie presse-papier avec repli `execCommand` pour les contextes restreints | `copyText()` |
 | `utils/color.js` | Utilitaires de couleur — le strict nécessaire pour écrire du texte PAR-DESSUS une couleur de tâche choisie librement par l'utilisateur | `luminance()`, `onColorClass()` |
 | `utils/curve.js` | Chemins SVG pour les courbes de l'onglet Stats | `linePath()`, `smoothPath()`, `areaPath()` |
-| `utils/datetime.js` | Aides date/heure | `pad2`, `cap`, `toMin()`, `startOfDay()`, `addDays()`, `isoDow()`, `sameDay()`, `atTime()`, `fmtClock()`, `fmtDateInput()`, `parseDateInput()`, `fmtDateTimeLocal()`, `parseDateTimeLocal()`, `toLocalISO()`, `formatLongDate()`, `isoWeek()`, `mondayOf()`, `countDays()`, `eachDateKey()`, `formatDateShort()`, `formatSpan()`, `formatDateRange()`, `parseDuration()` |
+| `utils/datetime.js` | Aides date/heure | `pad2`, `cap`, `toMin()`, `startOfDay()`, `addDays()`, `isoDow()`, `sameDay()`, `atTime()`, `fmtClock()`, `fmtDateInput()`, `parseDateInput()`, `fmtDateTimeLocal()`, `parseDateTimeLocal()`, `toLocalISO()`, `formatLongDate()`, `isoWeek()`, `mondayOf()`, `countDays()`, `eachDateKey()`, `formatDateShort()`, `formatSpan()`, `formatDateRange()`, `parseDuration()`, `formatDueDay()` |
 | `utils/dom.js` | Petites aides DOM partagées par les vues | `el`, `qsa`, `escapeHtml()`, `createEl()`, `autoGrow()` |
 | `utils/intervals.js` | Opérations sur des intervalles temporels `[start, end]` (en ms) | `intersect()`, `unionIntervals()`, `subtractIntervals()`, `workedParts()` |
 | `utils/search.js` | La recherche de tâche — UNE règle pour toutes les listes qui filtrent des tâches (sélecteur des popovers et de la Reprise, champ de tâche, onglet … | `searchKey()`, `queryTerms()`, `matchesQuery()` |
@@ -157,42 +162,43 @@ Sections de chaque feuille (titres `/* ---------- … ---------- */`). Chercher 
   - l. 7 — En-tête : marque · instrument · outils
   - l. 100 — Boutons icône (en-tête, etc.) : sans fond, l'encre suffit
   - l. 121 — Panneau des mémos
-  - l. 227 — Titres de bloc : une phrase, pas des capitales espacées
-  - l. 239 — Onglets : du texte, un trait d'accent sous l'actif
-  - l. 262 — Repos des yeux : une bulle à anneau, à gauche de l'instrument
-  - l. 302 — Navigation jour / semaine / période
-  - l. 323 — Timeline (carte arrondie, grille de points, blocs en pilule)
-  - l. 473 — Popover de remplissage d'un trou (flottant)
-  - l. 508 — Sélecteur de tâche des popovers (TaskPicker)
-  - l. 536 — Champ « Tâche » d'un formulaire (TaskField)
-  - l. 573 — Temps non tracé (aside Journée)
-  - l. 598 — Couverture du jour (rail Totaux)
-  - l. 623 — État vide de la journée
-  - l. 641 — Totaux (aside Journée)
-  - l. 676 — Panneau : la carte de contenu
-  - l. 696 — Liste des tâches (espace + survol, aucune ligne)
-  - l. 790 — Onglet « Tâches » : liste groupée (jour / semaine / mois)
-  - l. 840 — Segments (table flat : ni bordures ni zébrage — des colonnes)
-  - l. 999 — Pile de précédence des horaires
-  - l. 1062 — Champs de formulaire (réglages, modales, outils)
-  - l. 1109 — Jauge de stockage
-  - l. 1118 — Exceptions d'horaires (jour de semaine / date)
-  - l. 1183 — Modales (surfaces flottantes : ombre autorisée)
-  - l. 1232 — Icônes
-  - l. 1274 — Toast
-  - l. 1295 — Page Guide
-  - l. 1378 — Convertisseur
-  - l. 1417 — Calcul brut / net
-  - l. 1528 — Navigation : la pilule ‹ période ›, puis le grain à droite
-  - l. 1610 — Curseur glissant des choix uniques (ui/motion.js, slidingIndicator)
-  - l. 1622 — Évolution · Volume : 12 périodes de contexte
-  - l. 1671 — Évolution · Continuité : une ligne par jour
-  - l. 1690 — Détail : répartitions, hors tâche, découpage
-  - l. 1728 — Détail · Par tâche
-  - l. 1770 — Détail · Découpage (jours, semaines ou mois de la période)
-  - l. 1845 — Détail · Arrondi (l'écart que fait l'arrondi de Journée)
-  - l. 1988 — La feuille : tâches × jours
-  - l. 2118 — Popover d'une case / d'un manque
+  - l. 230 — Échéance d'un mémo (DueField)
+  - l. 274 — Titres de bloc : une phrase, pas des capitales espacées
+  - l. 286 — Onglets : du texte, un trait d'accent sous l'actif
+  - l. 309 — Repos des yeux : une bulle à anneau, à gauche de l'instrument
+  - l. 349 — Navigation jour / semaine / période
+  - l. 370 — Timeline (carte arrondie, grille de points, blocs en pilule)
+  - l. 520 — Popover de remplissage d'un trou (flottant)
+  - l. 555 — Sélecteur de tâche des popovers (TaskPicker)
+  - l. 583 — Champ « Tâche » d'un formulaire (TaskField)
+  - l. 620 — Temps non tracé (aside Journée)
+  - l. 645 — Couverture du jour (rail Totaux)
+  - l. 670 — État vide de la journée
+  - l. 688 — Totaux (aside Journée)
+  - l. 723 — Panneau : la carte de contenu
+  - l. 743 — Liste des tâches (espace + survol, aucune ligne)
+  - l. 837 — Onglet « Tâches » : liste groupée (jour / semaine / mois)
+  - l. 887 — Segments (table flat : ni bordures ni zébrage — des colonnes)
+  - l. 1046 — Pile de précédence des horaires
+  - l. 1109 — Champs de formulaire (réglages, modales, outils)
+  - l. 1156 — Jauge de stockage
+  - l. 1165 — Exceptions d'horaires (jour de semaine / date)
+  - l. 1230 — Modales (surfaces flottantes : ombre autorisée)
+  - l. 1279 — Icônes
+  - l. 1321 — Toast
+  - l. 1342 — Page Guide
+  - l. 1425 — Convertisseur
+  - l. 1464 — Calcul brut / net
+  - l. 1575 — Navigation : la pilule ‹ période ›, puis le grain à droite
+  - l. 1657 — Curseur glissant des choix uniques (ui/motion.js, slidingIndicator)
+  - l. 1669 — Évolution · Volume : 12 périodes de contexte
+  - l. 1718 — Évolution · Continuité : une ligne par jour
+  - l. 1737 — Détail : répartitions, hors tâche, découpage
+  - l. 1775 — Détail · Par tâche
+  - l. 1817 — Détail · Découpage (jours, semaines ou mois de la période)
+  - l. 1892 — Détail · Arrondi (l'écart que fait l'arrondi de Journée)
+  - l. 2035 — La feuille : tâches × jours
+  - l. 2165 — Popover d'une case / d'un manque
 - `assets/styles/fonts.css` — sans sections
 - `assets/styles/layout.css`
   - l. 5 — En-tête collant : marque · instrument · total · outils

@@ -1016,6 +1016,15 @@
             fenêtre d'édition. Supprimer une tâche emporte ses mémos ; l'export JSON les
             contient.
           </p>
+          <p>
+            Pour ne pas oublier un mémo un jour précis, donne-lui une <b>date</b> : le bouton
+            « Date » sous le texte propose Aujourd'hui, Demain, lundi prochain, ou n'importe
+            quel jour, avec une <b>heure</b> si tu veux. Avec une heure, Stint te prévient à
+            l'heure dite (et le montre sur la timeline) ; sans heure, à ton arrivée ce jour-là.
+            Un mémo daté qui n'est pas fait à temps passe <b>en retard</b>, en haut du panneau,
+            et le compteur du bouton Mémos devient rouge. Pour dater un mémo déjà écrit,
+            clique sur sa date, ou sur l'agenda qui apparaît au survol.
+          </p>
         </div>
 
         <div class="guide-block" id="g-10">
@@ -1176,8 +1185,10 @@
       <textarea id="memoText" class="memo-input" rows="1" maxlength="200" placeholder="Noter pour demain…" autocomplete="off" spellcheck="false" aria-label="Nouveau mémo"></textarea>
       <div class="memo-compose-foot">
         <div id="memoTask"></div>
+        <div id="memoDue"></div>
         <kbd class="memo-enter" title="Entrée ajoute le mémo · Maj+Entrée passe à la ligne">Entrée</kbd>
       </div>
+      <div id="memoDuePick"></div>
     </div>
     <div class="memo-list" id="memoList"></div>
   </aside>

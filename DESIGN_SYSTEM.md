@@ -557,6 +557,14 @@ carte par mémo : des lignes séparées par un filet, une **case ronde** (anneau
 cochée, disque d'accent et sa coche), la croix révélée au survol à sa place. Les faits
 sous un pli « Faits · n », replié par défaut. Même composant dans la modale de tâche.
 Le texte se corrige sur place : un clic le change en champ creux à liseré d'accent.
+**Échéance** : à côté de « Sans tâche ▾ », un « Date » (icône agenda) de même taille, qui passe à
+l'encre une fois daté et déplie en place trois raccourcis (Aujourd'hui, Demain, lundi
+prochain), « retirer » en icône, puis jour et heure. Sur une ligne, l'échéance se lit
+sous le texte, en 12 px (« Demain · 14:00 »), et se règle par le même choix déplié sous
+la ligne. Dès qu'un mémo ouvert est daté, la liste se range en groupes à micro-titre
+(En retard · Aujourd'hui · À venir · Sans date). **Le minium n'y marque que le retard** :
+le micro-titre « En retard », l'échéance dépassée, et le compteur de l'en-tête qui passe
+de l'accent au tampon — rien d'autre ne crie.
 
 ### Cohérence des petits contrôles
 - **Cocher un élément d'une liste** (mémo fait, case saisie dans Jira) : la case ronde

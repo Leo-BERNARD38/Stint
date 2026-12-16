@@ -3,7 +3,7 @@ import { SCHEMA_VERSION, PALETTES, PALETTE, DAY_MS, MEMO_TEXT_MAX } from "../cor
 import { Settings, normalizeOffLabel, offKey } from "./Settings.js";
 import { Task } from "./Task.js";
 import { Segment } from "./Segment.js";
-import { Memo } from "./Memo.js";
+import { Memo, normalizeDue, normalizeAt, memoBucket } from "./Memo.js";
 import { normalizeLines } from "./TimesheetLines.js";
 import { startOfDay, toLocalISO, addDays, mondayOf, parseDateInput } from "../utils/datetime.js";
 
@@ -131,6 +131,9 @@ export class Store extends EventEmitter {
    * v18 → v19 : `settings.bgDots` (fond réactif au curseur) est retiré — un
    * ornement qui suivait la souris, contraire à la direction « aucun ornement ».
    * Comme v16 et v17 : ignoré à la lecture, plus réécrit.
+   * v19 → v20 : un mémo peut porter une échéance (`due`, et en option `at`).
+   * Additif : un mémo d'avant n'a pas de date, c'est le constructeur de `Memo`
+   * qui pose `null`.
    */
   #migrate(raw) {
     if (!raw) return {};
@@ -428,9 +431,16 @@ export class Store extends EventEmitter {
   /** Nombre de mémos ouverts d'une tâche — l'indicateur des lignes de tâche. */
   openMemoCountFor(taskId) { return this.memos.filter((m) => m.taskId === taskId && !m.done).length; }
 
-  /** Ajoute un mémo. Renvoie le mémo, ou `"invalid"` (texte vide). Une tâche inconnue → mémo général. */
-  addMemo({ text, taskId = null }) {
-    const memo = new Memo({ id: this.#uid("m_"), text, taskId: this.taskById(taskId) ? taskId : null });
+  /** Mémos ouverts en retard à l'instant `now` (cf. `memoBucket`) — le compteur de l'en-tête. */
+  lateMemoCount(now = new Date()) { return this.memos.filter((m) => !m.done && memoBucket(m, now) === "late").length; }
+
+  /**
+   * Ajoute un mémo, avec en option une échéance (`due` "YYYY-MM-DD", `at`
+   * "HH:MM"). Renvoie le mémo, ou `"invalid"` (texte vide). Une tâche inconnue
+   * → mémo général.
+   */
+  addMemo({ text, taskId = null, due = null, at = null }) {
+    const memo = new Memo({ id: this.#uid("m_"), text, taskId: this.taskById(taskId) ? taskId : null, due, at });
     if (!memo.text) return "invalid";
     this.memos.push(memo);
     this.#commit();
@@ -444,7 +454,10 @@ export class Store extends EventEmitter {
     this.#commit();
   }
 
-  /** Corrige le texte et/ou le rattachement d'un mémo (texte vide ignoré). */
+  /**
+   * Corrige le texte, le rattachement et/ou l'échéance d'un mémo (texte vide
+   * ignoré ; `due: null` retire la date et l'heure avec).
+   */
   updateMemo(id, patch) {
     const m = this.memos.find((x) => x.id === id);
     if (!m) return;
@@ -453,6 +466,9 @@ export class Store extends EventEmitter {
       if (t) m.text = t.slice(0, MEMO_TEXT_MAX);
     }
     if ("taskId" in patch) m.taskId = this.taskById(patch.taskId) ? patch.taskId : null;
+    if ("due" in patch) m.due = normalizeDue(patch.due);
+    if ("at" in patch) m.at = normalizeAt(patch.at);
+    if (!m.due) m.at = null;
     this.#commit();
   }
 

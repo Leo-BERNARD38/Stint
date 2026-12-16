@@ -12,10 +12,11 @@ import { SCHEMA_VERSION } from "../src/core/constants.js";
 import { TimeCalculator } from "../src/services/TimeCalculator.js";
 import { Formatter } from "../src/services/Formatter.js";
 import { Reminders } from "../src/ui/Reminders.js";
+import { Memo, memoBucket, groupMemos } from "../src/models/Memo.js";
 import { Timesheet } from "../src/services/Timesheet.js";
 import { normalizeLines, toggleLine, setAllDone, releaseLine, addToLine, setLine } from "../src/models/TimesheetLines.js";
 import { searchKey, matchesQuery } from "../src/utils/search.js";
-import { countDays, eachDateKey, formatDateRange, formatSpan, parseDateInput, atTime, toLocalISO, fmtDateInput, parseDuration } from "../src/utils/datetime.js";
+import { countDays, eachDateKey, formatDateRange, formatSpan, parseDateInput, atTime, toLocalISO, fmtDateInput, parseDuration, formatDueDay } from "../src/utils/datetime.js";
 
 let failed = 0, total = 0;
 function ok(cond, label) {
@@ -26,6 +27,7 @@ function eq(got, want, label) {
   ok(JSON.stringify(got) === JSON.stringify(want),
      `${label} — attendu ${JSON.stringify(want)}, obtenu ${JSON.stringify(got)}`);
 }
+const fmtClockLocal = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
 function section(name) { console.log("\n· " + name); }
 
 /** Persistance simulée : l'API que `Store` attend, sans navigateur. */
@@ -583,6 +585,66 @@ section("mémos (v14)");
   eq(store.memos.length, 1, "deleteMemo");
   store.clearEntries();
   eq(store.memos, [], "clearEntries vide les mémos");
+}
+
+/* ---------------------------------------------------------------- §13 b */
+section("mémos datés (v20)");
+{
+  const store = new Store(fakePersistence());
+  store.hydrate({ version: 19, settings: {}, tasks: [], segments: [], memos: [{ id: "m1", text: "Ancien", taskId: null }], meta: {} });
+  eq([store.memos[0].due, store.memos[0].at], [null, null], "v19 → v20 : un mémo d'avant n'a pas de date");
+  eq(store.toJSON().version, 20, "version réécrite au format courant");
+  const m = store.addMemo({ text: "Revue V2", due: "2026-12-23", at: "14:00" });
+  eq([m.due, m.at], ["2026-12-23", "14:00"], "addMemo : jour et heure");
+  eq(store.addMemo({ text: "Heure seule", at: "09:00" }).at, null, "une heure sans jour est retirée");
+  const bad = store.addMemo({ text: "Mal formé", due: "23/12", at: "25:00" });
+  eq([bad.due, bad.at], [null, null], "formats invalides → pas de date");
+  store.updateMemo(m.id, { at: "9h" });
+  eq(m.at, null, "updateMemo : heure mal formée → retirée");
+  store.updateMemo(m.id, { at: "09:30" });
+  store.updateMemo(m.id, { due: null });
+  eq([m.due, m.at], [null, null], "retirer le jour retire l'heure");
+  store.updateMemo(m.id, { due: "2026-12-23", at: "14:00" });
+  const back = new Store(fakePersistence());
+  back.hydrate(store.toJSON());
+  eq(back.memos.find((x) => x.id === m.id).toJSON(), m.toJSON(), "round-trip JSON avec échéance");
+
+  const now = new Date(2026, 11, 16, 10, 0);   // mercredi 16 déc. 2026, 10:00
+  const mk = (id, due, at = null) => new Memo({ id, text: id, due, at });
+  eq(memoBucket(mk("a", null), now), "none", "sans date");
+  eq(memoBucket(mk("a", "2026-12-15"), now), "late", "jour passé → en retard");
+  eq(memoBucket(mk("a", "2026-12-16"), now), "today", "jour seul aujourd'hui : pas en retard de la journée");
+  eq(memoBucket(mk("a", "2026-12-16", "09:59"), now), "late", "heure du jour dépassée → en retard");
+  eq(memoBucket(mk("a", "2026-12-16", "10:30"), now), "today", "heure à venir → aujourd'hui");
+  eq(memoBucket(mk("a", "2026-12-17"), now), "later", "demain → à venir");
+  const groups = groupMemos([mk("n", null), mk("t2", "2026-12-16", "15:00"), mk("l", "2026-12-10"),
+    mk("t1", "2026-12-16"), mk("u", "2026-12-20"), mk("u0", "2026-12-17", "08:00")], now);
+  eq(groups.map((g) => [g.key, g.memos.map((x) => x.id)]),
+    [["late", ["l"]], ["today", ["t1", "t2"]], ["later", ["u0", "u"]], ["none", ["n"]]],
+    "groupes dans l'ordre, échéances croissantes, jour seul avant les heures");
+  store.addMemo({ text: "Hier", due: "2026-12-15" });
+  eq(store.lateMemoCount(now), 1, "lateMemoCount : les ouverts en retard");
+  store.toggleMemo(store.memos.at(-1).id);
+  eq(store.lateMemoCount(now), 0, "un mémo fait n'est plus en retard");
+
+  eq(formatDueDay("2026-12-16", now), "Aujourd'hui", "formatDueDay : aujourd'hui");
+  eq(formatDueDay("2026-12-17", now), "Demain", "formatDueDay : demain");
+  eq(formatDueDay("2026-12-21", now), "Lundi", "formatDueDay : jour de la semaine qui vient");
+  eq(formatDueDay("2026-12-23", now), "23 déc.", "formatDueDay : au-delà, date courte");
+  eq(formatDueDay("2027-01-05", now), "5 janv. 2027", "formatDueDay : autre année");
+
+  // Rappels : à l'heure, ou à l'arrivée du jour (premier créneau résolu).
+  const s = new Settings({ arrival: "08:30", departure: "17:00", lunch: true, lunchStart: "12:30", lunchEnd: "13:30" });
+  const memos = [mk("seul", "2026-12-16"), mk("heure", "2026-12-16", "14:00"), mk("demain", "2026-12-17")];
+  memos.push(new Memo({ id: "fait", text: "fait", due: "2026-12-16", done: true }));
+  const rem = new Reminders({ store: { settings: s, memos }, calc: new TimeCalculator({ settings: s, segments: [], tasks: [] }) });
+  const occ = rem.occurrencesFor(now).filter((o) => o.kind === "memo");
+  eq(occ.map((o) => [o.id, fmtClockLocal(o.at), o.timed]), [["seul", "08:30", false], ["heure", "14:00", true]],
+    "rappels de mémo : jour seul à l'arrivée, heure à l'heure ; ni demain ni les faits");
+  const sat = new Date(2026, 11, 19, 10, 0);
+  memos.push(mk("samedi", "2026-12-19"));
+  eq(rem.occurrencesFor(sat).filter((o) => o.kind === "memo").map((o) => fmtClockLocal(o.at)), ["08:30"],
+    "jour non travaillé : le jour seul sonne à l'arrivée de base");
 }
 
 /* ----------------------------------------------------------------- §14 */

@@ -93,6 +93,7 @@ widget, chercher ici (et dans `INVENTAIRE.md`) ; s'il manque une variante,
 
 | Besoin | Composant | Ne pas faire |
 |---|---|---|
+| Dater quelque chose (jour + heure facultative) | `DueField` : `createDueField` (déclencheur + choix déplié en place) ou `createDuePicker` seul (éditeur en place d'une ligne) ; libellé `dueLabel` / `formatDueDay` | un `<input type="date">` nu, un libellé de date maison |
 | Choisir une tâche dans une liste (popover, modale) | `TaskPicker` (`taskPickerHtml` + `bindTaskPicker`, ordre commun `pickerTasks`) | une liste maison, un `<select>` de tâches |
 | Champ « Tâche » d'un formulaire | `TaskField` (déclencheur + `TaskPicker` déplié en place, option « sans tâche ») | un `<select>` |
 | Filtrer des tâches par texte | `utils/search.js` (`matchesQuery` : casse/accents ignorés, tous les mots) | `name.toLowerCase().includes(q)` |
@@ -186,11 +187,11 @@ déjà à maintenant » des trois navigateurs a une seule règle (`.btn-ghost.is
   `body.booting`) → `await store.ready()` (IndexedDB + migration) → câblage des
   interactions → re-render. Voir §6.
 
-## 4. Modèle de données (schéma v19)
+## 4. Modèle de données (schéma v20)
 
 ```jsonc
 {
-  "version": 19,
+  "version": 20,
   "settings": {
     "appName": "Stint", "theme": "system",          // system|light|dark
     "workDays": [1,2,3,4,5],                          // 1=lun … 7=dim
@@ -239,9 +240,11 @@ déjà à maintenant » des trois navigateurs a une seule règle (`.btn-ghost.is
   "segments": [{ "id":"s_…", "taskId":"t_…|null", "reason":"Pause|null",
                  "start":"ISO local", "end":"ISO local|null", "raw":false }],
   // mémos (v14) : une ligne « pour demain », générale (`taskId` nul) ou sur une
-  // tâche ; `done` la barre sans l'effacer (§16)
+  // tâche ; `done` la barre sans l'effacer ; échéance facultative (v20) :
+  // un jour, et en option une heure — jamais une heure sans jour (§16)
   "memos": [{ "id":"m_…", "text":"…", "taskId":"t_…|null",
-              "done":false, "createdAt":"ISO" }],
+              "done":false, "createdAt":"ISO",
+              "due":"YYYY-MM-DD|null", "at":"HH:MM|null" }],
   // saisie (v15, v18) : SEULES les cases fixées (cochées, retouchées) ; le
   // reste du jour est une proposition recalculée (§17). `done` = saisi dans
   // Jira, `set` = durée choisie à la main, `min: 0` = retirée ce jour-là.
@@ -889,9 +892,28 @@ haut — départagés par ordre d'insertion à la même milliseconde.
   `confirm` de la modale le dit) ; `clearEntries` et `reset` les vident ;
   `hydrate` rend **général** tout mémo dont la tâche manque (import partiel),
   idempotent. Export/import JSON suivent `toJSON`/`hydrate` sans code.
-- Le compteur et l'indicateur sont en **lavis d'accent** (N3, « ça se
-  clique »), jamais en minium : un mémo n'exige rien maintenant.
-- Testé dans `checks/domaine.mjs` §13.
+- Le compteur et l'indicateur sont en **accent** (N3, « ça se clique ») ; le
+  compteur de l'en-tête ne passe au **minium** que si un mémo est **en retard**
+  (le seul cas où un mémo exige le regard maintenant), et dans la liste seule
+  l'échéance en retard est au minium.
+- **Échéance (v20)** : un jour (`due`) et en option une heure (`at`), choisis
+  par le bouton « Date » de la saisie ou, sur une ligne, en cliquant
+  l'échéance (ou l'agenda révélé au survol d'un mémo sans date) — le même
+  `createDuePicker` dans les deux cas. **Pas de détection dans le texte**
+  (« 23/12 : … » reste du texte) ni de répétition : choix de l'utilisateur.
+  `memoBucket(m, now)` (pur) range un mémo ouvert : **en retard** (jour passé,
+  ou heure du jour dépassée — un jour seul n'est en retard qu'une fois la
+  journée finie), aujourd'hui, à venir, sans date ; `groupMemos` fait les
+  groupes du panneau, qui n'apparaissent que si un mémo ouvert est daté.
+- **Le rappel se déduit, il ne se stocke pas** : `Reminders.occurrencesFor`
+  ajoute les mémos ouverts du jour, à leur heure ou — jour seul — à l'**arrivée**
+  (premier créneau résolu, l'arrivée de base un jour non travaillé). Seul un mémo
+  avec heure a un repère sur la timeline. **Un rappel de mémo n'est jamais
+  périmé le jour même** (contrairement aux pauses, cf. §14) : on ouvre Stint
+  après être arrivé, et c'est justement ce rappel-là qu'on raterait. Il sonne
+  donc au premier tour, une fois par onglet (`sessionStorage`, survit au
+  rechargement d'une nouvelle version) ; un tag par mémo, pour qu'ils s'empilent.
+- Testé dans `checks/domaine.mjs` §13 et §13 b (échéances).
 
 ## 17. Saisie lissée (onglet Saisie)
 

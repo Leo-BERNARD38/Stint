@@ -2,6 +2,7 @@ import { el, autoGrow } from "../../utils/dom.js";
 import { EASE, reduced } from "../motion.js";
 import { createMemoList } from "../components/MemoList.js";
 import { createTaskField } from "../components/TaskField.js";
+import { createDueField } from "../components/DueField.js";
 
 /**
  * Panneau latéral des mémos : « pour demain », général ou rattaché à une
@@ -19,6 +20,8 @@ export class MemoPanelView {
     this.count = el("memoOpenCount");
     this.task = createTaskField({ app, root: el("memoTask"), none: "Sans tâche", label: "Tâche du mémo",
       onChange: () => this.text.focus() });
+    // L'échéance facultative : un jour, et en option une heure (le rappel).
+    this.due = createDueField({ root: el("memoDue"), pickRoot: el("memoDuePick"), onPick: () => this.text.focus() });
     this.list = createMemoList({ app, root: el("memoList"), showTask: true });
   }
 
@@ -31,9 +34,10 @@ export class MemoPanelView {
     this.text.addEventListener("keydown", (e) => {
       if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
       e.preventDefault();
-      const res = this.app.store.addMemo({ text: this.text.value, taskId: this.task.value });
+      const res = this.app.store.addMemo({ text: this.text.value, taskId: this.task.value, ...this.due.value });
       if (res === "invalid") return;
       this.text.value = "";
+      this.due.value = null;   // une date vaut pour UN mémo : le suivant repart sans
       fit();
       this.text.focus();
     });
@@ -81,6 +85,7 @@ export class MemoPanelView {
     // les doigts. Une tâche supprimée entre-temps retombe sur « sans tâche ».
     if (this.task.value && !store.taskById(this.task.value)) this.task.value = null;
     else this.task.refresh();
+    this.due.refresh();   // « Demain » devient « Aujourd'hui » passé minuit
     const open = store.openMemos().length;
     this.count.textContent = open ? String(open) : "";
     this.list.render(store.allMemos(), { empty: "Aucun mémo. Notez ici ce que vous voulez retrouver demain." });

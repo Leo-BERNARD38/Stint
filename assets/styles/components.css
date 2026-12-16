@@ -139,15 +139,22 @@
 .memo-compose:focus-within { box-shadow: var(--field-focus); }
 .memo-compose .memo-input { background: transparent; padding: 9px 8px 6px; }
 .memo-compose .memo-input:focus { box-shadow: none; }
-.memo-compose-foot { display: flex; align-items: center; gap: var(--sp-2); }
-.memo-compose-foot .tf { flex: 1; min-width: 0; }
+/* Le pied tient deux compléments du texte (tâche, date) et la touche Entrée.
+   `.tf` s'y dissout (`display: contents`) : son déclencheur se range sur la
+   ligne, son sélecteur passe dessous, sur toute la largeur. */
+.memo-compose-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; }
+.memo-compose-foot .tf { display: contents; }
+.memo-compose-foot .tf-trigger { flex: 0 1 auto; min-width: 0; }
+.memo-compose-foot .tf-pick { flex: 1 0 100%; order: 3; }
+.memo-compose-foot .df { flex: none; }
+.memo-compose-foot .memo-enter { margin-left: auto; }
 /* Le rattachement en petit : c'est un complément du texte, pas un second champ. */
 .memo-compose .tf-trigger { height: 28px; padding: 0 8px; gap: 7px; width: auto; max-width: 100%; align-self: flex-start;
   font-size: 12.5px; background: transparent; }
 .memo-compose .tf-trigger:hover { background: var(--ctl); }
 .memo-compose .tf-trigger .o-dot { width: 8px; height: 8px; border-radius: 2px; }
 .memo-compose .tf-pick { margin-top: 4px; }
-.memo-enter { flex-shrink: 0; align-self: flex-start; margin-top: 4px; padding: 1px 6px; border-radius: 5px;
+.memo-enter { flex-shrink: 0; padding: 1px 6px; border-radius: 5px;
   background: var(--surface); box-shadow: var(--shadow-card);
   font-family: var(--font-data); font-size: 11px; font-weight: 500; color: var(--text-faint); }
 /* Un textarea qui grandit avec le texte (`autoGrow`) : le mémo passe à la
@@ -194,15 +201,15 @@ input.check:not(.sw):focus-visible { outline: none; box-shadow: 0 0 0 3px var(--
 .memo-task span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .memo-task .swatch { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
 .memo-task:hover { color: var(--text); }
-.memo-rm { flex: none; width: 26px; height: 26px; margin: -3px -4px 0 0; border: none; border-radius: var(--radius-xs);
+.memo-rm, .memo-act { flex: none; width: 26px; height: 26px; margin: -3px -4px 0 0; border: none; border-radius: var(--radius-xs);
   display: grid; place-items: center; background: transparent; color: var(--text-faint); cursor: pointer;
   transition: background-color .15s var(--ease), color .15s var(--ease); }
-.memo-rm:hover { background: var(--ctl); color: var(--text); }
-.memo-rm:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+.memo-rm:hover, .memo-act:hover { background: var(--ctl); color: var(--text); }
+.memo-rm:focus-visible, .memo-act:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 /* La croix se révèle au survol de SA ligne, à sa place (`visibility`) : le
    texte ne se raccourcit pas sous le curseur. Toujours là au toucher. */
 @media (hover: hover) {
-  .memo-item:not(:hover):not(:focus-within) .memo-rm { visibility: hidden; }
+  .memo-item:not(:hover):not(:focus-within) :is(.memo-rm, .memo-act) { visibility: hidden; }
 }
 /* Le pli des faits : un libellé, son nombre, un chevron. */
 .memo-fold { display: flex; align-items: center; gap: var(--sp-2); width: 100%; margin-top: var(--sp-3);
@@ -220,6 +227,46 @@ input.check:not(.sw):focus-visible { outline: none; box-shadow: 0 0 0 3px var(--
 .memo-badge { display: inline-flex; align-items: center; gap: 3px; border: none; background: var(--accent-wash); color: var(--accent);
   border-radius: var(--radius-pill); padding: 2px 7px 2px 5px; font-family: var(--font-data); font-size: 11px; font-weight: 600; cursor: pointer; }
 .memo-badge:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+/* ---------- Échéance d'un mémo (DueField) ----------
+   Le déclencheur a la taille du rattachement à la tâche, son voisin ; daté,
+   il passe à l'encre. Le choix se déplie EN PLACE, comme le sélecteur de
+   tâche : trois raccourcis, puis jour et heure (facultative). */
+.df-trigger { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border: none;
+  border-radius: var(--radius-sm); background: transparent; color: var(--text-soft); font: inherit; font-size: 12.5px;
+  font-weight: 500; cursor: pointer; white-space: nowrap; }
+.df-trigger:hover { background: var(--ctl); color: var(--text); }
+.df-trigger.is-set { color: var(--text); font-weight: 600; }
+.df-trigger:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+.df-trigger .icon { color: var(--text-faint); }
+.df-pick { display: flex; flex-direction: column; gap: 6px; padding: 6px 2px 2px; }
+.df-quick, .df-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.df-pick .mini-btn { padding: 5px 9px; }
+.df-quick .mini-btn[aria-pressed="true"] { background: var(--accent-wash); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.df-fields .tinput { padding: 5px 8px; font-size: 12.5px; min-height: 0; }
+.df-date { flex: 1 1 0; min-width: 0; }
+.df-time { flex: 0 0 auto; width: 88px; }
+.df-time:disabled { color: var(--text-faint); }
+/* Sur une ligne de mémo : l'échéance sous le texte, en petit, à côté de la
+   tâche ; en retard, l'échéance (et elle seule) passe au minium. */
+.memo-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.memo-due { display: inline-flex; align-items: center; gap: 5px; border: none; background: transparent; padding: 0;
+  font: inherit; font-size: 12px; font-weight: 500; color: var(--text-soft); cursor: pointer; }
+.memo-due .icon { color: var(--text-faint); }
+.memo-due:hover { color: var(--text); }
+.memo-due:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); border-radius: var(--radius-xs); }
+.memo-item.late .memo-due, .memo-item.late .memo-due .icon { color: var(--stop-ink); }
+.memo-item.done .memo-due { color: var(--text-faint); }
+.memo-item .df-pick { margin-top: 4px; }
+.memo-acts { flex: none; display: flex; margin: -3px -4px 0 0; }
+.memo-acts :is(.memo-rm, .memo-act) { margin: 0; }
+/* Les groupes du panneau (En retard, Aujourd'hui…), en micro-titre. */
+.memo-group { display: flex; align-items: baseline; gap: var(--sp-2); margin-top: var(--sp-3); padding-bottom: 2px;
+  font-size: 12px; font-weight: 600; color: var(--text-soft); }
+.memo-group:first-child { margin-top: 0; }
+.memo-group.late { color: var(--stop-ink); }
+.memo-group-n { font-weight: 500; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.memo-group + .memo-item { box-shadow: none; }
+.memo-count.late { background: var(--stop); color: var(--on-signal); }
 @media (max-width: 760px) {
   .memo-panel { width: 100vw; top: 56px; border-top-left-radius: 0; }
 }

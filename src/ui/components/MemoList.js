@@ -1,6 +1,8 @@
 import { createEl, escapeHtml, autoGrow } from "../../utils/dom.js";
 import { icon } from "../icons.js";
 import { expand, collapse } from "../motion.js";
+import { groupMemos, memoBucket } from "../../models/Memo.js";
+import { createDuePicker, dueLabel } from "./DueField.js";
 
 /**
  * Liste de mémos (factory, comme `FillPopover`) : une case ronde « fait », le
@@ -15,6 +17,13 @@ import { expand, collapse } from "../motion.js";
  * champ a le focus, `render` ne reconstruit pas la liste (le chrono re-rend
  * toute l'app) — même garde que la table des Segments.
  *
+ * Une ligne peut porter une échéance (jour, heure facultative) : elle se lit
+ * sous le texte (« Demain · 14:00 ») et se règle EN PLACE, sous la ligne, par
+ * le choix commun (`createDuePicker`) — clic sur l'échéance, ou sur
+ * l'agenda révélé au survol d'une ligne sans date. Dès qu'un mémo ouvert est
+ * daté, la liste se range en groupes (En retard, Aujourd'hui, À venir, Sans
+ * date) ; sans aucune date, elle reste la liste simple d'avant.
+ *
  * Les mémos faits se rangent sous un pli « Faits · n », replié par défaut :
  * une liste où six lignes barrées précèdent la seule qui reste à faire se lit
  * à l'envers. Le pli se souvient de son état le temps de la session.
@@ -24,6 +33,35 @@ export function createMemoList({ app, root, showTask = true }) {
   // Les mémos du rendu précédent : seul celui qui APPARAÎT entre (la liste est
   // reconstruite à chaque rendu — sans cette mémoire, tout entrerait toujours).
   let seen = null;
+  // L'éditeur d'échéance : UN pour toute la liste, déplacé sous la ligne
+  // ouverte à chaque rendu (ses nœuds survivent à la reconstruction).
+  let dueEdit = null;
+  const dueBox = createEl("div");
+  const duePicker = createDuePicker({
+    root: dueBox, ok: true,
+    onChange: ({ due, at }) => { if (dueEdit) app.store.updateMemo(dueEdit, { due, at }); },
+    onDone: () => closeDue(),
+  });
+  dueBox.addEventListener("keydown", (e) => {
+    // Échap replie l'éditeur sans fermer le panneau ni la modale.
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeDue(); }
+  });
+  // Un champ date/heure n'est jamais reconstruit sous le focus (cf. `render`) :
+  // l'échéance affichée se met à jour quand on le quitte.
+  let rebuilding = false;   // la reconstruction détache l'éditeur : ce n'est pas le quitter
+  dueBox.addEventListener("focusout", (e) => { if (!rebuilding && !dueBox.contains(e.relatedTarget)) app.render(); });
+
+  function openDue(id) {
+    dueEdit = dueEdit === id ? null : id;
+    app.render();
+    if (dueEdit) duePicker.focus();
+  }
+  function closeDue() {
+    const id = dueEdit;
+    dueEdit = null;
+    app.render();
+    root.querySelector(`[data-due-memo="${CSS.escape(id ?? "")}"]`)?.focus();
+  }
 
   root.addEventListener("click", (e) => {
     const toggle = e.target.closest("[data-toggle-memo]");
@@ -38,6 +76,8 @@ export function createMemoList({ app, root, showTask = true }) {
       doneOpen ? expand(box) : collapse(box);
       return;
     }
+    const due = e.target.closest("[data-due-memo]");
+    if (due) { openDue(due.dataset.dueMemo); return; }
     const task = e.target.closest("[data-memo-task]");
     if (task) { app.openEditTask(task.dataset.memoTask); return; }
     const text = e.target.closest("[data-edit-memo]");
@@ -76,29 +116,57 @@ export function createMemoList({ app, root, showTask = true }) {
     input.setSelectionRange(input.value.length, input.value.length);
   }
 
-  function item(m) {
+  function item(m, now) {
     const task = showTask && m.taskId ? app.store.taskById(m.taskId) : null;
     const fresh = seen && !seen.has(m.id);
-    return createEl("div", {
-      className: "memo-item" + (m.done ? " done" : "") + (fresh ? " enter" : ""),
+    const late = !m.done && memoBucket(m, now) === "late";
+    const id = escapeHtml(m.id);
+    const due = m.due
+      ? `<button type="button" class="memo-due" data-due-memo="${id}" aria-expanded="${dueEdit === m.id}" title="${late ? "En retard — modifier la date" : "Modifier la date"}">` +
+          icon("calendar", { size: 12 }) + `<span>${escapeHtml(dueLabel(m.due, m.at, now))}</span></button>`
+      : "";
+    const row = createEl("div", {
+      className: "memo-item" + (m.done ? " done" : "") + (late ? " late" : "") + (fresh ? " enter" : ""),
       html:
         `<input type="checkbox" class="check memo-check" data-toggle-memo="${escapeHtml(m.id)}"${m.done ? " checked" : ""} ` +
           `aria-label="${m.done ? "Rouvrir" : "Marquer fait"}" title="${m.done ? "Rouvrir" : "Fait"}">` +
-        `<div class="memo-main"><button type="button" class="memo-text" data-edit-memo="${escapeHtml(m.id)}" title="Cliquer pour modifier">${escapeHtml(m.text)}</button>` +
-          (task
-            ? `<button class="memo-task" data-memo-task="${escapeHtml(task.id)}" title="Éditer la tâche">` +
-                `<span class="swatch" style="background:${task.color}"></span><span>${escapeHtml(task.displayName)}</span></button>`
+        `<div class="memo-main"><button type="button" class="memo-text" data-edit-memo="${id}" title="Cliquer pour modifier">${escapeHtml(m.text)}</button>` +
+          (due || task
+            ? `<div class="memo-meta">${due}` +
+                (task
+                  ? `<button class="memo-task" data-memo-task="${escapeHtml(task.id)}" title="Éditer la tâche">` +
+                      `<span class="swatch" style="background:${task.color}"></span><span>${escapeHtml(task.displayName)}</span></button>`
+                  : "") + `</div>`
             : "") +
         `</div>` +
-        `<button class="memo-rm" data-rm-memo="${escapeHtml(m.id)}" title="Supprimer" aria-label="Supprimer">${icon("x", { size: 14 })}</button>`,
+        `<div class="memo-acts">` +
+          (m.due ? "" : `<button type="button" class="memo-act" data-due-memo="${id}" aria-expanded="${dueEdit === m.id}" title="Ajouter une date" aria-label="Ajouter une date">${icon("calendar", { size: 14 })}</button>`) +
+          `<button class="memo-rm" data-rm-memo="${id}" title="Supprimer" aria-label="Supprimer">${icon("x", { size: 14 })}</button>` +
+        `</div>`,
     });
+    if (dueEdit === m.id) {
+      duePicker.set({ due: m.due, at: m.at });
+      row.querySelector(".memo-main").appendChild(dueBox);
+    }
+    return row;
   }
 
   function render(memos, { empty = "Aucun mémo." } = {}) {
-    if (root.contains(document.activeElement) && document.activeElement.classList.contains("memo-edit")) return;
-    root.innerHTML = "";
-    const ids = new Set(memos.map((m) => m.id));
-    try { renderInto(memos, empty); } finally { seen = ids; }
+    const active = document.activeElement;
+    if (root.contains(active) && active.classList.contains("memo-edit")) return;
+    // Jour ou heure en cours de frappe : pas de reconstruction sous le focus.
+    if (dueBox.contains(active) && active.matches("input")) return;
+    if (dueEdit && !memos.some((m) => m.id === dueEdit)) dueEdit = null;   // mémo supprimé
+    const keep = dueBox.contains(active);
+    rebuilding = true;
+    try {
+      root.innerHTML = "";
+      const ids = new Set(memos.map((m) => m.id));
+      try { renderInto(memos, empty); } finally { seen = ids; }
+      // Le bouton cliqué a été déplacé avec l'éditeur : il garde le focus (ou,
+      // s'il a disparu — « Retirer la date » —, le premier raccourci le prend).
+      if (keep && dueBox.isConnected) (active.isConnected && !active.hidden ? active : duePicker).focus();
+    } finally { rebuilding = false; }
   }
 
   function renderInto(memos, empty) {
@@ -106,10 +174,20 @@ export function createMemoList({ app, root, showTask = true }) {
       root.appendChild(createEl("div", { className: "memo-empty", text: empty }));
       return;
     }
+    const now = new Date();
     const open = memos.filter((m) => !m.done);
     const done = memos.filter((m) => m.done);
-    if (open.length) for (const m of open) root.appendChild(item(m));
-    else root.appendChild(createEl("div", { className: "memo-empty", text: "Rien en attente." }));
+    if (!open.length) root.appendChild(createEl("div", { className: "memo-empty", text: "Rien en attente." }));
+    else if (!open.some((m) => m.due)) for (const m of open) root.appendChild(item(m, now));
+    else {
+      for (const g of groupMemos(open, now)) {
+        root.appendChild(createEl("div", {
+          className: "memo-group" + (g.key === "late" ? " late" : ""),
+          html: `<span>${g.label}</span><span class="memo-group-n">${g.memos.length}</span>`,
+        }));
+        for (const m of g.memos) root.appendChild(item(m, now));
+      }
+    }
     if (!done.length) return;
     root.appendChild(createEl("button", {
       className: "memo-fold",
@@ -119,7 +197,7 @@ export function createMemoList({ app, root, showTask = true }) {
     }));
     const box = createEl("div", { className: "memo-done" });
     box.hidden = !doneOpen;
-    for (const m of done) box.appendChild(item(m));
+    for (const m of done) box.appendChild(item(m, now));
     root.appendChild(box);
   }
 

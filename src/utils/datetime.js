@@ -232,3 +232,19 @@ export function parseDuration(text, { hoursPerDay, daysPerWeek } = {}) {
   }
   return last ? total : null;
 }
+
+/**
+ * Le jour d'une échéance, dit comme on le dirait : « Aujourd'hui », « Demain »,
+ * « Hier », le nom du jour dans la semaine qui vient (« Lundi »), sinon une
+ * date courte (« 23 déc. », l'année seulement si ce n'est pas celle de `now`).
+ */
+export function formatDueDay(key, now = new Date()) {
+  const d = parseDateInput(key);
+  const diff = Math.round((d - startOfDay(now)) / 86_400_000);
+  if (diff === 0) return "Aujourd'hui";
+  if (diff === 1) return "Demain";
+  if (diff === -1) return "Hier";
+  if (diff > 1 && diff < 7) return cap(d.toLocaleDateString("fr-FR", { weekday: "long" }));
+  return d.toLocaleDateString("fr-FR", d.getFullYear() === now.getFullYear()
+    ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" });
+}

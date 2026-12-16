@@ -174,6 +174,9 @@ export class TimelineView {
     let lastMarkPct = -Infinity;
     for (const occ of this.app.reminders.occurrencesFor(viewDay)) {
       if (occ.at < win.start || occ.at > win.end) continue;
+      // Un mémo n'a de repère que s'il a une heure : « à l'arrivée » n'est pas
+      // un instant de la journée, juste le moment où il sonne.
+      if (occ.kind === "memo" && !occ.timed) continue;
       const p = pct(occ.at);
       // Deux étiquettes trop proches se chevauchent : on garde les deux filets
       // (l'information de position est juste), on lâche la seconde étiquette.
